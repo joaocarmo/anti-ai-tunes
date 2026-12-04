@@ -60,7 +60,7 @@ final class AppModel {
         let refresher = ListRefresher(store: store, http: URLSessionHTTPClient(), clock: SystemClock())
         // Created here, in `App.init`, because the notification delegate must be set before launch finishes.
         let notifier = NotifierAdapter()
-        let settings = AppSettings(defaults: .standard, loginItem: MainAppLoginItem())
+        let settings = AppSettings(defaults: UserDefaults.standard, loginItem: MainAppLoginItem())
         let coordinator = MatchCoordinator(
             music: MusicControllerAdapter(), notifier: notifier, store: store, clock: SystemClock(),
             settings: settings, listed: { refresher.names })
