@@ -10,6 +10,9 @@ struct SettingsView: View {
             Toggle(
                 "Open at login",
                 isOn: Binding(get: { settings.launchAtLogin }, set: { settings.setLaunchAtLogin($0) }))
+            if let note = settings.launchAtLoginNote {
+                Text(note)
+            }
             Stepper(value: $settings.notificationCap, in: AppSettings.notificationCapRange) {
                 LabeledContent("Notifications per song each day", value: settings.notificationCapLabel)
             }

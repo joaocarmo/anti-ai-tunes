@@ -10,9 +10,11 @@ struct MusicControllerAdapter: MusicControlling {
     }
 
     func currentTrackFields() -> [String]? {
-        (Self.snapshotScript?.executeAndReturnError(nil)).map { result in
-            stride(from: 1, through: result.numberOfItems, by: 1).map { result.atIndex($0)?.stringValue ?? "" }
-        }
+        Self.strings(Self.snapshotScript?.executeAndReturnError(nil))
+    }
+
+    func currentTrackRating() -> [String]? {
+        Self.strings(Self.ratingScript?.executeAndReturnError(nil))
     }
 
     func nextTrack() {
@@ -23,7 +25,7 @@ struct MusicControllerAdapter: MusicControlling {
         _ = Self.previousTrackScript?.executeAndReturnError(nil)
     }
 
-    func dislikeCurrentTrack(name: String, artist: String, album: String, includeRated: Bool) -> String? {
+    func dislikeCurrentTrack(name: String, artist: String, album: String) -> String? {
         // Calls the script's `dislike` handler. Arguments go in as descriptors, never as script text.
         let event = NSAppleEventDescriptor(
             eventClass: AEEventClass(kASAppleScriptSuite), eventID: AEEventID(kASSubroutineEvent),
@@ -34,13 +36,22 @@ struct MusicControllerAdapter: MusicControlling {
         for (index, value) in [name, artist, album].enumerated() {
             arguments.insert(NSAppleEventDescriptor(string: value), at: index + 1)
         }
-        arguments.insert(NSAppleEventDescriptor(boolean: includeRated), at: 4)
         event.setDescriptor(arguments, forKeyword: AEKeyword(keyDirectObject))
         return Self.dislikeScript?.executeAppleEvent(event, error: nil).stringValue
     }
 
     func clearDislike() {
         _ = Self.clearDislikeScript?.executeAndReturnError(nil)
+    }
+
+    func favoriteCurrentTrack() {
+        _ = Self.favoriteScript?.executeAndReturnError(nil)
+    }
+
+    private static func strings(_ list: NSAppleEventDescriptor?) -> [String]? {
+        list.map { list in
+            stride(from: 1, through: list.numberOfItems, by: 1).map { list.atIndex($0)?.stringValue ?? "" }
+        }
     }
 
     // The timeouts keep a busy Music app from blocking the menu for the default 2 minutes.
@@ -62,19 +73,28 @@ struct MusicControllerAdapter: MusicControlling {
             end tell
             """)
 
-    // A shorter timeout, because the skip waits for the dislike. Text keeps a failed run apart from `false`. The
-    // song check stops a dislike from landing on a song that started after the match. The rating is read only when
-    // rated songs are left alone, so the default path does not depend on it.
+    // Shorter timeouts, because the skip waits for the rating and the dislike. The booleans go out as text, which has
+    // a `stringValue`.
+    private static let ratingScript = NSAppleScript(
+        source: """
+            tell application "Music"
+                with timeout of 2 seconds
+                    set theTrack to current track
+                    return {name of theTrack, artist of theTrack, album of theTrack, ¬
+                        (favorited of theTrack) as text, (disliked of theTrack) as text}
+                end timeout
+            end tell
+            """)
+
+    // Text keeps a failed run apart from `false`. The song check stops a dislike from landing on a song that started
+    // after the match.
     private static let dislikeScript = NSAppleScript(
         source: """
-            on dislike(trackName, trackArtist, trackAlbum, includeRated)
+            on dislike(trackName, trackArtist, trackAlbum)
                 tell application "Music"
                     with timeout of 2 seconds
                         if (get {name, artist, album} of current track) is not {trackName, trackArtist, trackAlbum} then
                             return "other song"
-                        end if
-                        if not includeRated then
-                            if favorited of current track or disliked of current track then return "rated"
                         end if
                         set disliked of current track to true
                         return (disliked of current track) as text
@@ -88,6 +108,15 @@ struct MusicControllerAdapter: MusicControlling {
             tell application "Music"
                 with timeout of 2 seconds
                     set disliked of current track to false
+                end timeout
+            end tell
+            """)
+
+    private static let favoriteScript = NSAppleScript(
+        source: """
+            tell application "Music"
+                with timeout of 2 seconds
+                    set favorited of current track to true
                 end timeout
             end tell
             """)

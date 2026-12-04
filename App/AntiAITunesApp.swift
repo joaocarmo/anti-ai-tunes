@@ -52,6 +52,7 @@ final class AppModel {
     }
     @ObservationIgnored private var observer: MusicObserverAdapter?
     @ObservationIgnored private var activation: NSObjectProtocol?
+    @ObservationIgnored private var menuOpening: NSObjectProtocol?
 
     init() {
         let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
@@ -70,9 +71,18 @@ final class AppModel {
         refresher.onChange = { coordinator.recheck() }
         notifier.onNotAI = { skip in Task { await coordinator.notAI(skip) } }
         notifier.onAccess = { [weak self] in self?.notifications = $0 }
-        // The user may change notification settings while the app runs.
+        // The user may change notification and login item settings while the app runs.
         activation = NotificationCenter.default.addObserver(
             forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main
+        ) { _ in
+            MainActor.assumeIsolated {
+                notifier.refreshAccess()
+                settings.refreshLaunchAtLogin()
+            }
+        }
+        // Opening the menu-bar menu does not activate the app.
+        menuOpening = NotificationCenter.default.addObserver(
+            forName: NSMenu.didBeginTrackingNotification, object: nil, queue: .main
         ) { _ in MainActor.assumeIsolated { notifier.refreshAccess() } }
         observer = MusicObserverAdapter { coordinator.handle($0) }
         settings.registerOnFirstLaunch()

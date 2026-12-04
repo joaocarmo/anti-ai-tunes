@@ -15,8 +15,8 @@ public final class MatchCoordinator {
     @ObservationIgnored private var allowed: Set<String>
     // The current song's history row, from the first time it plays.
     @ObservationIgnored private var play: Play?
-    // Skipped songs whose dislike **Not AI** clears the next time they play.
-    @ObservationIgnored private var clearKeys: Set<String> = []
+    // Skipped songs whose dislike **Not AI** clears the next time they play, with whether to favorite them again.
+    @ObservationIgnored private var clearKeys: [String: Bool] = [:]
     private let music: any MusicControlling
     private let notifier: any Notifying
     private let store: Store
@@ -59,8 +59,11 @@ public final class MatchCoordinator {
             checkedKey = nil
             play = nil
             if lastSkip != nil, followerKey == nil { followerKey = nowPlaying.currentTrack?.key }
-            if let key = nowPlaying.currentTrack?.key, clearKeys.remove(key) != nil, music.isRunning {
+            if let key = nowPlaying.currentTrack?.key, let favorite = clearKeys.removeValue(forKey: key),
+                music.isRunning
+            {
                 music.clearDislike()
+                if favorite { music.favoriteCurrentTrack() }
             }
         }
         check()
@@ -76,11 +79,12 @@ public final class MatchCoordinator {
     ///
     /// It goes back only while the song after the skip plays. It sends `previous track`, waits 1 second, and sends it
     /// once more if the song after the skip still plays, because the first call may only restart that song. If the
-    /// dislike stuck, it clears it the next time the skipped song plays, for any skip.
+    /// dislike stuck, it clears it the next time the skipped song plays, for any skip, and favorites the song again if
+    /// it was a favorite.
     public func notAI(_ skip: Skip) async {
         allowed.formUnion(skip.parts)
         store.allow(skip.parts, at: clock.now)
-        if skip.disliked { clearKeys.insert(skip.key) }
+        if skip.disliked { clearKeys[skip.key] = skip.favorited }
         guard skip == lastSkip else { return }
         lastSkip = nil
         guard let follower = followerKey, nowPlaying.currentTrack?.key == follower, music.isRunning else { return }
@@ -104,16 +108,21 @@ public final class MatchCoordinator {
         // This runs in the same main-actor turn as the `playerInfo` that matched, so the key is still the latest.
         // A delay before acting must compare the key again.
         guard verdict.isMatch, music.isRunning else { return }
+        let rating = Rating(fields: music.currentTrackRating(), of: track)
+        // An already disliked song needs nothing, and **Not AI** must not clear the user's own dislike. An unread
+        // rating leaves the song alone only when the settings spare rated songs.
+        let leaveAlone = rating == .disliked || (rating != .unrated && !settings.dislikesRatedSongs)
         // A dislike after `next track` would land on the next song.
-        let dislike = Dislike(
-            readBack: music.dislikeCurrentTrack(
-                name: track.name, artist: track.artist, album: track.album, includeRated: settings.dislikesRatedSongs))
+        let dislike =
+            leaveAlone
+            ? nil
+            : Dislike(readBack: music.dislikeCurrentTrack(name: track.name, artist: track.artist, album: track.album))
         music.nextTrack()
         store.recordSkip(play: play?.id, dislike: dislike)
         let names = verdict.matched.map { Self.displayName($0, in: track.artist + " " + track.name) }
         let skip = Skip(
             key: track.key, parts: verdict.matched, artists: names.joined(separator: ", "),
-            disliked: dislike == .accepted)
+            disliked: dislike == .accepted, favorited: rating == .favorited && dislike == .accepted)
         lastSkip = skip
         followerKey = nil
         if mayNotify() { notifier.post(title: "Skipped \(skip.artists) (AI)", body: track.name, skip: skip) }

@@ -6,7 +6,7 @@ import Testing
 @MainActor
 struct AppSettingsTests {
     let log = EventLog()
-    let defaults = UserDefaults(suiteName: UUID().uuidString)!
+    let defaults = MemoryStorage()
 
     @Test func startsWithTheDefaultsAndKeepsChanges() {
         let settings = temporarySettings(defaults)
@@ -38,6 +38,28 @@ struct AppSettingsTests {
         #expect(settings.launchAtLogin == false)
         temporarySettings(defaults, loginItem: item).registerOnFirstLaunch()
         #expect(log.events == ["register", "unregister"])
+    }
+
+    @Test func registersAgainAfterAFailureUntilTheUserChooses() {
+        let item = FakeLoginItem(log: log)
+        item.registerThrows = true
+        temporarySettings(defaults, loginItem: item).registerOnFirstLaunch()
+        let settings = temporarySettings(defaults, loginItem: item)
+        settings.registerOnFirstLaunch()
+        #expect(settings.launchAtLogin == false)
+        settings.setLaunchAtLogin(false)
+        temporarySettings(defaults, loginItem: item).registerOnFirstLaunch()
+        #expect(log.events == ["register", "register", "unregister"])
+    }
+
+    @Test func asksForApprovalWhenTheSystemWaitsForIt() {
+        let item = FakeLoginItem(log: log)
+        item.needsApproval = true
+        let settings = temporarySettings(defaults, loginItem: item)
+        #expect(settings.launchAtLoginNote == "Allow Anti-AI Tunes in System Settings › General › Login Items.")
+        item.needsApproval = false
+        settings.refreshLaunchAtLogin()
+        #expect(settings.launchAtLoginNote == nil)
     }
 
     @Test func showsWhatTheSystemReports() {

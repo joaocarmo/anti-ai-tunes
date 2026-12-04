@@ -105,6 +105,10 @@ struct MatchingTests {
         let disliked = Skip(
             key: track.key, parts: ["the velvet sundown"], artists: "The Velvet Sundown", disliked: true)
         #expect(Skip(action: Skip.notAIAction, userInfo: disliked.userInfo) == disliked)
+        let favorite = Skip(
+            key: track.key, parts: ["the velvet sundown"], artists: "The Velvet Sundown", disliked: true,
+            favorited: true)
+        #expect(Skip(action: Skip.notAIAction, userInfo: favorite.userInfo) == favorite)
     }
 
     @Test func readsANotificationWithoutTheDislike() {
@@ -112,6 +116,7 @@ struct MatchingTests {
             "key": "k", "parts": ["the velvet sundown"], "artists": "The Velvet Sundown",
         ]
         #expect(Skip(action: Skip.notAIAction, userInfo: userInfo)?.disliked == false)
+        #expect(Skip(action: Skip.notAIAction, userInfo: userInfo)?.favorited == false)
     }
 
     @Test func readsTheDislikeResult() {
@@ -119,6 +124,17 @@ struct MatchingTests {
         #expect(Dislike(readBack: "false") == .ignored)
         #expect(Dislike(readBack: nil) == .failed)
         #expect(Dislike(readBack: "missing value") == .failed)
-        #expect(Dislike(readBack: "rated") == nil)
+    }
+
+    @Test func readsTheRatingOfTheSameSongOnly() {
+        let track = Track(name: "Dust on the Wind", artist: "The Velvet Sundown", album: "Floating on Echoes")
+        let song = ["dust on the wind", "The Velvet Sundown", "Floating on Echoes"]
+        #expect(Rating(fields: song + ["false", "false"], of: track) == .unrated)
+        #expect(Rating(fields: song + ["true", "false"], of: track) == .favorited)
+        #expect(Rating(fields: song + ["false", "true"], of: track) == .disliked)
+        #expect(Rating(fields: song + ["true", "true"], of: track) == .disliked)
+        #expect(Rating(fields: ["Chop Suey!", "System Of A Down", "Toxicity", "true", "false"], of: track) == nil)
+        #expect(Rating(fields: song, of: track) == nil)
+        #expect(Rating(fields: nil, of: track) == nil)
     }
 }

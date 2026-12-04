@@ -31,11 +31,13 @@ struct SystemClock: TimeSource {
 struct MainAppLoginItem: LoginItem {
     var isEnabled: Bool { SMAppService.mainApp.status == .enabled }
 
-    func register() {
-        _ = try? SMAppService.mainApp.register()
+    var needsApproval: Bool { SMAppService.mainApp.status == .requiresApproval }
+
+    func register() throws {
+        try SMAppService.mainApp.register()
     }
 
-    func unregister() {
-        _ = try? SMAppService.mainApp.unregister()
+    func unregister() throws {
+        try SMAppService.mainApp.unregister()
     }
 }

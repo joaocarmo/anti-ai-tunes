@@ -17,8 +17,8 @@ final class FakeMusic: MusicControlling {
     let readBack: String?
     /// Runs after each `previousTrack`, to simulate what Music announces next.
     let onPrevious: @MainActor () -> Void
-    /// The `includeRated` of the last dislike.
-    var includedRated: Bool?
+    /// What `currentTrackRating` returns: nil, a failed read, by default.
+    var rating: [String]?
 
     init(
         log: EventLog, isRunning: Bool = true, fields: [String]? = nil, readBack: String? = "false",
@@ -43,13 +43,16 @@ final class FakeMusic: MusicControlling {
         onPrevious()
     }
 
-    func dislikeCurrentTrack(name: String, artist: String, album: String, includeRated: Bool) -> String? {
+    func currentTrackRating() -> [String]? { rating }
+
+    func dislikeCurrentTrack(name: String, artist: String, album: String) -> String? {
         log.events.append("dislike")
-        includedRated = includeRated
         return readBack
     }
 
     func clearDislike() { log.events.append("clearDislike") }
+
+    func favoriteCurrentTrack() { log.events.append("favorite") }
 }
 
 @MainActor
@@ -98,13 +101,17 @@ final class FakeHTTP: HTTPClient {
 final class FakeLoginItem: LoginItem {
     let log: EventLog
     var isEnabled = false
-    /// What `register` sets `isEnabled` to: false simulates a registration that needs approval or fails.
+    var needsApproval = false
+    /// What `register` sets `isEnabled` to: false simulates a registration that needs approval.
     var registerEnables = true
+    /// Whether `register` throws, as `SMAppService` does when the registration fails.
+    var registerThrows = false
 
     init(log: EventLog) { self.log = log }
 
-    func register() {
+    func register() throws {
         log.events.append("register")
+        if registerThrows { throw CancellationError() }
         isEnabled = registerEnables
     }
 
@@ -114,11 +121,16 @@ final class FakeLoginItem: LoginItem {
     }
 }
 
-/// Settings in a new `UserDefaults` suite, with a fake login item.
+/// Settings kept in memory.
+final class MemoryStorage: SettingsStorage {
+    var values: [String: Any] = [:]
+    func object(forKey key: String) -> Any? { values[key] }
+    func set(_ value: Any?, forKey key: String) { values[key] = value }
+}
+
+/// Settings in new memory storage, with a fake login item.
 @MainActor
-func temporarySettings(
-    _ defaults: UserDefaults = UserDefaults(suiteName: UUID().uuidString)!, loginItem: FakeLoginItem? = nil
-) -> AppSettings {
+func temporarySettings(_ defaults: MemoryStorage = MemoryStorage(), loginItem: FakeLoginItem? = nil) -> AppSettings {
     AppSettings(defaults: defaults, loginItem: loginItem ?? FakeLoginItem(log: EventLog()))
 }
 
