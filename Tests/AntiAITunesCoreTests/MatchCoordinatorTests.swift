@@ -153,6 +153,19 @@ struct MatchCoordinatorTests {
         #expect(log.events == ["previousTrack", "sleep 1"])
     }
 
+    @Test func notAIStopsWhenMusicStopsDuringTheWait() async throws {
+        final class Box { var match: MatchCoordinator? }
+        let box = Box()
+        let clock = FakeClock(log: log)
+        clock.sleepsLeft = 1
+        let music = FakeMusic(log: log, onPrevious: { box.match?.handle(.state(.stopped)) })
+        let match = coordinator(music: music, clock: clock)
+        box.match = match
+        let skip = try skipThenFollow(match)
+        await match.notAI(skip)
+        #expect(log.events == ["previousTrack", "sleep 1"])
+    }
+
     @Test func notAIStopsWhenTheWaitIsCancelled() async throws {
         let match = coordinator()
         let skip = try skipThenFollow(match)
