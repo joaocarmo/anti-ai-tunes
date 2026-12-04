@@ -6,6 +6,8 @@ The format is based on Keep a Changelog 1.1.0.[^1] This project follows Semantic
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-04
+
 ### Fixed
 
 - **Not AI** goes back a second time only while the song after the skip still plays. Before, a song change during its 1-second wait could send Music back from the wrong song.
@@ -65,7 +67,8 @@ The format is based on Keep a Changelog 1.1.0.[^1] This project follows Semantic
 - Project documentation, community files and issue and pull request templates.
 - A roadmap and an increment-based workflow for contributors.
 
-[unreleased]: https://github.com/joaocarmo/anti-ai-tunes/compare/v0.4.0...HEAD
+[unreleased]: https://github.com/joaocarmo/anti-ai-tunes/compare/v0.4.1...HEAD
+[0.4.1]: https://github.com/joaocarmo/anti-ai-tunes/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/joaocarmo/anti-ai-tunes/compare/v0.3.1...v0.4.0
 [0.3.1]: https://github.com/joaocarmo/anti-ai-tunes/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/joaocarmo/anti-ai-tunes/compare/v0.2.1...v0.3.0
