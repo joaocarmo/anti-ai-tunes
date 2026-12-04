@@ -74,7 +74,7 @@ public final class MatchCoordinator {
     /// Allows the skipped artists and, for the most recent skip, goes back to the skipped song.
     ///
     /// It goes back only while the song after the skip plays. It sends `previous track`, waits 1 second, and sends it
-    /// once more if the skipped song is not back, because the first call may only restart the current song. If the
+    /// once more if the song after the skip still plays, because the first call may only restart that song. If the
     /// dislike stuck, it clears it the next time the skipped song plays, for any skip.
     public func notAI(_ skip: Skip) async {
         allowed.formUnion(skip.parts)
@@ -84,7 +84,7 @@ public final class MatchCoordinator {
         lastSkip = nil
         guard let follower = followerKey, nowPlaying.currentTrack?.key == follower, music.isRunning else { return }
         music.previousTrack()
-        guard (try? await clock.sleep(seconds: 1)) != nil, nowPlaying.currentTrack?.key != skip.key, music.isRunning
+        guard (try? await clock.sleep(seconds: 1)) != nil, nowPlaying.currentTrack?.key == follower, music.isRunning
         else { return }
         music.previousTrack()
     }

@@ -6,6 +6,10 @@ The format is based on Keep a Changelog 1.1.0.[^1] This project follows Semantic
 
 ## [Unreleased]
 
+### Fixed
+
+- **Not AI** goes back a second time only while the song after the skip still plays. Before, a song change during its 1-second wait could send Music back from the wrong song.
+
 ## [0.4.0] - 2026-11-22
 
 ### Added
