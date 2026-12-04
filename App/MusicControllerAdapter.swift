@@ -23,7 +23,7 @@ struct MusicControllerAdapter: MusicControlling {
         _ = Self.previousTrackScript?.executeAndReturnError(nil)
     }
 
-    func dislikeCurrentTrack(name: String, artist: String, album: String) -> String? {
+    func dislikeCurrentTrack(name: String, artist: String, album: String, includeRated: Bool) -> String? {
         // Calls the script's `dislike` handler. Arguments go in as descriptors, never as script text.
         let event = NSAppleEventDescriptor(
             eventClass: AEEventClass(kASAppleScriptSuite), eventID: AEEventID(kASSubroutineEvent),
@@ -34,6 +34,7 @@ struct MusicControllerAdapter: MusicControlling {
         for (index, value) in [name, artist, album].enumerated() {
             arguments.insert(NSAppleEventDescriptor(string: value), at: index + 1)
         }
+        arguments.insert(NSAppleEventDescriptor(boolean: includeRated), at: 4)
         event.setDescriptor(arguments, forKeyword: AEKeyword(keyDirectObject))
         return Self.dislikeScript?.executeAppleEvent(event, error: nil).stringValue
     }
@@ -62,14 +63,18 @@ struct MusicControllerAdapter: MusicControlling {
             """)
 
     // A shorter timeout, because the skip waits for the dislike. Text keeps a failed run apart from `false`. The
-    // song check stops a dislike from landing on a song that started after the match.
+    // song check stops a dislike from landing on a song that started after the match. The rating is read only when
+    // rated songs are left alone, so the default path does not depend on it.
     private static let dislikeScript = NSAppleScript(
         source: """
-            on dislike(trackName, trackArtist, trackAlbum)
+            on dislike(trackName, trackArtist, trackAlbum, includeRated)
                 tell application "Music"
                     with timeout of 2 seconds
                         if (get {name, artist, album} of current track) is not {trackName, trackArtist, trackAlbum} then
                             return "other song"
+                        end if
+                        if not includeRated then
+                            if favorited of current track or disliked of current track then return "rated"
                         end if
                         set disliked of current track to true
                         return (disliked of current track) as text

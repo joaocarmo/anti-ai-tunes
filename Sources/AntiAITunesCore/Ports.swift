@@ -15,10 +15,22 @@ public protocol MusicControlling {
     func previousTrack()
     /// Dislikes the current song if it still has this name, artist and album, and returns the read-back as text.
     ///
-    /// The read-back is "true" or "false". Any other text, or nil, means the dislike did not run.
-    func dislikeCurrentTrack(name: String, artist: String, album: String) -> String?
+    /// The read-back is "true" or "false". Without `includeRated`, a song the user favourited or disliked is left
+    /// alone and the result is "rated". Any other text, or nil, means the dislike did not run.
+    func dislikeCurrentTrack(name: String, artist: String, album: String, includeRated: Bool) -> String?
     /// Removes the dislike from the current song.
     func clearDislike()
+}
+
+/// Turns the app's login item on and off.
+@MainActor
+public protocol LoginItem {
+    /// Whether the app opens at login.
+    var isEnabled: Bool { get }
+    /// Opens the app at login.
+    func register()
+    /// Stops opening the app at login.
+    func unregister()
 }
 
 /// Shows notifications to the user.

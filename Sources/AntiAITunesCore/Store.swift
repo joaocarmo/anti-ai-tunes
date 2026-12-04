@@ -97,10 +97,12 @@ public final class Store {
     }
 
     /// Records that the app skipped the play with `id`, and the result of the dislike before the skip.
-    func recordSkip(play id: Int64?, dislike: Dislike) {
+    ///
+    /// A nil `dislike` means no attempt ran.
+    func recordSkip(play id: Int64?, dislike: Dislike?) {
         write {
             try $0.execute(
-                sql: "UPDATE play SET action = 'skip', dislike = ? WHERE id = ?", arguments: [dislike.rawValue, id])
+                sql: "UPDATE play SET action = 'skip', dislike = ? WHERE id = ?", arguments: [dislike?.rawValue, id])
         }
     }
 

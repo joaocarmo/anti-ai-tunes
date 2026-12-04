@@ -40,10 +40,13 @@ public enum Dislike: String, Sendable {
     case failed
 
     /// Creates the result from the read-back text, where anything but "true" or "false" is a failure.
-    init(readBack: String?) {
+    ///
+    /// Returns nil for "rated": the song was left alone, so no attempt ran.
+    init?(readBack: String?) {
         switch readBack {
         case "true": self = .accepted
         case "false": self = .ignored
+        case "rated": return nil
         default: self = .failed
         }
     }

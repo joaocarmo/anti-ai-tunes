@@ -19,7 +19,7 @@ var products: [Product] = [
 
 let package = Package(
     name: "AntiAITunes",
-    platforms: [.macOS(.v14)],
+    platforms: [.macOS("26.0")],
     products: products,
     dependencies: [.package(url: "https://github.com/groue/GRDB.swift", from: "7.12.0")],
     targets: targets

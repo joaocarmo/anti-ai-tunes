@@ -2,7 +2,7 @@
 
 This file describes how Anti-AI Tunes is built and the rules the code must follow. It follows the ARCHITECTURE.md format: a short map of the code plus the rules that rarely change.[^1] Find code with symbol search. This file names types but does not link to them, because links go stale.
 
-Status: v0.4.1 in progress. Types marked *(planned)* do not exist yet. The rest is in the code. Update this file when an invariant or a boundary changes.
+Status: v0.5.0 in progress. Types marked *(planned)* do not exist yet. The rest is in the code. Update this file when an invariant or a boundary changes.
 
 ## Bird's-eye view
 
@@ -39,19 +39,20 @@ All logic lives here. It has no UI code.
 - `ListRefresher` and `ListCache`: download the default list with `If-None-Match` at launch and every 24 hours, with a 10 MB cap. They keep it in `Store`, with the time the names last changed and the time the host last answered. Any failure keeps the stored list. `SourceRefresher` replaces `ListRefresher`.
 - `Store`: the GRDB database (`db.sqlite`), its migrations and all queries. If the file cannot open, it saves nothing, and the menu says that changes are not saved.
 - `Archiver` *(planned)*: moves history rows beyond the newest N into the archive database.
-- `MenuState`: the view model. Views only render it.
-- Ports: `MusicControlling`, `Notifying`, `TimeSource` and `HTTPClient`. These protocols are the only way the package reaches the system. `HTTPBody.collect` enforces the response size cap for the `HTTPClient` adapter. `MusicControlling.dislikeCurrentTrack(name:artist:album:)` dislikes the current song only if it is still the matched one, and returns the read-back as text, or nil on failure, and `Dislike` maps it to `.accepted`, `.ignored` or `.failed`. A better dislike method later changes only the adapter.
+- `AppSettings`: the user's settings in `UserDefaults`: the notification cap (0 means no limit) and whether rated songs are disliked. It also reads and sets the login item, and registers it on the first launch only, so a later "off" sticks.
+- `MenuState`: the view model. Views only render it. It also builds the notification warning from `NotificationAccess`.
+- Ports: `MusicControlling`, `Notifying`, `TimeSource`, `HTTPClient` and `LoginItem`. These protocols are the only way the package reaches the system. `HTTPBody.collect` enforces the response size cap for the `HTTPClient` adapter. `MusicControlling.dislikeCurrentTrack(name:artist:album:)` dislikes the current song only if it is still the matched one, and returns the read-back as text, or nil on failure, and `Dislike` maps it to `.accepted`, `.ignored` or `.failed`. A better dislike method later changes only the adapter.
 
 ### `App/` (SwiftPM executable target `AntiAITunes`)
 
 Thin adapters and views. The folder is excluded from coverage as a whole. `Package.swift` adds this target only on macOS, so the core package also builds and tests on Linux. There is no Xcode project: `scripts/bundle.sh` assembles and signs `AntiAITunes.app` from the binary, `Support/Info.plist` and `Support/AntiAITunes.entitlements`.
 
-- `AntiAITunesApp`: the `MenuBarExtra` and, later, the Settings scene. `AppModel` wires the adapters into the package. The menu also offers **Not AI** for the last skip, because notification banners disappear on a timer.[^10]
+- `AntiAITunesApp`: the `MenuBarExtra` and the Settings scene. `AppModel` wires the adapters into the package. The menu also offers **Not AI** for the last skip, because notification banners disappear on a timer.[^10]
 - `MusicObserverAdapter`: subscribes to `com.apple.Music.playerInfo` through `DistributedNotificationCenter`.
 - `MusicControllerAdapter`: implements `MusicControlling` with pre-compiled `NSAppleScript`. It also reads the current song at launch.
 - `NotifierAdapter`: implements `Notifying` with `UNUserNotificationCenter`. It asks for permission at launch. As the notification delegate, it registers the **Not AI** action, shows notifications while the app is in front, and forwards the action. `AppModel` creates it in `App.init`, because Apple requires the delegate before the app finishes launching.[^9]
 - `URLSessionHTTPClient` and `SystemClock`: implement `HTTPClient` and `TimeSource`.
-- Views: menu, settings, sources and decisions. The launch-at-login toggle binds `SMAppService.mainApp` directly.[^2]
+- Views: menu, settings, sources and decisions. `MainAppLoginItem` adapts `SMAppService.mainApp` to the `LoginItem` port.[^2]
 
 ### Data
 
@@ -99,7 +100,7 @@ MUST and MUST NOT have the meaning given in BCP 14 (RFC 2119 and RFC 8174).[^3][
 
 ### Errors
 
-Apple Event failures are best-effort, and the flow continues. A failed dislike is recorded as `failed` in its `play` row and still skips. The other Apple Events report no error. Refresh failures keep the previous rows and show the error on the source. Archive failures roll back and show the error in Settings.
+Apple Event failures are best-effort, and the flow continues. A failed dislike is recorded as `failed` in its `play` row and still skips. A rated song that the settings leave alone gets a null `dislike`. The other Apple Events report no error. Refresh failures keep the previous rows and show the error on the source. Archive failures roll back and show the error in Settings.
 
 ### Time
 

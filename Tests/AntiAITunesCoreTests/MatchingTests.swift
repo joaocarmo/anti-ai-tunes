@@ -119,5 +119,6 @@ struct MatchingTests {
         #expect(Dislike(readBack: "false") == .ignored)
         #expect(Dislike(readBack: nil) == .failed)
         #expect(Dislike(readBack: "missing value") == .failed)
+        #expect(Dislike(readBack: "rated") == nil)
     }
 }

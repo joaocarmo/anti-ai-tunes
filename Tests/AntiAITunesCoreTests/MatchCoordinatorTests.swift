@@ -13,11 +13,11 @@ struct MatchCoordinatorTests {
 
     func coordinator(
         listed: Set<String> = ["the velvet sundown"], music: FakeMusic? = nil, store: Store? = nil,
-        clock: FakeClock? = nil
+        clock: FakeClock? = nil, settings: AppSettings? = nil
     ) -> MatchCoordinator {
         MatchCoordinator(
             music: music ?? FakeMusic(log: log), notifier: FakeNotifier(log: log), store: store ?? temporaryStore(),
-            clock: clock ?? FakeClock(log: log), listed: { listed })
+            clock: clock ?? FakeClock(log: log), settings: settings ?? temporarySettings(), listed: { listed })
     }
 
     @Test func skipsAListedArtistAndNotifies() {
@@ -73,7 +73,7 @@ struct MatchCoordinatorTests {
         let list = List()
         let match = MatchCoordinator(
             music: FakeMusic(log: log), notifier: FakeNotifier(log: log), store: temporaryStore(),
-            clock: FakeClock(log: log), listed: { list.names })
+            clock: FakeClock(log: log), settings: temporarySettings(), listed: { list.names })
         match.handle(.track(ai, .playing))
         #expect(log.events.isEmpty)
         list.names = ["the velvet sundown"]
@@ -318,7 +318,7 @@ struct MatchCoordinatorTests {
         let clock = FakeClock(log: log)
         let match = MatchCoordinator(
             music: FakeMusic(log: log), notifier: FakeNotifier(log: log), store: temporaryStore(), clock: clock,
-            calendar: calendar, listed: { ["the velvet sundown"] })
+            settings: temporarySettings(), calendar: calendar, listed: { ["the velvet sundown"] })
         func playAI() {
             match.handle(.track(ai, .playing))
             match.handle(.track(human, .playing))
@@ -332,5 +332,40 @@ struct MatchCoordinatorTests {
         clock.now += 1
         playAI()
         #expect(log.events.filter { $0.hasPrefix("post") }.count == 4)
+    }
+
+    @Test func followsTheNotificationCapSetting() {
+        let settings = temporarySettings()
+        let match = coordinator(settings: settings)
+        func playAI() {
+            match.handle(.track(ai, .playing))
+            match.handle(.track(human, .playing))
+        }
+        settings.notificationCap = 1
+        for _ in 1...2 { playAI() }
+        #expect(log.events.filter { $0.hasPrefix("post") }.count == 1)
+        settings.notificationCap = 0
+        for _ in 1...4 { playAI() }
+        #expect(log.events.filter { $0.hasPrefix("post") }.count == 5)
+    }
+
+    @Test func leavesRatedSongsUndislikedWhenTheSettingIsOff() throws {
+        let settings = temporarySettings()
+        settings.dislikesRatedSongs = false
+        let music = FakeMusic(log: log, readBack: "rated")
+        let store = temporaryStore()
+        let match = coordinator(music: music, store: store, settings: settings)
+        match.handle(.track(ai, .playing))
+        #expect(music.includedRated == false)
+        #expect(log.events == ["dislike", "nextTrack", "post Skipped The Velvet Sundown (AI) | Dust on the Wind"])
+        #expect(try #require(match.lastSkip).disliked == false)
+        let dislike = try #require(store.queue).read {
+            try String.fetchOne($0, sql: "SELECT action || ' ' || ifnull(dislike, '-') FROM play")
+        }
+        #expect(dislike == "skip -")
+        settings.dislikesRatedSongs = true
+        match.handle(.track(human, .playing))
+        match.handle(.track(ai, .playing))
+        #expect(music.includedRated == true)
     }
 }

@@ -17,6 +17,8 @@ final class FakeMusic: MusicControlling {
     let readBack: String?
     /// Runs after each `previousTrack`, to simulate what Music announces next.
     let onPrevious: @MainActor () -> Void
+    /// The `includeRated` of the last dislike.
+    var includedRated: Bool?
 
     init(
         log: EventLog, isRunning: Bool = true, fields: [String]? = nil, readBack: String? = "false",
@@ -41,8 +43,9 @@ final class FakeMusic: MusicControlling {
         onPrevious()
     }
 
-    func dislikeCurrentTrack(name: String, artist: String, album: String) -> String? {
+    func dislikeCurrentTrack(name: String, artist: String, album: String, includeRated: Bool) -> String? {
         log.events.append("dislike")
+        includedRated = includeRated
         return readBack
     }
 
@@ -89,6 +92,34 @@ final class FakeHTTP: HTTPClient {
         log.events.append("get etag=\(etag ?? "none") max=\(maxBytes)")
         return try responses.removeFirst().get()
     }
+}
+
+@MainActor
+final class FakeLoginItem: LoginItem {
+    let log: EventLog
+    var isEnabled = false
+    /// What `register` sets `isEnabled` to: false simulates a registration that needs approval or fails.
+    var registerEnables = true
+
+    init(log: EventLog) { self.log = log }
+
+    func register() {
+        log.events.append("register")
+        isEnabled = registerEnables
+    }
+
+    func unregister() {
+        log.events.append("unregister")
+        isEnabled = false
+    }
+}
+
+/// Settings in a new `UserDefaults` suite, with a fake login item.
+@MainActor
+func temporarySettings(
+    _ defaults: UserDefaults = UserDefaults(suiteName: UUID().uuidString)!, loginItem: FakeLoginItem? = nil
+) -> AppSettings {
+    AppSettings(defaults: defaults, loginItem: loginItem ?? FakeLoginItem(log: EventLog()))
 }
 
 /// A store in a new temporary directory.
