@@ -281,6 +281,41 @@ struct MatchCoordinatorTests {
         let skip = try skipThenFollow(match)
         await match.notAI(skip)
         #expect(log.events == ["previousTrack", "sleep 1"])
+        music.isRunning = true
+        match.handle(.track(human, .playing))
+        match.handle(.track(ai, .playing))
+        #expect(log.events == ["previousTrack", "sleep 1", "clearDislike"])
+    }
+
+    @Test func notAIClearsTheDislikeAfterARelaunch() async throws {
+        let store = temporaryStore()
+        let music = FakeMusic(log: log, readBack: "true", rating: aiRating(favorited: true, disliked: false))
+        let match = coordinator(music: music, store: store)
+        let skip = try skipThenFollow(match)
+        match.handle(.track(Track(name: "Aerials", artist: "System Of A Down", album: "Toxicity"), .playing))
+        await match.notAI(skip)
+        let relaunched = coordinator(music: music, store: store)
+        relaunched.handle(.track(ai, .playing))
+        #expect(log.events == ["clearDislike", "favorite"])
+        relaunched.handle(.track(human, .playing))
+        relaunched.handle(.track(ai, .playing))
+        #expect(log.events == ["clearDislike", "favorite"])
+    }
+
+    @Test func triesTheClearAgainWhenTheSongCheckFails() async throws {
+        let music = FakeMusic(log: log, readBack: "true", rating: aiRating(favorited: true, disliked: false))
+        let match = coordinator(music: music)
+        let skip = try skipThenFollow(match)
+        match.handle(.track(Track(name: "Aerials", artist: "System Of A Down", album: "Toxicity"), .playing))
+        await match.notAI(skip)
+        music.changeSucceeds = false
+        match.handle(.track(ai, .playing))
+        match.handle(.track(human, .playing))
+        music.changeSucceeds = true
+        match.handle(.track(ai, .playing))
+        match.handle(.track(human, .playing))
+        match.handle(.track(ai, .playing))
+        #expect(log.events == ["clearDislike", "clearDislike", "favorite"])
     }
 
     @Test func notAIClearsTheDislikeOfAnOlderSkipWhenTheSongPlaysAgain() async throws {

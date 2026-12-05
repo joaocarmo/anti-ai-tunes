@@ -22,6 +22,7 @@ The format is based on Keep a Changelog 1.1.0.[^1] This project follows Semantic
 
 - **Not AI** no longer removes a dislike you set yourself. The app now leaves songs you disliked alone, and songs whose rating it cannot read.
 - **Not AI** favourites a song again if the app disliked one of your favourites.
+- **Not AI** now removes the app's dislike after a restart too, the next time the song plays.
 
 ## [0.4.1] - 2026-12-04
 

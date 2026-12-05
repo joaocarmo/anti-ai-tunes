@@ -16,7 +16,8 @@ public final class MatchCoordinator {
     // The current song's history row, from the first time it plays.
     @ObservationIgnored private var play: Play?
     // Skipped songs whose dislike **Not AI** clears the next time they play, with whether to favorite them again.
-    @ObservationIgnored private var clearKeys: [String: Bool] = [:]
+    // `Store` keeps them across launches.
+    @ObservationIgnored private var clearKeys: [String: Bool]
     private let music: any MusicControlling
     private let notifier: any Notifying
     private let store: Store
@@ -42,6 +43,7 @@ public final class MatchCoordinator {
         self.calendar = calendar
         self.listed = listed
         allowed = store.allowed()
+        clearKeys = store.pendingClears()
     }
 
     /// Reads the current song once at launch, if Music is running.
@@ -59,11 +61,13 @@ public final class MatchCoordinator {
             checkedKey = nil
             play = nil
             if lastSkip != nil, followerKey == nil { followerKey = nowPlaying.currentTrack?.key }
-            if let track = nowPlaying.currentTrack, let favorite = clearKeys.removeValue(forKey: track.key),
-                music.isRunning
+            // The entry stays until every change ran, so a failed call is tried again the next time the song plays.
+            if let track = nowPlaying.currentTrack, let favorite = clearKeys[track.key], music.isRunning,
+                music.clearDislike(name: track.name, artist: track.artist, album: track.album),
+                !favorite || music.favoriteCurrentTrack(name: track.name, artist: track.artist, album: track.album)
             {
-                music.clearDislike(name: track.name, artist: track.artist, album: track.album)
-                if favorite { music.favoriteCurrentTrack(name: track.name, artist: track.artist, album: track.album) }
+                clearKeys[track.key] = nil
+                store.removePendingClear(trackKey: track.key)
             }
         }
         check()
@@ -79,12 +83,15 @@ public final class MatchCoordinator {
     ///
     /// It goes back only while the song after the skip plays. It sends `previous track`, waits 1 second, and sends it
     /// once more if the song after the skip still plays, because the first call may only restart that song. If the
-    /// dislike stuck, it clears it the next time the skipped song plays, for any skip, and favorites the song again if
-    /// it was a favorite.
+    /// dislike stuck, it clears it the next time the skipped song plays, for any skip and also after a relaunch, and
+    /// favorites the song again if it was a favorite.
     public func notAI(_ skip: Skip) async {
         allowed.formUnion(skip.parts)
         store.allow(skip.parts, at: clock.now)
-        if skip.disliked { clearKeys[skip.key] = skip.favorited }
+        if skip.disliked {
+            clearKeys[skip.key] = skip.favorited
+            store.addPendingClear(trackKey: skip.key, favorite: skip.favorited)
+        }
         guard skip == lastSkip else { return }
         lastSkip = nil
         guard let follower = followerKey, nowPlaying.currentTrack?.key == follower, music.isRunning else { return }

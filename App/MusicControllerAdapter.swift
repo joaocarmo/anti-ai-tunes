@@ -29,12 +29,12 @@ struct MusicControllerAdapter: MusicControlling {
         Self.call("dislike", [name, artist, album])
     }
 
-    func clearDislike(name: String, artist: String, album: String) {
-        _ = Self.call("clearDislike", [name, artist, album])
+    func clearDislike(name: String, artist: String, album: String) -> Bool {
+        Self.call("clearDislike", [name, artist, album]) == "done"
     }
 
-    func favoriteCurrentTrack(name: String, artist: String, album: String) {
-        _ = Self.call("favorite", [name, artist, album])
+    func favoriteCurrentTrack(name: String, artist: String, album: String) -> Bool {
+        Self.call("favorite", [name, artist, album]) == "done"
     }
 
     /// Calls a handler of `trackScript` with arguments as descriptors, never as script text, and returns the result.
@@ -77,28 +77,30 @@ struct MusicControllerAdapter: MusicControlling {
             end tell
             """)
 
-    // 1 command with a 1-second timeout, because the skip waits for the rating and then the dislike. `with timeout`
-    // applies to each command. The booleans go out as text, which has a `stringValue`.
+    // `properties` is 1 Apple Event, so all fields describe the same song, and `with timeout` applies to that 1
+    // command. The fields are read from the record locally, inside `tell` because they are Music's terms. The booleans go out as text, which has a `stringValue`.
     private static let ratingScript = NSAppleScript(
         source: """
             tell application "Music"
-                with timeout of 1 second
-                    set {theName, theArtist, theAlbum, isFavorite, isDisliked} to ¬
-                        (get {name, artist, album, favorited, disliked} of current track)
+                with timeout of 2 seconds
+                    set theTrack to properties of current track
                 end timeout
+                return {name of theTrack, artist of theTrack, album of theTrack, ¬
+                    (favorited of theTrack) as text, (disliked of theTrack) as text}
             end tell
-            return {theName, theArtist, theAlbum, isFavorite as text, isDisliked as text}
             """)
 
-    // The song check stops a change from landing on a song that started after the caller read it. `dislike` returns
-    // text, which keeps a failed run apart from `false`, and has 1-second timeouts because the skip waits for it.
+    // The song check stops a change from landing on a song that started after the caller read it. It reads
+    // `properties`, which is 1 Apple Event. `dislike` returns text, which keeps a failed run apart from `false`, and
+    // has 1-second timeouts because the skip waits for it. The other handlers return "done" when the change ran.
     private static let trackScript = NSAppleScript(
         source: """
             on isCurrent(trackName, trackArtist, trackAlbum)
                 tell application "Music"
                     with timeout of 1 second
-                        return (get {name, artist, album} of current track) is {trackName, trackArtist, trackAlbum}
+                        set theTrack to properties of current track
                     end timeout
+                    return {name of theTrack, artist of theTrack, album of theTrack} is {trackName, trackArtist, trackAlbum}
                 end tell
             end isCurrent
 
@@ -113,21 +115,23 @@ struct MusicControllerAdapter: MusicControlling {
             end dislike
 
             on clearDislike(trackName, trackArtist, trackAlbum)
-                if not isCurrent(trackName, trackArtist, trackAlbum) then return
+                if not isCurrent(trackName, trackArtist, trackAlbum) then return "other song"
                 tell application "Music"
                     with timeout of 2 seconds
                         set disliked of current track to false
                     end timeout
                 end tell
+                return "done"
             end clearDislike
 
             on favorite(trackName, trackArtist, trackAlbum)
-                if not isCurrent(trackName, trackArtist, trackAlbum) then return
+                if not isCurrent(trackName, trackArtist, trackAlbum) then return "other song"
                 tell application "Music"
                     with timeout of 2 seconds
                         set favorited of current track to true
                     end timeout
                 end tell
+                return "done"
             end favorite
             """)
 

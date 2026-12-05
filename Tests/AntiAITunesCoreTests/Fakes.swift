@@ -21,6 +21,8 @@ final class FakeMusic: MusicControlling {
     var rating: [String]?
     /// The name, artist and album of the last `clearDislike` or `favoriteCurrentTrack`.
     var changedTrack: [String]?
+    /// What `clearDislike` and `favoriteCurrentTrack` return: false simulates a failed song check.
+    var changeSucceeds = true
 
     init(
         log: EventLog, isRunning: Bool = true, fields: [String]? = nil, readBack: String? = "false",
@@ -55,14 +57,16 @@ final class FakeMusic: MusicControlling {
         return readBack
     }
 
-    func clearDislike(name: String, artist: String, album: String) {
+    func clearDislike(name: String, artist: String, album: String) -> Bool {
         log.events.append("clearDislike")
         changedTrack = [name, artist, album]
+        return changeSucceeds
     }
 
-    func favoriteCurrentTrack(name: String, artist: String, album: String) {
+    func favoriteCurrentTrack(name: String, artist: String, album: String) -> Bool {
         log.events.append("favorite")
         changedTrack = [name, artist, album]
+        return changeSucceeds
     }
 }
 

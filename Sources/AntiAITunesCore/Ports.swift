@@ -20,10 +20,11 @@ public protocol MusicControlling {
     ///
     /// The read-back is "true" or "false". Any other text, or nil, means the dislike did not run.
     func dislikeCurrentTrack(name: String, artist: String, album: String) -> String?
-    /// Removes the dislike from the current song if it still has this name, artist and album.
-    func clearDislike(name: String, artist: String, album: String)
-    /// Favorites the current song if it still has this name, artist and album.
-    func favoriteCurrentTrack(name: String, artist: String, album: String)
+    /// Removes the dislike from the current song if it still has this name, artist and album, and returns whether it
+    /// did.
+    func clearDislike(name: String, artist: String, album: String) -> Bool
+    /// Favorites the current song if it still has this name, artist and album, and returns whether it did.
+    func favoriteCurrentTrack(name: String, artist: String, album: String) -> Bool
 }
 
 /// Turns the app's login item on and off.
