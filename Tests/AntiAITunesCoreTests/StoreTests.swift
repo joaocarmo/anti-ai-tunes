@@ -46,7 +46,7 @@ struct StoreTests {
         let first = try #require(store.addPlay(track, at: date))
         let second = store.addPlay(track, at: date.addingTimeInterval(60))
         #expect(store.notificationCount(trackKey: track.key, since: date) == 0)
-        store.recordSkip(play: second, dislike: .failed)
+        store.recordSkip(play: second, dislike: .failed, rating: nil)
         store.recordNotification(play: first, at: date.addingTimeInterval(120))
         store.recordNotification(play: second, at: date.addingTimeInterval(60))
         #expect(store.notificationCount(trackKey: track.key, since: date) == 2)
@@ -56,6 +56,39 @@ struct StoreTests {
             try String.fetchOne($0, sql: "SELECT action || ' ' || dislike FROM play WHERE id = ?", arguments: [second])
         }
         #expect(skipped == "skip failed")
+    }
+
+    @Test func findsTheRatingBeforeADislikeThatStillStands() throws {
+        let store = Store(directory: directory)
+        let track = Track(name: "Dust on the Wind", artist: "The Velvet Sundown", album: "Floating on Echoes")
+        func skip(_ dislike: Dislike?, _ rating: Rating?) {
+            store.recordSkip(play: store.addPlay(track, at: date), dislike: dislike, rating: rating)
+        }
+        #expect(store.ratingBeforeDislike(trackKey: track.key) == nil)
+        // A row without a rating, whose rating before the dislike is unknown.
+        skip(.accepted, nil)
+        #expect(store.ratingBeforeDislike(trackKey: track.key) == nil)
+        skip(.accepted, .favorited)
+        skip(nil, .disliked)
+        #expect(store.ratingBeforeDislike(trackKey: track.key) == .favorited)
+        // A later skip found the song not disliked, so the app's dislike is gone.
+        skip(.ignored, .unrated)
+        skip(nil, .disliked)
+        #expect(store.ratingBeforeDislike(trackKey: track.key) == nil)
+        skip(.accepted, .unrated)
+        #expect(store.ratingBeforeDislike(trackKey: track.key) == .unrated)
+        #expect(store.ratingBeforeDislike(trackKey: "other") == nil)
+    }
+
+    @Test func keepsPendingClearsAcrossLaunches() {
+        let store = Store(directory: directory)
+        #expect(store.pendingClears().isEmpty)
+        store.addPendingClear(trackKey: "a", favorite: false)
+        store.addPendingClear(trackKey: "b", favorite: false)
+        store.addPendingClear(trackKey: "b", favorite: true)
+        #expect(Store(directory: directory).pendingClears() == ["a": false, "b": true])
+        store.removePendingClear(trackKey: "a")
+        #expect(Store(directory: directory).pendingClears() == ["b": true])
     }
 
     @Test func skipsASourceThatWasNeverChecked() throws {
@@ -81,6 +114,14 @@ struct StoreTests {
                 try $0.execute(
                     sql:
                         "INSERT INTO play (playedAt, trackKey, name, artist, album, action) VALUES ('d', 'k', 'n', 'a', 'b', 'maybe')"
+                )
+            }
+        }
+        #expect(throws: DatabaseError.self) {
+            try queue.write {
+                try $0.execute(
+                    sql:
+                        "INSERT INTO play (playedAt, trackKey, name, artist, album, rating) VALUES ('d', 'k', 'n', 'a', 'b', 'loved')"
                 )
             }
         }
@@ -112,6 +153,10 @@ struct StoreTests {
         let track = Track(name: "Dust on the Wind", artist: "The Velvet Sundown", album: "Floating on Echoes")
         #expect(store.addPlay(track, at: date) == nil)
         #expect(store.notificationCount(trackKey: track.key, since: date) == 0)
+        #expect(store.ratingBeforeDislike(trackKey: track.key) == nil)
+        store.addPendingClear(trackKey: track.key, favorite: true)
+        store.removePendingClear(trackKey: track.key)
+        #expect(store.pendingClears().isEmpty)
     }
 
     @Test func reportsAFailedWrite() throws {

@@ -6,6 +6,8 @@ import UserNotifications
 final class NotifierAdapter: NSObject, Notifying, UNUserNotificationCenterDelegate {
     /// Called when someone chooses **Not AI** on a notification.
     var onNotAI: @MainActor (Skip) -> Void = { _ in }
+    /// Called with the notification access after each `refreshAccess()`.
+    var onAccess: @MainActor @Sendable (NotificationAccess) -> Void = { _ in }
 
     /// Creates a notifier, makes it the notification delegate and asks for permission.
     ///
@@ -18,7 +20,19 @@ final class NotifierAdapter: NSObject, Notifying, UNUserNotificationCenterDelega
         center.setNotificationCategories([
             UNNotificationCategory(identifier: Skip.category, actions: [notAI], intentIdentifiers: [], options: [])
         ])
-        center.requestAuthorization(options: [.alert, .sound]) { _, _ in }
+        center.requestAuthorization(options: [.alert, .sound]) { _, _ in
+            Task { @MainActor in self.refreshAccess() }
+        }
+    }
+
+    /// Reads the notification settings and passes them to `onAccess`.
+    func refreshAccess() {
+        let onAccess = onAccess
+        UNUserNotificationCenter.current().getNotificationSettings { settings in
+            let access = NotificationAccess(
+                allowed: settings.authorizationStatus == .authorized, persistent: settings.alertStyle == .alert)
+            Task { @MainActor in onAccess(access) }
+        }
     }
 
     func post(title: String, body: String, skip: Skip) {

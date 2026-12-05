@@ -10,7 +10,7 @@ Apple Music has no way to block an artist. Apple labels AI music only when the l
 
 ## Requirements
 
-- A Mac with macOS 14 (Sonoma) or later.
+- A Mac with macOS 26 (Tahoe) or later.
 - The Music app that comes with macOS.
 
 ## Install
@@ -18,9 +18,8 @@ Apple Music has no way to block an artist. Apple labels AI music only when the l
 1. Download `AntiAITunes-<version>.zip` from the [latest release](https://github.com/joaocarmo/anti-ai-tunes/releases/latest). You can check the download with `shasum -a 256 -c AntiAITunes-<version>.zip.sha256`.
 2. Unzip it and move `AntiAITunes.app` to your Applications folder.
 3. Open the app for the first time. Apple has not checked (notarised) the app, so macOS blocks it at first.
-   - **macOS 15 and later:** open the app once and close the warning. Go to System Settings › Privacy & Security and click **Open Anyway**.[^3] Apple says the button is there for about an hour after you try to open the app.[^4] If you don't see it, try to open the app again.
-   - **macOS 14:** Control-click the app and choose **Open**. macOS 15 removed this option.[^5]
-   - **Any version:** in Terminal, run `xattr -dr com.apple.quarantine /Applications/AntiAITunes.app`.
+   - Open the app once and close the warning. Go to System Settings › Privacy & Security and click **Open Anyway**.[^3] Apple says the button is there for about an hour after you try to open the app.[^4] If you don't see it, try to open the app again.
+   - Or, in Terminal, run `xattr -dr com.apple.quarantine /Applications/AntiAITunes.app`.
 4. Allow the app to control Music, and allow notifications.
 5. Set the app's notification style to **Alerts**. The menu shows a warning if it is not.
 
@@ -66,6 +65,5 @@ MIT. See [LICENSE](LICENSE).
 [^2]: CennoxX, "spotify-ai-blocker" (community list of AI artists). <https://github.com/CennoxX/spotify-ai-blocker>
 [^3]: Apple Support, "Safely open apps on your Mac". <https://support.apple.com/en-us/102445>
 [^4]: Apple, Mac User Guide, "Open a Mac app from an unknown developer". <https://support.apple.com/guide/mac-help/open-a-mac-app-from-an-unknown-developer-mh40616/mac>
-[^5]: Apple Developer News, "Updates to runtime protection in macOS Sequoia", 6 August 2024. <https://developer.apple.com/news/?id=saqachfa>
 [^6]: plmcgrn, "Setting favorite/suggest less keyboard shortcuts in Apple Music for Mac" (notes on macOS Tahoe). <https://gist.github.com/plmcgrn/5d908e576821b3e0a9e5d0c707316087> The project's own test on macOS 27.0.1 is in [ROADMAP.md](ROADMAP.md#spike-results-macos-2701).
 [^7]: Apple, Music User Guide for Mac, "Rate and personalize music on Mac". <https://support.apple.com/guide/music/rate-and-personalize-music-musf7da17c25/mac>

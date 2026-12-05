@@ -15,32 +15,35 @@ public final class MatchCoordinator {
     @ObservationIgnored private var allowed: Set<String>
     // The current song's history row, from the first time it plays.
     @ObservationIgnored private var play: Play?
-    // Skipped songs whose dislike **Not AI** clears the next time they play.
-    @ObservationIgnored private var clearKeys: Set<String> = []
+    // Skipped songs whose dislike **Not AI** clears the next time they play, with whether to favorite them again.
+    // `Store` keeps them across launches.
+    @ObservationIgnored private var clearKeys: [String: Bool]
     private let music: any MusicControlling
     private let notifier: any Notifying
     private let store: Store
     private let clock: any TimeSource
+    private let settings: AppSettings
     private let listed: @MainActor () -> Set<String>
     private let calendar: Calendar
 
-    /// The most notifications a song gets on one local day.
-    static let dailyNotificationCap = 3
-
     /// Creates a coordinator that skips songs by the artists that `listed` returns, unless `store` allows them.
     ///
-    /// `calendar` sets the local day of the notification cap.
+    /// `calendar` sets the local day of the notification cap. `settings` sets the cap and whether favorites are
+    /// disliked.
     public init(
         music: any MusicControlling, notifier: any Notifying, store: Store, clock: any TimeSource,
-        calendar: Calendar = .autoupdatingCurrent, listed: @escaping @MainActor () -> Set<String>
+        settings: AppSettings, calendar: Calendar = .autoupdatingCurrent,
+        listed: @escaping @MainActor () -> Set<String>
     ) {
         self.music = music
         self.notifier = notifier
         self.store = store
         self.clock = clock
+        self.settings = settings
         self.calendar = calendar
         self.listed = listed
         allowed = store.allowed()
+        clearKeys = store.pendingClears()
     }
 
     /// Reads the current song once at launch, if Music is running.
@@ -58,8 +61,13 @@ public final class MatchCoordinator {
             checkedKey = nil
             play = nil
             if lastSkip != nil, followerKey == nil { followerKey = nowPlaying.currentTrack?.key }
-            if let key = nowPlaying.currentTrack?.key, clearKeys.remove(key) != nil, music.isRunning {
-                music.clearDislike()
+            // The entry stays until every change ran, so a failed call is tried again the next time the song plays.
+            if let track = nowPlaying.currentTrack, let favorite = clearKeys[track.key], music.isRunning,
+                music.clearDislike(name: track.name, artist: track.artist, album: track.album),
+                !favorite || music.favoriteCurrentTrack(name: track.name, artist: track.artist, album: track.album)
+            {
+                clearKeys[track.key] = nil
+                store.removePendingClear(trackKey: track.key)
             }
         }
         check()
@@ -75,11 +83,15 @@ public final class MatchCoordinator {
     ///
     /// It goes back only while the song after the skip plays. It sends `previous track`, waits 1 second, and sends it
     /// once more if the song after the skip still plays, because the first call may only restart that song. If the
-    /// dislike stuck, it clears it the next time the skipped song plays, for any skip.
+    /// dislike stuck, it clears it the next time the skipped song plays, for any skip and also after a relaunch, and
+    /// favorites the song again if it was a favorite.
     public func notAI(_ skip: Skip) async {
         allowed.formUnion(skip.parts)
         store.allow(skip.parts, at: clock.now)
-        if skip.disliked { clearKeys.insert(skip.key) }
+        if skip.disliked {
+            clearKeys[skip.key] = skip.favorited
+            store.addPendingClear(trackKey: skip.key, favorite: skip.favorited)
+        }
         guard skip == lastSkip else { return }
         lastSkip = nil
         guard let follower = followerKey, nowPlaying.currentTrack?.key == follower, music.isRunning else { return }
@@ -103,25 +115,35 @@ public final class MatchCoordinator {
         // This runs in the same main-actor turn as the `playerInfo` that matched, so the key is still the latest.
         // A delay before acting must compare the key again.
         guard verdict.isMatch, music.isRunning else { return }
+        let rating = Rating(fields: music.currentTrackRating(), of: track)
+        // A disliked song is left alone, so **Not AI** never clears the user's dislike. An unread rating may hide one.
+        let dislikes = rating == .unrated || (rating == .favorited && settings.dislikesFavorites)
         // A dislike after `next track` would land on the next song.
-        let dislike = Dislike(
-            readBack: music.dislikeCurrentTrack(name: track.name, artist: track.artist, album: track.album))
+        let dislike =
+            dislikes
+            ? Dislike(readBack: music.dislikeCurrentTrack(name: track.name, artist: track.artist, album: track.album))
+            : nil
         music.nextTrack()
-        store.recordSkip(play: play?.id, dislike: dislike)
+        // A dislike the app set on an earlier play still stands, and **Not AI** may clear it.
+        let before = rating == .disliked ? store.ratingBeforeDislike(trackKey: track.key) : nil
+        store.recordSkip(play: play?.id, dislike: dislike, rating: rating)
         let names = verdict.matched.map { Self.displayName($0, in: track.artist + " " + track.name) }
         let skip = Skip(
             key: track.key, parts: verdict.matched, artists: names.joined(separator: ", "),
-            disliked: dislike == .accepted)
+            disliked: dislike == .accepted || before != nil,
+            favorited: (rating == .favorited && dislike == .accepted) || before == .favorited)
         lastSkip = skip
         followerKey = nil
         if mayNotify() { notifier.post(title: "Skipped \(skip.artists) (AI)", body: track.name, skip: skip) }
     }
 
     /// Returns true and records the notification, unless this play already got one or the song reached the daily cap.
+    ///
+    /// A cap of 0 means no limit.
     private func mayNotify() -> Bool {
+        let cap = settings.notificationCap
         guard var play, !play.notified,
-            store.notificationCount(trackKey: play.key, since: calendar.startOfDay(for: clock.now))
-                < Self.dailyNotificationCap
+            cap == 0 || store.notificationCount(trackKey: play.key, since: calendar.startOfDay(for: clock.now)) < cap
         else { return false }
         play.notified = true
         self.play = play

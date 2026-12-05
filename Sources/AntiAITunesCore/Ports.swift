@@ -13,12 +13,31 @@ public protocol MusicControlling {
     func nextTrack()
     /// Goes back to the previous song, or to the start of the current one if it has played for a few seconds.
     func previousTrack()
+    /// Returns the name, artist, album, `favorited` and `disliked` of the current song as text, or nil when the read
+    /// fails.
+    func currentTrackRating() -> [String]?
     /// Dislikes the current song if it still has this name, artist and album, and returns the read-back as text.
     ///
     /// The read-back is "true" or "false". Any other text, or nil, means the dislike did not run.
     func dislikeCurrentTrack(name: String, artist: String, album: String) -> String?
-    /// Removes the dislike from the current song.
-    func clearDislike()
+    /// Removes the dislike from the current song if it still has this name, artist and album, and returns whether it
+    /// did.
+    func clearDislike(name: String, artist: String, album: String) -> Bool
+    /// Favorites the current song if it still has this name, artist and album, and returns whether it did.
+    func favoriteCurrentTrack(name: String, artist: String, album: String) -> Bool
+}
+
+/// Turns the app's login item on and off.
+@MainActor
+public protocol LoginItem {
+    /// Whether the app opens at login.
+    var isEnabled: Bool { get }
+    /// Whether the login item is registered but waits for the user's approval in System Settings.
+    var needsApproval: Bool { get }
+    /// Opens the app at login.
+    func register() throws
+    /// Stops opening the app at login.
+    func unregister() throws
 }
 
 /// Shows notifications to the user.

@@ -74,4 +74,19 @@ struct MenuStateTests {
         #expect(menu.warning == "Changes are not saved: disk I/O error")
         #expect(MenuState(nowPlaying: .waiting).notAI == nil)
     }
+
+    @Test func warnsWhenNotificationsCanGoUnseen() {
+        func warning(_ access: NotificationAccess?) -> String? {
+            MenuState(nowPlaying: .waiting, notifications: access).notificationWarning
+        }
+        #expect(warning(nil) == nil)
+        #expect(warning(NotificationAccess(allowed: true, persistent: true)) == nil)
+        #expect(warning(NotificationAccess(allowed: false, persistent: true)) == "Notifications are off")
+        #expect(warning(NotificationAccess(allowed: true, persistent: false)) == "Notifications close on their own")
+        let menu = MenuState(nowPlaying: .waiting, bundleID: "io.github.joaocarmo.AntiAITunes")
+        #expect(
+            menu.notificationSettings.absoluteString
+                == "x-apple.systempreferences:com.apple.Notifications-Settings.extension?id=io.github.joaocarmo.AntiAITunes"
+        )
+    }
 }
