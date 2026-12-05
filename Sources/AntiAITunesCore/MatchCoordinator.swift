@@ -27,7 +27,7 @@ public final class MatchCoordinator {
 
     /// Creates a coordinator that skips songs by the artists that `listed` returns, unless `store` allows them.
     ///
-    /// `calendar` sets the local day of the notification cap. `settings` sets the cap and whether rated songs are
+    /// `calendar` sets the local day of the notification cap. `settings` sets the cap and whether favorites are
     /// disliked.
     public init(
         music: any MusicControlling, notifier: any Notifying, store: Store, clock: any TimeSource,
@@ -59,11 +59,11 @@ public final class MatchCoordinator {
             checkedKey = nil
             play = nil
             if lastSkip != nil, followerKey == nil { followerKey = nowPlaying.currentTrack?.key }
-            if let key = nowPlaying.currentTrack?.key, let favorite = clearKeys.removeValue(forKey: key),
+            if let track = nowPlaying.currentTrack, let favorite = clearKeys.removeValue(forKey: track.key),
                 music.isRunning
             {
-                music.clearDislike()
-                if favorite { music.favoriteCurrentTrack() }
+                music.clearDislike(name: track.name, artist: track.artist, album: track.album)
+                if favorite { music.favoriteCurrentTrack(name: track.name, artist: track.artist, album: track.album) }
             }
         }
         check()
@@ -109,20 +109,22 @@ public final class MatchCoordinator {
         // A delay before acting must compare the key again.
         guard verdict.isMatch, music.isRunning else { return }
         let rating = Rating(fields: music.currentTrackRating(), of: track)
-        // An already disliked song needs nothing, and **Not AI** must not clear the user's own dislike. An unread
-        // rating leaves the song alone only when the settings spare rated songs.
-        let leaveAlone = rating == .disliked || (rating != .unrated && !settings.dislikesRatedSongs)
+        // A disliked song is left alone, so **Not AI** never clears the user's dislike. An unread rating may hide one.
+        let dislikes = rating == .unrated || (rating == .favorited && settings.dislikesFavorites)
         // A dislike after `next track` would land on the next song.
         let dislike =
-            leaveAlone
-            ? nil
-            : Dislike(readBack: music.dislikeCurrentTrack(name: track.name, artist: track.artist, album: track.album))
+            dislikes
+            ? Dislike(readBack: music.dislikeCurrentTrack(name: track.name, artist: track.artist, album: track.album))
+            : nil
         music.nextTrack()
-        store.recordSkip(play: play?.id, dislike: dislike)
+        // A dislike the app set on an earlier play still stands, and **Not AI** may clear it.
+        let before = rating == .disliked ? store.ratingBeforeDislike(trackKey: track.key) : nil
+        store.recordSkip(play: play?.id, dislike: dislike, rating: rating)
         let names = verdict.matched.map { Self.displayName($0, in: track.artist + " " + track.name) }
         let skip = Skip(
             key: track.key, parts: verdict.matched, artists: names.joined(separator: ", "),
-            disliked: dislike == .accepted, favorited: rating == .favorited && dislike == .accepted)
+            disliked: dislike == .accepted || before != nil,
+            favorited: (rating == .favorited && dislike == .accepted) || before == .favorited)
         lastSkip = skip
         followerKey = nil
         if mayNotify() { notifier.post(title: "Skipped \(skip.artists) (AI)", body: track.name, skip: skip) }

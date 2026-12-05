@@ -85,7 +85,6 @@ final class AppModel {
             forName: NSMenu.didBeginTrackingNotification, object: nil, queue: .main
         ) { _ in MainActor.assumeIsolated { notifier.refreshAccess() } }
         observer = MusicObserverAdapter { coordinator.handle($0) }
-        settings.registerOnFirstLaunch()
         coordinator.start()
         Task { await refresher.run() }
     }

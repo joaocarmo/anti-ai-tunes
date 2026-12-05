@@ -96,14 +96,32 @@ public final class Store {
         }
     }
 
-    /// Records that the app skipped the play with `id`, and the result of the dislike before the skip.
+    /// Records that the app skipped the play with `id`, the rating it read before, and the result of the dislike.
     ///
-    /// A nil `dislike` means no attempt ran.
-    func recordSkip(play id: Int64?, dislike: Dislike?) {
+    /// A nil `dislike` means no attempt ran. A nil `rating` means the read failed.
+    func recordSkip(play id: Int64?, dislike: Dislike?, rating: Rating?) {
         write {
             try $0.execute(
-                sql: "UPDATE play SET action = 'skip', dislike = ? WHERE id = ?", arguments: [dislike?.rawValue, id])
+                sql: "UPDATE play SET action = 'skip', dislike = ?, rating = ? WHERE id = ?",
+                arguments: [dislike?.rawValue, rating?.rawValue, id])
         }
+    }
+
+    /// Returns the rating the song with `trackKey` had before the app's newest dislike that stuck, or nil if none did.
+    ///
+    /// Rows without a rating are ignored: older versions disliked songs without reading the rating first.
+    func ratingBeforeDislike(trackKey: String) -> Rating? {
+        let rating = try? queue?.read {
+            try String.fetchOne(
+                $0,
+                sql: """
+                    SELECT rating FROM play
+                    WHERE trackKey = ? AND dislike = 'accepted' AND rating IS NOT NULL
+                    ORDER BY id DESC LIMIT 1
+                    """,
+                arguments: [trackKey])
+        }
+        return rating.flatMap(Rating.init(rawValue:))
     }
 
     /// Records that the play with `id` got a notification at `date`.
@@ -176,6 +194,10 @@ public final class Store {
 
                     CREATE INDEX playOnTrackKeyAndNotifiedAt ON play (trackKey, notifiedAt);
                     """)
+        }
+        migrator.registerMigration("v3") { db in
+            try db.execute(
+                sql: "ALTER TABLE play ADD COLUMN rating TEXT CHECK (rating IN ('unrated', 'favorited', 'disliked'))")
         }
         return migrator
     }()

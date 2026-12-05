@@ -9,9 +9,9 @@ The format is based on Keep a Changelog 1.1.0.[^1] This project follows Semantic
 ### Added
 
 - A Settings window. Open it from the menu.
-- The app opens at login. You can turn this off in Settings.
+- Settings can open the app at login.
 - Settings sets how many notifications a song can get each day. 0 means no limit.
-- Settings can leave songs you favourited or disliked alone. The app still skips them, but it does not dislike them.
+- Settings can leave songs you favourited alone. The app still skips them, but it does not dislike them.
 - The menu warns you when notifications are off or close on their own, and opens the notification settings.
 
 ### Changed
@@ -20,7 +20,7 @@ The format is based on Keep a Changelog 1.1.0.[^1] This project follows Semantic
 
 ### Fixed
 
-- **Not AI** no longer removes a dislike you set yourself. The app now leaves songs you disliked alone.
+- **Not AI** no longer removes a dislike you set yourself. The app now leaves songs you disliked alone, and songs whose rating it cannot read.
 - **Not AI** favourites a song again if the app disliked one of your favourites.
 
 ## [0.4.1] - 2026-12-04

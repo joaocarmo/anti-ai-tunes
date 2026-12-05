@@ -46,7 +46,7 @@ struct StoreTests {
         let first = try #require(store.addPlay(track, at: date))
         let second = store.addPlay(track, at: date.addingTimeInterval(60))
         #expect(store.notificationCount(trackKey: track.key, since: date) == 0)
-        store.recordSkip(play: second, dislike: .failed)
+        store.recordSkip(play: second, dislike: .failed, rating: nil)
         store.recordNotification(play: first, at: date.addingTimeInterval(120))
         store.recordNotification(play: second, at: date.addingTimeInterval(60))
         #expect(store.notificationCount(trackKey: track.key, since: date) == 2)
@@ -56,6 +56,22 @@ struct StoreTests {
             try String.fetchOne($0, sql: "SELECT action || ' ' || dislike FROM play WHERE id = ?", arguments: [second])
         }
         #expect(skipped == "skip failed")
+    }
+
+    @Test func findsTheRatingBeforeTheAppsNewestDislike() throws {
+        let store = Store(directory: directory)
+        let track = Track(name: "Dust on the Wind", artist: "The Velvet Sundown", album: "Floating on Echoes")
+        #expect(store.ratingBeforeDislike(trackKey: track.key) == nil)
+        // A row from an older version: accepted, without a rating.
+        store.recordSkip(play: store.addPlay(track, at: date), dislike: .accepted, rating: nil)
+        #expect(store.ratingBeforeDislike(trackKey: track.key) == nil)
+        store.recordSkip(play: store.addPlay(track, at: date), dislike: .accepted, rating: .favorited)
+        store.recordSkip(play: store.addPlay(track, at: date), dislike: nil, rating: .disliked)
+        store.recordSkip(play: store.addPlay(track, at: date), dislike: .ignored, rating: .unrated)
+        #expect(store.ratingBeforeDislike(trackKey: track.key) == .favorited)
+        store.recordSkip(play: store.addPlay(track, at: date), dislike: .accepted, rating: .unrated)
+        #expect(store.ratingBeforeDislike(trackKey: track.key) == .unrated)
+        #expect(store.ratingBeforeDislike(trackKey: "other") == nil)
     }
 
     @Test func skipsASourceThatWasNeverChecked() throws {
@@ -81,6 +97,14 @@ struct StoreTests {
                 try $0.execute(
                     sql:
                         "INSERT INTO play (playedAt, trackKey, name, artist, album, action) VALUES ('d', 'k', 'n', 'a', 'b', 'maybe')"
+                )
+            }
+        }
+        #expect(throws: DatabaseError.self) {
+            try queue.write {
+                try $0.execute(
+                    sql:
+                        "INSERT INTO play (playedAt, trackKey, name, artist, album, rating) VALUES ('d', 'k', 'n', 'a', 'b', 'loved')"
                 )
             }
         }
@@ -112,6 +136,7 @@ struct StoreTests {
         let track = Track(name: "Dust on the Wind", artist: "The Velvet Sundown", album: "Floating on Echoes")
         #expect(store.addPlay(track, at: date) == nil)
         #expect(store.notificationCount(trackKey: track.key, since: date) == 0)
+        #expect(store.ratingBeforeDislike(trackKey: track.key) == nil)
     }
 
     @Test func reportsAFailedWrite() throws {

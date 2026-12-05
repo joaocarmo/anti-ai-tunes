@@ -19,9 +19,9 @@ public final class AppSettings {
     public var notificationCap: Int {
         didSet { defaults.set(notificationCap, forKey: Key.notificationCap) }
     }
-    /// Whether the app also dislikes songs the user favorited or disliked.
-    public var dislikesRatedSongs: Bool {
-        didSet { defaults.set(dislikesRatedSongs, forKey: Key.dislikesRatedSongs) }
+    /// Whether the app also dislikes songs the user favorited.
+    public var dislikesFavorites: Bool {
+        didSet { defaults.set(dislikesFavorites, forKey: Key.dislikesFavorites) }
     }
     /// Whether the app opens at login, as the system reports it.
     public private(set) var launchAtLogin = false
@@ -36,8 +36,7 @@ public final class AppSettings {
 
     private enum Key {
         static let notificationCap = "notificationCap"
-        static let dislikesRatedSongs = "dislikesRatedSongs"
-        static let loginItemRegistered = "loginItemRegistered"
+        static let dislikesFavorites = "dislikesFavorites"
     }
 
     /// Reads the settings from `defaults`, with the defaults for missing values, and the login item's state.
@@ -46,7 +45,7 @@ public final class AppSettings {
         self.loginItem = loginItem
         let cap = defaults.object(forKey: Key.notificationCap) as? Int ?? 3
         notificationCap = min(max(cap, Self.notificationCapRange.lowerBound), Self.notificationCapRange.upperBound)
-        dislikesRatedSongs = defaults.object(forKey: Key.dislikesRatedSongs) as? Bool ?? true
+        dislikesFavorites = defaults.object(forKey: Key.dislikesFavorites) as? Bool ?? true
         refreshLaunchAtLogin()
     }
 
@@ -55,19 +54,10 @@ public final class AppSettings {
         notificationCap == 0 ? "No limit" : notificationCap.formatted()
     }
 
-    /// Registers the login item at launch until a registration succeeds or the user sets launch at login, so it
-    /// starts on and a later "off" sticks.
-    public func registerOnFirstLaunch() {
-        guard defaults.object(forKey: Key.loginItemRegistered) as? Bool != true else { return }
-        if (try? loginItem.register()) != nil { defaults.set(true, forKey: Key.loginItemRegistered) }
-        refreshLaunchAtLogin()
-    }
-
     /// Registers or unregisters the login item, then reads back what the system reports.
     ///
-    /// The user's choice ends the registration at launch, even when the call fails.
+    /// Only the user turns launch at login on: the app never registers the login item on its own.
     public func setLaunchAtLogin(_ on: Bool) {
-        defaults.set(true, forKey: Key.loginItemRegistered)
         _ = try? on ? loginItem.register() : loginItem.unregister()
         refreshLaunchAtLogin()
     }

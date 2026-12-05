@@ -12,13 +12,13 @@ struct AppSettingsTests {
         let settings = temporarySettings(defaults)
         #expect(settings.notificationCap == 3)
         #expect(settings.notificationCapLabel == "3")
-        #expect(settings.dislikesRatedSongs)
+        #expect(settings.dislikesFavorites)
         settings.notificationCap = 0
-        settings.dislikesRatedSongs = false
+        settings.dislikesFavorites = false
         let reopened = temporarySettings(defaults)
         #expect(reopened.notificationCap == 0)
         #expect(reopened.notificationCapLabel == "No limit")
-        #expect(reopened.dislikesRatedSongs == false)
+        #expect(reopened.dislikesFavorites == false)
     }
 
     @Test func keepsASavedCapInRange() {
@@ -28,28 +28,19 @@ struct AppSettingsTests {
         #expect(temporarySettings(defaults).notificationCap == 0)
     }
 
-    @Test func registersTheLoginItemOnTheFirstLaunchOnly() {
+    @Test func setsLaunchAtLoginOnlyWhenAsked() {
         let item = FakeLoginItem(log: log)
         let settings = temporarySettings(defaults, loginItem: item)
         #expect(settings.launchAtLogin == false)
-        settings.registerOnFirstLaunch()
+        #expect(log.events.isEmpty)
+        settings.setLaunchAtLogin(true)
         #expect(settings.launchAtLogin)
         settings.setLaunchAtLogin(false)
         #expect(settings.launchAtLogin == false)
-        temporarySettings(defaults, loginItem: item).registerOnFirstLaunch()
-        #expect(log.events == ["register", "unregister"])
-    }
-
-    @Test func registersAgainAfterAFailureUntilTheUserChooses() {
-        let item = FakeLoginItem(log: log)
         item.registerThrows = true
-        temporarySettings(defaults, loginItem: item).registerOnFirstLaunch()
-        let settings = temporarySettings(defaults, loginItem: item)
-        settings.registerOnFirstLaunch()
+        settings.setLaunchAtLogin(true)
         #expect(settings.launchAtLogin == false)
-        settings.setLaunchAtLogin(false)
-        temporarySettings(defaults, loginItem: item).registerOnFirstLaunch()
-        #expect(log.events == ["register", "register", "unregister"])
+        #expect(log.events == ["register", "unregister", "register"])
     }
 
     @Test func asksForApprovalWhenTheSystemWaitsForIt() {

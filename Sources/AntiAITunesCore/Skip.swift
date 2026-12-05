@@ -8,9 +8,9 @@ public struct Skip: Equatable, Sendable {
     let key: String
     let parts: [String]
     let artists: String
-    /// Whether the dislike before the skip stuck, so **Not AI** must clear it.
+    /// Whether the app's dislike stands, from this skip or an earlier one, so **Not AI** must clear it.
     var disliked = false
-    /// Whether the song was a favorite before that dislike, so **Not AI** must favorite it again.
+    /// Whether the song was a favorite before the app's dislike, so **Not AI** must favorite it again.
     var favorited = false
 
     /// The notification payload that `init?(action:userInfo:)` reads back.
@@ -54,7 +54,9 @@ public enum Dislike: String, Sendable {
 }
 
 /// What the user set on a song in the Music app.
-enum Rating: Equatable {
+///
+/// The raw values are the ones the `play` table stores.
+enum Rating: String, Equatable {
     case unrated, favorited, disliked
 
     /// Reads the name, artist, album, `favorited` and `disliked` fields of `track`.

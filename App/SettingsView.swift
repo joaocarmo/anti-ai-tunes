@@ -17,9 +17,9 @@ struct SettingsView: View {
                 LabeledContent("Notifications per song each day", value: settings.notificationCapLabel)
             }
             .accessibilityValue(settings.notificationCapLabel)
-            Toggle(isOn: $settings.dislikesRatedSongs) {
-                Text("Dislike songs you rated")
-                Text("When this is off, songs you favourited or disliked are skipped but not disliked.")
+            Toggle(isOn: $settings.dislikesFavorites) {
+                Text("Dislike songs you favourited")
+                Text("When this is off, songs you favourited are skipped but not disliked.")
             }
         }
         .formStyle(.grouped)

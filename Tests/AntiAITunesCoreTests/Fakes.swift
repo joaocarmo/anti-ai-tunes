@@ -17,14 +17,19 @@ final class FakeMusic: MusicControlling {
     let readBack: String?
     /// Runs after each `previousTrack`, to simulate what Music announces next.
     let onPrevious: @MainActor () -> Void
-    /// What `currentTrackRating` returns: nil, a failed read, by default.
+    /// What `currentTrackRating` returns: by default the tests' AI song, unrated, and nil for a failed read.
     var rating: [String]?
+    /// The name, artist and album of the last `clearDislike` or `favoriteCurrentTrack`.
+    var changedTrack: [String]?
 
     init(
         log: EventLog, isRunning: Bool = true, fields: [String]? = nil, readBack: String? = "false",
+        rating: [String]? = unrated(
+            Track(name: "Dust on the Wind", artist: "The Velvet Sundown", album: "Floating on Echoes")),
         onPrevious: @escaping @MainActor () -> Void = {}
     ) {
         self.log = log
+        self.rating = rating
         self.isRunning = isRunning
         self.fields = fields
         self.readBack = readBack
@@ -50,9 +55,15 @@ final class FakeMusic: MusicControlling {
         return readBack
     }
 
-    func clearDislike() { log.events.append("clearDislike") }
+    func clearDislike(name: String, artist: String, album: String) {
+        log.events.append("clearDislike")
+        changedTrack = [name, artist, album]
+    }
 
-    func favoriteCurrentTrack() { log.events.append("favorite") }
+    func favoriteCurrentTrack(name: String, artist: String, album: String) {
+        log.events.append("favorite")
+        changedTrack = [name, artist, album]
+    }
 }
 
 @MainActor
@@ -119,6 +130,11 @@ final class FakeLoginItem: LoginItem {
         log.events.append("unregister")
         isEnabled = false
     }
+}
+
+/// The rating fields of `track` when the user has not rated it.
+func unrated(_ track: Track) -> [String] {
+    [track.name, track.artist, track.album, "false", "false"]
 }
 
 /// Settings kept in memory.
