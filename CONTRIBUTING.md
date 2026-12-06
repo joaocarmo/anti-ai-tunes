@@ -85,6 +85,7 @@ A change is done when all of these pass:
 - [ ] `CHANGELOG.md` has an `Unreleased` entry for user-visible changes[^3]
 - [ ] `ARCHITECTURE.md` is updated if an invariant or a boundary changed
 - [ ] The README is updated if users see a change
+- [ ] UI changes follow Apple's Human Interface Guidelines, and the PR names the guideline that applies[^13]
 
 CI runs the same checks on every pull request. The `main` ruleset requires its 2 jobs, `test` and `lockfile`, to pass. `.github/CODEOWNERS` names the maintainer as owner of every file.
 
@@ -164,3 +165,4 @@ Releases are signed with one self-signed certificate, so macOS keeps user permis
 [^10]: GitHub Docs, "Immutable releases". <https://docs.github.com/en/code-security/supply-chain-security/understanding-your-software-supply-chain/immutable-releases>
 [^11]: The Swift Programming Language, "Access Control", section "Access Levels for Frameworks". <https://docs.swift.org/swift-book/documentation/the-swift-programming-language/accesscontrol/>
 [^12]: Swift Migration Guide, "Data Race Safety", section "Atomicity". <https://www.swift.org/migration/documentation/swift-6-concurrency-migration-guide/dataracesafety/>
+[^13]: Apple Developer, "Human Interface Guidelines". <https://developer.apple.com/design/human-interface-guidelines/>
