@@ -58,8 +58,14 @@ public final class AppSettings {
     ///
     /// Only the user turns launch at login on: the app never registers the login item on its own.
     public func setLaunchAtLogin(_ on: Bool) {
-        _ = try? on ? loginItem.register() : loginItem.unregister()
-        refreshLaunchAtLogin()
+        do {
+            try on ? loginItem.register() : loginItem.unregister()
+            refreshLaunchAtLogin()
+        } catch {
+            refreshLaunchAtLogin()
+            // The approval note wins, because it tells the user what to do.
+            launchAtLoginNote = launchAtLoginNote ?? "Couldn't change the login item: \(error.localizedDescription)"
+        }
     }
 
     /// Reads the login item's state again, because the user can change it in System Settings.

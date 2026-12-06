@@ -40,6 +40,7 @@ struct AppSettingsTests {
         item.registerThrows = true
         settings.setLaunchAtLogin(true)
         #expect(settings.launchAtLogin == false)
+        #expect(settings.launchAtLoginNote?.hasPrefix("Couldn't change the login item: ") == true)
         #expect(log.events == ["register", "unregister", "register"])
     }
 
@@ -47,6 +48,9 @@ struct AppSettingsTests {
         let item = FakeLoginItem(log: log)
         item.needsApproval = true
         let settings = temporarySettings(defaults, loginItem: item)
+        #expect(settings.launchAtLoginNote == "Allow Anti-AI Tunes in System Settings › General › Login Items.")
+        item.registerThrows = true
+        settings.setLaunchAtLogin(true)
         #expect(settings.launchAtLoginNote == "Allow Anti-AI Tunes in System Settings › General › Login Items.")
         item.needsApproval = false
         settings.refreshLaunchAtLogin()
