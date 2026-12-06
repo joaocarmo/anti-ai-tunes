@@ -96,54 +96,14 @@ public final class Store {
         }
     }
 
-    /// Records that the app skipped the play with `id`, the rating it read before, and the result of the dislike.
+    /// Records that the app skipped the play with `id`, and the result of the dislike before the skip.
     ///
-    /// A nil `dislike` means no attempt ran. A nil `rating` means the read failed.
-    func recordSkip(play id: Int64?, dislike: Dislike?, rating: Rating?) {
+    /// A nil `dislike` means no attempt ran.
+    func recordSkip(play id: Int64?, dislike: Dislike?) {
         write {
             try $0.execute(
-                sql: "UPDATE play SET action = 'skip', dislike = ?, rating = ? WHERE id = ?",
-                arguments: [dislike?.rawValue, rating?.rawValue, id])
+                sql: "UPDATE play SET action = 'skip', dislike = ? WHERE id = ?", arguments: [dislike?.rawValue, id])
         }
-    }
-
-    /// Returns the rating the song with `trackKey` had before the app's dislike, while that dislike still stands.
-    ///
-    /// Looks at the newest skip that found the song not disliked. The app's dislike stands only if that skip's dislike
-    /// stuck. Rows without a rating are ignored, because the rating before their dislike is unknown.
-    func ratingBeforeDislike(trackKey: String) -> Rating? {
-        let row = try? queue?.read {
-            try Row.fetchOne(
-                $0,
-                sql: """
-                    SELECT dislike, rating FROM play
-                    WHERE trackKey = ? AND rating IS NOT NULL AND rating != 'disliked'
-                    ORDER BY id DESC LIMIT 1
-                    """,
-                arguments: [trackKey])
-        }
-        guard let row, row["dislike"] as String? == Dislike.accepted.rawValue else { return nil }
-        return Rating(rawValue: row["rating"])
-    }
-
-    /// Returns the songs whose dislike **Not AI** must still clear, with whether to favorite each one again.
-    func pendingClears() -> [String: Bool] {
-        let rows = try? queue?.read { try Row.fetchAll($0, sql: "SELECT trackKey, favorite FROM pendingClear") }
-        return Dictionary(uniqueKeysWithValues: (rows ?? []).map { ($0["trackKey"], $0["favorite"]) })
-    }
-
-    /// Records that **Not AI** must clear the dislike of the song with `trackKey`, and whether to favorite it again.
-    func addPendingClear(trackKey: String, favorite: Bool) {
-        write {
-            try $0.execute(
-                sql: "INSERT OR REPLACE INTO pendingClear (trackKey, favorite) VALUES (?, ?)",
-                arguments: [trackKey, favorite])
-        }
-    }
-
-    /// Records that the dislike of the song with `trackKey` is cleared.
-    func removePendingClear(trackKey: String) {
-        write { try $0.execute(sql: "DELETE FROM pendingClear WHERE trackKey = ?", arguments: [trackKey]) }
     }
 
     /// Records that the play with `id` got a notification at `date`.
@@ -215,19 +175,6 @@ public final class Store {
                     ) STRICT;
 
                     CREATE INDEX playOnTrackKeyAndNotifiedAt ON play (trackKey, notifiedAt);
-                    """)
-        }
-        migrator.registerMigration("v3") { db in
-            try db.execute(
-                sql: "ALTER TABLE play ADD COLUMN rating TEXT CHECK (rating IN ('unrated', 'favorited', 'disliked'))")
-        }
-        migrator.registerMigration("v4") { db in
-            try db.execute(
-                sql: """
-                    CREATE TABLE pendingClear (
-                      trackKey TEXT PRIMARY KEY,
-                      favorite INTEGER NOT NULL CHECK (favorite IN (0, 1))
-                    ) STRICT, WITHOUT ROWID;
                     """)
         }
         return migrator

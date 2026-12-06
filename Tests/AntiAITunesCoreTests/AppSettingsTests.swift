@@ -12,13 +12,13 @@ struct AppSettingsTests {
         let settings = temporarySettings(defaults)
         #expect(settings.notificationCap == 3)
         #expect(settings.notificationCapLabel == "3")
-        #expect(settings.dislikesFavorites)
+        #expect(settings.dislikesRatedSongs)
         settings.notificationCap = 0
-        settings.dislikesFavorites = false
+        settings.dislikesRatedSongs = false
         let reopened = temporarySettings(defaults)
         #expect(reopened.notificationCap == 0)
         #expect(reopened.notificationCapLabel == "No limit")
-        #expect(reopened.dislikesFavorites == false)
+        #expect(reopened.dislikesRatedSongs == false)
     }
 
     @Test func keepsASavedCapInRange() {

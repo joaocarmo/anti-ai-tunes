@@ -19,9 +19,9 @@ public final class AppSettings {
     public var notificationCap: Int {
         didSet { defaults.set(notificationCap, forKey: Key.notificationCap) }
     }
-    /// Whether the app also dislikes songs the user favorited.
-    public var dislikesFavorites: Bool {
-        didSet { defaults.set(dislikesFavorites, forKey: Key.dislikesFavorites) }
+    /// Whether the app also dislikes songs the user favorited or disliked.
+    public var dislikesRatedSongs: Bool {
+        didSet { defaults.set(dislikesRatedSongs, forKey: Key.dislikesRatedSongs) }
     }
     /// Whether the app opens at login, as the system reports it.
     public private(set) var launchAtLogin = false
@@ -36,7 +36,7 @@ public final class AppSettings {
 
     private enum Key {
         static let notificationCap = "notificationCap"
-        static let dislikesFavorites = "dislikesFavorites"
+        static let dislikesRatedSongs = "dislikesRatedSongs"
     }
 
     /// Reads the settings from `defaults`, with the defaults for missing values, and the login item's state.
@@ -45,7 +45,7 @@ public final class AppSettings {
         self.loginItem = loginItem
         let cap = defaults.object(forKey: Key.notificationCap) as? Int ?? 3
         notificationCap = min(max(cap, Self.notificationCapRange.lowerBound), Self.notificationCapRange.upperBound)
-        dislikesFavorites = defaults.object(forKey: Key.dislikesFavorites) as? Bool ?? true
+        dislikesRatedSongs = defaults.object(forKey: Key.dislikesRatedSongs) as? Bool ?? true
         refreshLaunchAtLogin()
     }
 

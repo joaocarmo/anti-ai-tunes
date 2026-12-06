@@ -55,9 +55,9 @@ struct MatchCoordinatorTests {
 
     @Test func namesAFeaturedArtistFromTheTitle() {
         // A fictional credit: no real song features The Velvet Sundown.
+        let match = coordinator(listed: ["grimesai"])
         let song = Track(
             name: "Cold Touch (feat. GrimesAI)", artist: "kito", album: "Cold Touch (feat. GrimesAI) - Single")
-        let match = coordinator(listed: ["grimesai"], music: FakeMusic(log: log, rating: unrated(song)))
         match.handle(.track(song, nil))
         #expect(log.events == ["dislike", "nextTrack", "post Skipped GrimesAI (AI) | Cold Touch (feat. GrimesAI)"])
     }
@@ -281,41 +281,6 @@ struct MatchCoordinatorTests {
         let skip = try skipThenFollow(match)
         await match.notAI(skip)
         #expect(log.events == ["previousTrack", "sleep 1"])
-        music.isRunning = true
-        match.handle(.track(human, .playing))
-        match.handle(.track(ai, .playing))
-        #expect(log.events == ["previousTrack", "sleep 1", "clearDislike"])
-    }
-
-    @Test func notAIClearsTheDislikeAfterARelaunch() async throws {
-        let store = temporaryStore()
-        let music = FakeMusic(log: log, readBack: "true", rating: aiRating(favorited: true, disliked: false))
-        let match = coordinator(music: music, store: store)
-        let skip = try skipThenFollow(match)
-        match.handle(.track(Track(name: "Aerials", artist: "System Of A Down", album: "Toxicity"), .playing))
-        await match.notAI(skip)
-        let relaunched = coordinator(music: music, store: store)
-        relaunched.handle(.track(ai, .playing))
-        #expect(log.events == ["clearDislike", "favorite"])
-        relaunched.handle(.track(human, .playing))
-        relaunched.handle(.track(ai, .playing))
-        #expect(log.events == ["clearDislike", "favorite"])
-    }
-
-    @Test func triesTheClearAgainWhenTheSongCheckFails() async throws {
-        let music = FakeMusic(log: log, readBack: "true", rating: aiRating(favorited: true, disliked: false))
-        let match = coordinator(music: music)
-        let skip = try skipThenFollow(match)
-        match.handle(.track(Track(name: "Aerials", artist: "System Of A Down", album: "Toxicity"), .playing))
-        await match.notAI(skip)
-        music.changeSucceeds = false
-        match.handle(.track(ai, .playing))
-        match.handle(.track(human, .playing))
-        music.changeSucceeds = true
-        match.handle(.track(ai, .playing))
-        match.handle(.track(human, .playing))
-        match.handle(.track(ai, .playing))
-        #expect(log.events == ["clearDislike", "clearDislike", "favorite"])
     }
 
     @Test func notAIClearsTheDislikeOfAnOlderSkipWhenTheSongPlaysAgain() async throws {
@@ -341,9 +306,8 @@ struct MatchCoordinatorTests {
 
     @Test func skipsAFeaturedArtistWhenTheArtistIsMissing() {
         // Fictional: no real song credits GrimesAI only in the title.
-        let song = Track(name: "Example Song (feat. GrimesAI)", artist: "", album: "")
-        let match = coordinator(listed: ["grimesai"], music: FakeMusic(log: log, rating: unrated(song)))
-        match.handle(.track(song, .playing))
+        let match = coordinator(listed: ["grimesai"])
+        match.handle(.track(Track(name: "Example Song (feat. GrimesAI)", artist: "", album: ""), .playing))
         #expect(log.events == ["dislike", "nextTrack", "post Skipped GrimesAI (AI) | Example Song (feat. GrimesAI)"])
     }
 
@@ -385,76 +349,23 @@ struct MatchCoordinatorTests {
         #expect(log.events.filter { $0.hasPrefix("post") }.count == 5)
     }
 
-    /// The rating fields of the AI song, with `favorited` and `disliked`.
-    func aiRating(favorited: Bool, disliked: Bool) -> [String] {
-        [ai.name, ai.artist, ai.album, String(favorited), String(disliked)]
-    }
-
-    @Test func leavesFavoritesUndislikedWhenTheSettingIsOff() throws {
+    @Test func leavesRatedSongsUndislikedWhenTheSettingIsOff() throws {
         let settings = temporarySettings()
-        settings.dislikesFavorites = false
-        let music = FakeMusic(log: log, rating: aiRating(favorited: true, disliked: false))
+        settings.dislikesRatedSongs = false
+        let music = FakeMusic(log: log, readBack: "rated")
         let store = temporaryStore()
         let match = coordinator(music: music, store: store, settings: settings)
         match.handle(.track(ai, .playing))
-        #expect(log.events == ["nextTrack", "post Skipped The Velvet Sundown (AI) | Dust on the Wind"])
+        #expect(music.includedRated == false)
+        #expect(log.events == ["dislike", "nextTrack", "post Skipped The Velvet Sundown (AI) | Dust on the Wind"])
         #expect(try #require(match.lastSkip).disliked == false)
-        let row = try #require(store.queue).read {
-            try String.fetchOne($0, sql: "SELECT action || ' ' || ifnull(dislike, '-') || ' ' || rating FROM play")
+        let dislike = try #require(store.queue).read {
+            try String.fetchOne($0, sql: "SELECT action || ' ' || ifnull(dislike, '-') FROM play")
         }
-        #expect(row == "skip - favorited")
-        settings.dislikesFavorites = true
+        #expect(dislike == "skip -")
+        settings.dislikesRatedSongs = true
         match.handle(.track(human, .playing))
         match.handle(.track(ai, .playing))
-        #expect(log.events.filter { $0 == "dislike" }.count == 1)
-    }
-
-    @Test func leavesASongAloneWhenItsRatingCannotBeRead() throws {
-        let store = temporaryStore()
-        let match = coordinator(music: FakeMusic(log: log, rating: nil), store: store)
-        match.handle(.track(ai, .playing))
-        #expect(log.events == ["nextTrack", "post Skipped The Velvet Sundown (AI) | Dust on the Wind"])
-        let row = try #require(store.queue).read {
-            try String.fetchOne($0, sql: "SELECT ifnull(dislike, '-') || ' ' || ifnull(rating, '-') FROM play")
-        }
-        #expect(row == "- -")
-    }
-
-    @Test func neverTouchesASongTheUserDisliked() async throws {
-        let music = FakeMusic(log: log, readBack: "true", rating: aiRating(favorited: false, disliked: true))
-        let match = coordinator(music: music)
-        let skip = try skipThenFollow(match)
-        #expect(skip.disliked == false)
-        match.handle(.track(Track(name: "Aerials", artist: "System Of A Down", album: "Toxicity"), .playing))
-        await match.notAI(skip)
-        match.handle(.track(ai, .playing))
-        #expect(log.events.isEmpty)
-    }
-
-    @Test func notAIFavoritesAFavoriteAgain() async throws {
-        let music = FakeMusic(log: log, readBack: "true", rating: aiRating(favorited: true, disliked: false))
-        let match = coordinator(music: music)
-        let skip = try skipThenFollow(match)
-        #expect(skip.favorited)
-        match.handle(.track(Track(name: "Aerials", artist: "System Of A Down", album: "Toxicity"), .playing))
-        await match.notAI(skip)
-        match.handle(.track(ai, .playing))
-        #expect(log.events == ["clearDislike", "favorite"])
-        #expect(music.changedTrack == [ai.name, ai.artist, ai.album])
-    }
-
-    @Test func notAIUndoesTheDislikeOfAnEarlierSkip() async throws {
-        let music = FakeMusic(log: log, readBack: "true", rating: aiRating(favorited: true, disliked: false))
-        let match = coordinator(music: music)
-        // The user ignores the first skip. Its dislike stands when the song plays again.
-        _ = try skipThenFollow(match)
-        music.rating = aiRating(favorited: false, disliked: true)
-        let skip = try skipThenFollow(match)
-        #expect(skip.disliked)
-        #expect(skip.favorited)
-        match.handle(.track(Track(name: "Aerials", artist: "System Of A Down", album: "Toxicity"), .playing))
-        await match.notAI(skip)
-        match.handle(.track(ai, .playing))
-        #expect(log.events == ["clearDislike", "favorite"])
+        #expect(music.includedRated == true)
     }
 }
