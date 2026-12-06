@@ -28,6 +28,7 @@ struct AntiAITunesApp: App {
             }
             Divider()
             SettingsMenuItem()
+            Divider()
             Button("Quit Anti-AI Tunes") { NSApplication.shared.terminate(nil) }
                 .keyboardShortcut("q")
         }
