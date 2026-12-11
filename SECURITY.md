@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-Only the latest release gets security fixes. The project is pre-alpha and has no releases yet.
+Only the latest release gets security fixes.
 
 ## Report a vulnerability
 
