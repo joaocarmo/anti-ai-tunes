@@ -6,6 +6,8 @@ The format is based on Keep a Changelog 1.1.0.[^1] This project follows Semantic
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-11
+
 ### Added
 
 - A Settings window. Open it from the menu.
@@ -80,7 +82,8 @@ The format is based on Keep a Changelog 1.1.0.[^1] This project follows Semantic
 - Project documentation, community files and issue and pull request templates.
 - A roadmap and an increment-based workflow for contributors.
 
-[unreleased]: https://github.com/joaocarmo/anti-ai-tunes/compare/v0.4.1...HEAD
+[unreleased]: https://github.com/joaocarmo/anti-ai-tunes/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/joaocarmo/anti-ai-tunes/compare/v0.4.1...v0.5.0
 [0.4.1]: https://github.com/joaocarmo/anti-ai-tunes/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/joaocarmo/anti-ai-tunes/compare/v0.3.1...v0.4.0
 [0.3.1]: https://github.com/joaocarmo/anti-ai-tunes/compare/v0.3.0...v0.3.1
