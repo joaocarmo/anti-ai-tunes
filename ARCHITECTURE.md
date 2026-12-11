@@ -2,7 +2,7 @@
 
 This file describes how Anti-AI Tunes is built and the rules the code must follow. It follows the ARCHITECTURE.md format: a short map of the code plus the rules that rarely change.[^1] Find code with symbol search. This file names types but does not link to them, because links go stale.
 
-Status: v0.5.0 in progress. Types marked *(planned)* do not exist yet. The rest is in the code. Update this file when an invariant or a boundary changes.
+Status: v0.5.0 released. v0.6.0 is next. Types marked *(planned)* do not exist yet. The rest is in the code. Update this file when an invariant or a boundary changes.
 
 ## Bird's-eye view
 
@@ -52,7 +52,7 @@ Thin adapters and views. The folder is excluded from coverage as a whole. `Packa
 - `MusicControllerAdapter`: implements `MusicControlling` with pre-compiled `NSAppleScript`. It also reads the current song at launch.
 - `NotifierAdapter`: implements `Notifying` with `UNUserNotificationCenter`. It asks for permission at launch. As the notification delegate, it registers the **Not AI** action, shows notifications while the app is in front, and forwards the action. `AppModel` creates it in `App.init`, because Apple requires the delegate before the app finishes launching.[^9]
 - `URLSessionHTTPClient` and `SystemClock`: implement `HTTPClient` and `TimeSource`.
-- Views: menu, settings, sources and decisions. `MainAppLoginItem` adapts `SMAppService.mainApp` to the `LoginItem` port.[^2]
+- Views: the menu and the Settings window. Views for sources and decisions *(planned)* come later. `MainAppLoginItem` adapts `SMAppService.mainApp` to the `LoginItem` port.[^2]
 
 ### Data
 
