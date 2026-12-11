@@ -12,8 +12,8 @@ public struct MenuState: Equatable, Sendable {
     public let notAI: String?
     /// Why changes are not saved, or nil.
     public let warning: String?
-    /// Why notifications can go unseen, or nil.
-    public let notificationWarning: String?
+    /// The label of the button that opens Notification settings, or nil while notifications show as alerts.
+    public let notificationButton: String?
     /// The app's page in Notification settings.
     public let notificationSettings: URL
 
@@ -26,10 +26,10 @@ public struct MenuState: Equatable, Sendable {
     ) {
         notAI = lastSkip.map { "Not AI: \($0.artists)" }
         warning = failure.map { "Changes are not saved: \($0)" }
-        notificationWarning =
+        notificationButton =
             switch notifications {
-            case .some(let access) where !access.allowed: "Notifications are off"
-            case .some(let access) where !access.persistent: "Notifications close on their own"
+            case .some(let access) where !access.allowed: "Turn On Notifications…"
+            case .some(let access) where !access.persistent: "Show Notifications as Alerts…"
             default: nil
             }
         notificationSettings = URL(

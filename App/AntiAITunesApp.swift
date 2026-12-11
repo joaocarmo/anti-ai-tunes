@@ -14,7 +14,7 @@ struct AntiAITunesApp: App {
                 Button(label) { Task { await model.coordinator.notAI(skip) } }
             }
             Divider()
-            Menu("AI list") {
+            Menu("AI List") {
                 ForEach(Array(model.menu.listDetails.enumerated()), id: \.offset) { _, line in
                     Text(line)
                 }
@@ -22,9 +22,8 @@ struct AntiAITunesApp: App {
             if let warning = model.menu.warning {
                 Text(warning)
             }
-            if let warning = model.menu.notificationWarning {
-                Text(warning)
-                Button("Open Notification Settings…") { NSWorkspace.shared.open(model.menu.notificationSettings) }
+            if let label = model.menu.notificationButton {
+                Button(label) { NSWorkspace.shared.open(model.menu.notificationSettings) }
             }
             Divider()
             SettingsMenuItem()

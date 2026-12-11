@@ -75,14 +75,14 @@ struct MenuStateTests {
         #expect(MenuState(nowPlaying: .waiting).notAI == nil)
     }
 
-    @Test func warnsWhenNotificationsCanGoUnseen() {
+    @Test func offersToFixNotificationsThatCanGoUnseen() {
         func warning(_ access: NotificationAccess?) -> String? {
-            MenuState(nowPlaying: .waiting, notifications: access).notificationWarning
+            MenuState(nowPlaying: .waiting, notifications: access).notificationButton
         }
         #expect(warning(nil) == nil)
         #expect(warning(NotificationAccess(allowed: true, persistent: true)) == nil)
-        #expect(warning(NotificationAccess(allowed: false, persistent: true)) == "Notifications are off")
-        #expect(warning(NotificationAccess(allowed: true, persistent: false)) == "Notifications close on their own")
+        #expect(warning(NotificationAccess(allowed: false, persistent: true)) == "Turn On Notifications…")
+        #expect(warning(NotificationAccess(allowed: true, persistent: false)) == "Show Notifications as Alerts…")
         let menu = MenuState(nowPlaying: .waiting, bundleID: "io.github.joaocarmo.AntiAITunes")
         #expect(
             menu.notificationSettings.absoluteString
