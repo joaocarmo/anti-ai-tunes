@@ -1,5 +1,6 @@
 import AntiAITunesCore
 import Foundation
+import ServiceManagement
 
 /// Sends HTTP requests with URLSession.
 @MainActor
@@ -22,5 +23,21 @@ struct SystemClock: TimeSource {
 
     func sleep(seconds: Double) async throws {
         try await Task.sleep(for: .seconds(seconds))
+    }
+}
+
+/// Opens the app at login with `SMAppService.mainApp`.
+@MainActor
+struct MainAppLoginItem: LoginItem {
+    var isEnabled: Bool { SMAppService.mainApp.status == .enabled }
+
+    var needsApproval: Bool { SMAppService.mainApp.status == .requiresApproval }
+
+    func register() throws {
+        try SMAppService.mainApp.register()
+    }
+
+    func unregister() throws {
+        try SMAppService.mainApp.unregister()
     }
 }

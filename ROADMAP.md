@@ -21,13 +21,14 @@ This file lists what comes next and in which order. It also records the product 
 | 6 | v0.3.1 | Match more credit styles (`[feat. X]`, `{feat. X}`, `featuring X`, brackets inside names) and 1-character names. | Done |
 | 7 | v0.4.0 | History of played songs. Best-effort dislike, with the result recorded. "Couldn't detect the artist" notification. Daily notification cap. | Done |
 | 8 | v0.4.1 | **Not AI** goes back only from the song after the skip. | Done |
-| 9 | v0.5.0 | Settings: action on match, delay, pause, launch at login, notification-style warning, dislike of songs the user rated. The new views are checked with VoiceOver. | Next |
-| 10 | v0.6.0 | Subscribed lists: add and edit lists, `lines` format, transform command. | Planned |
-| 11 | v0.7.0 | Manual control: mark as AI, report upstream, list of decisions. | Planned |
-| 12 | v0.8.0 | History archive. | Planned |
-| 13 | v0.9.0 | Polish: app icon, menu-bar icon, About panel with the version. Check for a newer release, with an off switch (no auto-update). Check whether a download made by the app skips the Gatekeeper prompt on each update. Localisation in British English (`en-GB`) and European Portuguese (`pt-PT`). | Planned |
-| 14 | v1.0.0 | Stable release, after v0.9.0 runs for a while with no open bugs. | Planned |
-| 15 | later | Experimental: "Suggest Less" through UI scripting, if macOS offers a reliable control. | Idea |
+| 9 | v0.5.0 | Settings: launch at login, notification cap, dislike of songs the user rated. Notification-style warning. macOS 26 or later. The new views are checked with VoiceOver. | Done |
+| 10 | v0.6.0 | Action on match (skip, pause or nothing), after a delay of 0 to 60 seconds. | Next |
+| 11 | v0.7.0 | Subscribed lists: add and edit lists, `lines` format, transform command. | Planned |
+| 12 | v0.8.0 | Manual control: mark as AI, report upstream, list of decisions. | Planned |
+| 13 | v0.9.0 | History archive. | Planned |
+| 14 | v0.10.0 | Polish: app icon, menu-bar icon, About panel with the version. Check for a newer release, with an off switch (no auto-update). Check whether a download made by the app skips the Gatekeeper prompt on each update. Localisation in British English (`en-GB`) and European Portuguese (`pt-PT`). | Planned |
+| 15 | v1.0.0 | Stable release, after v0.10.0 runs for a while with no open bugs. | Planned |
+| 16 | later | Experimental: "Suggest Less" through UI scripting, if macOS offers a reliable control. | Idea |
 
 Increment 3 shipped as v0.1.1. The v0.1.0 release has no build attached (see CHANGELOG.md).
 
@@ -35,7 +36,7 @@ Increment 3 shipped as v0.1.1. The v0.1.0 release has no build attached (see CHA
 
 | Topic | Decision |
 |---|---|
-| Platform | Swift menu-bar app, unsandboxed, macOS 14 or later. No paid services, accounts or APIs. |
+| Platform | Swift menu-bar app, unsandboxed, macOS 26 or later. No paid services, accounts or APIs. |
 | Track detection | The `com.apple.Music.playerInfo` distributed notification. No polling. One best-effort Apple Events read of the current song at launch, because Music announces only changes. |
 | Track key | Normalised `Name + Artist + Album`. A notification without `Name` only updates the player state. Repeated notifications for the same key count once. |
 | Matching | Case-fold, strip diacritics, keep dots, trim and collapse spaces. Split the artist on `, `, ` & `, ` x `, ` feat. `, ` ft. ` and ` featuring `. Also read featured names from the title: after `feat.`, `ft.` or `featuring`, inside `()`, `[]` or `{}`, or to the end of the title. Keep every non-blank listed name, however short. Match the whole string or any part. |
@@ -51,12 +52,12 @@ Increment 3 shipped as v0.1.1. The v0.1.0 release has no build attached (see CHA
 | Library songs | Treated like any other song. |
 | Manual decisions | **Not AI** stores `allow` for each matched part, so "A & B" with A listed allows A. **Mark as AI** stores `skip` for the whole artist string, so marking "A & B" does not cover A alone. |
 | Report upstream | Opens `https://github.com/CennoxX/spotify-ai-blocker/issues/new?template=ai-artist.yml&artist_name=<name>`. That form also requires Spotify artist and track URLs, which the user adds by hand. |
-| Notification settings | At launch and when the app becomes active, it reads `UNNotificationSettings`. If notifications are off or `alertStyle` is not `.alert`, the menu shows a warning with a button to `x-apple.systempreferences:com.apple.Notifications-Settings.extension?id=<bundle id>` (fallback: `com.apple.preference.notifications?id=<bundle id>`). |
+| Notification settings | At launch, after the permission prompt and when the app becomes active, it reads `UNNotificationSettings`. If notifications are off or `alertStyle` is not `.alert`, the menu shows a button (**Turn On Notifications…** or **Show Notifications as Alerts…**) that opens `x-apple.systempreferences:com.apple.Notifications-Settings.extension?id=<bundle id>`. |
 | Transform command | Local settings only, never from a list. Runs `/bin/zsh -c <command>` with the download on stdin and expects 1 name per line. 30-second timeout and an output cap. On failure the previous rows stay. |
-| Launch at login | `SMAppService.mainApp`, on by default, with a Settings toggle. |
+| Launch at login | `SMAppService.mainApp`, off by default. The user turns it on in Settings. The app never registers it on its own, as Apple recommends. |
 | Default list storage | v0.2.x used a JSON cache file (`default-list.json`). From v0.3.0 the list lives in `db.sqlite`, and the old file is deleted. |
 | Releases | Signed with one self-signed certificate. Not notarised. |
-| Localisation (v0.9.0) | `en-GB` (the development region) and `pt-PT`. The core keeps its strings in `.lproj` folders and reads them with `NSLocalizedString(_:bundle: .module, comment:)`, because `String(localized:)` is missing on Linux. The app bundle also gets `en-GB.lproj` and `pt-PT.lproj` folders with an `InfoPlist.strings` that translates `NSAppleEventsUsageDescription`. Those folders also tell macOS which languages the app supports. Without them, macOS shows the core's strings in English only. A probe on the CI runner showed: other English variants get `en-GB`, `pt-BR` and `pt` get `pt-PT`, and other languages get `en-GB`. |
+| Localisation (v0.10.0) | `en-GB` (the development region) and `pt-PT`. The core keeps its strings in `.lproj` folders and reads them with `NSLocalizedString(_:bundle: .module, comment:)`, because `String(localized:)` is missing on Linux. The app bundle also gets `en-GB.lproj` and `pt-PT.lproj` folders with an `InfoPlist.strings` that translates `NSAppleEventsUsageDescription`. Those folders also tell macOS which languages the app supports. Without them, macOS shows the core's strings in English only. A probe on the CI runner showed: other English variants get `en-GB`, `pt-BR` and `pt` get `pt-PT`, and other languages get `en-GB`. |
 
 ## Spike results (macOS 27.0.1)
 
@@ -84,7 +85,7 @@ The spike ran on 18 November 2026 with streamed songs only.
 | Dislike | AppleScript attempt with read-back | Apple Music API ratings, UI-scripted "Suggest Less" | The API needs a paid membership. The UI control is not reliably reachable (see the spike). |
 | Test doubles | Hand-written fakes with one shared event log | Mockable and other macro libraries | Tests can check call order, with no dependency. Revisit above about 6 ports. |
 | Persistence in v0.2.0 | JSON cache file | GRDB now | GRDB arrives with decisions in v0.3.0. GRDB on Linux is unofficial. |
-| Query layer | Raw SQL through GRDB now. GRDB's query interface (`Codable` records, `enum Columns`) for all of `Store` at once, when the first query with dynamic filters or sorting arrives (v0.6.0 or v0.7.0). Migrations stay SQL. | Point-Free's StructuredQueries and SQLiteData | Every query already runs in a test, so a wrong column fails `swift test`. The query interface comes with GRDB, so it adds no dependency. StructuredQueries is pre-1.0 and needs `swift-syntax`. SQLiteData has no Linux CI, adds about 10 packages, and reads the database from views, outside `Store`. |
+| Query layer | Raw SQL through GRDB now. GRDB's query interface (`Codable` records, `enum Columns`) for all of `Store` at once, when the first query with dynamic filters or sorting arrives (v0.7.0 or v0.8.0). Migrations stay SQL. | Point-Free's StructuredQueries and SQLiteData | Every query already runs in a test, so a wrong column fails `swift test`. The query interface comes with GRDB, so it adds no dependency. StructuredQueries is pre-1.0 and needs `swift-syntax`. SQLiteData has no Linux CI, adds about 10 packages, and reads the database from views, outside `Store`. |
 
 ## Beyond the roadmap
 

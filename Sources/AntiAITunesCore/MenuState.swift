@@ -12,11 +12,28 @@ public struct MenuState: Equatable, Sendable {
     public let notAI: String?
     /// Why changes are not saved, or nil.
     public let warning: String?
+    /// The label of the button that opens Notification settings, or nil while notifications show as alerts.
+    public let notificationButton: String?
+    /// The app's page in Notification settings.
+    public let notificationSettings: URL
 
-    /// Creates the menu text for `nowPlaying`, `list`, the last skip and a store failure.
-    public init(nowPlaying: NowPlaying, list: ListCache? = nil, lastSkip: Skip? = nil, failure: String? = nil) {
+    /// Creates the menu text for `nowPlaying`, `list`, the last skip, a store failure and the notification access.
+    ///
+    /// `bundleID` is the app's bundle identifier, for the Notification settings page.
+    public init(
+        nowPlaying: NowPlaying, list: ListCache? = nil, lastSkip: Skip? = nil, failure: String? = nil,
+        notifications: NotificationAccess? = nil, bundleID: String? = nil
+    ) {
         notAI = lastSkip.map { "Not AI: \($0.artists)" }
         warning = failure.map { "Changes are not saved: \($0)" }
+        notificationButton =
+            switch notifications {
+            case .some(let access) where !access.allowed: "Turn On Notifications…"
+            case .some(let access) where !access.persistent: "Show Notifications as Alerts…"
+            default: nil
+            }
+        notificationSettings = URL(
+            string: "x-apple.systempreferences:com.apple.Notifications-Settings.extension?id=\(bundleID ?? "")")!
         if let list {
             let changed = list.changedAt.map { ["Changed \(Self.text($0))"] } ?? []
             listDetails =
@@ -37,5 +54,19 @@ public struct MenuState: Equatable, Sendable {
 
     private static func text(_ date: Date) -> String {
         date.formatted(date: .abbreviated, time: .shortened)
+    }
+}
+
+/// What the user allows for the app's notifications.
+public struct NotificationAccess: Equatable, Sendable {
+    /// Whether the app may show notifications.
+    let allowed: Bool
+    /// Whether they stay on screen until the user acts.
+    let persistent: Bool
+
+    /// Creates the access from the system's notification settings.
+    public init(allowed: Bool, persistent: Bool) {
+        self.allowed = allowed
+        self.persistent = persistent
     }
 }

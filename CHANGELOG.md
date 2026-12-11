@@ -6,6 +6,19 @@ The format is based on Keep a Changelog 1.1.0.[^1] This project follows Semantic
 
 ## [Unreleased]
 
+### Added
+
+- A Settings window. Open it from the menu.
+- Settings can open the app at login.
+- Settings sets how many notifications a song can get each day. 0 means no limit.
+- Settings can leave songs you favourited or disliked alone. The app still skips them, but it does not dislike them.
+- When notifications are off or close on their own, the menu offers **Turn On Notifications…** or **Show Notifications as Alerts…**. Either one opens the app's notification settings.
+
+### Changed
+
+- Anti-AI Tunes now needs macOS 26 or later.
+- The **AI list** submenu is now **AI List**, as Apple's guidelines ask for menu items.
+
 ## [0.4.1] - 2026-12-04
 
 ### Fixed

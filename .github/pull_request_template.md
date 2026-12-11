@@ -19,6 +19,7 @@ Closes #
 - [ ] `scripts/coverage.sh` and `scripts/bundle.sh` pass
 - [ ] `CHANGELOG.md` has an `Unreleased` entry (if users see the change)
 - [ ] `ARCHITECTURE.md` is updated (if an invariant or boundary changed)
+- [ ] UI changes follow Apple's Human Interface Guidelines (if the UI changed)
 - [ ] `ROADMAP.md` marks the increment as Done (for an increment PR)
 - [ ] The commit messages follow Conventional Commits
 

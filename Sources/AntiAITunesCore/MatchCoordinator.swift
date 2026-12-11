@@ -21,23 +21,24 @@ public final class MatchCoordinator {
     private let notifier: any Notifying
     private let store: Store
     private let clock: any TimeSource
+    private let settings: AppSettings
     private let listed: @MainActor () -> Set<String>
     private let calendar: Calendar
 
-    /// The most notifications a song gets on one local day.
-    static let dailyNotificationCap = 3
-
     /// Creates a coordinator that skips songs by the artists that `listed` returns, unless `store` allows them.
     ///
-    /// `calendar` sets the local day of the notification cap.
+    /// `calendar` sets the local day of the notification cap. `settings` sets the cap and whether rated songs are
+    /// disliked.
     public init(
         music: any MusicControlling, notifier: any Notifying, store: Store, clock: any TimeSource,
-        calendar: Calendar = .autoupdatingCurrent, listed: @escaping @MainActor () -> Set<String>
+        settings: AppSettings, calendar: Calendar = .autoupdatingCurrent,
+        listed: @escaping @MainActor () -> Set<String>
     ) {
         self.music = music
         self.notifier = notifier
         self.store = store
         self.clock = clock
+        self.settings = settings
         self.calendar = calendar
         self.listed = listed
         allowed = store.allowed()
@@ -105,7 +106,8 @@ public final class MatchCoordinator {
         guard verdict.isMatch, music.isRunning else { return }
         // A dislike after `next track` would land on the next song.
         let dislike = Dislike(
-            readBack: music.dislikeCurrentTrack(name: track.name, artist: track.artist, album: track.album))
+            readBack: music.dislikeCurrentTrack(
+                name: track.name, artist: track.artist, album: track.album, includeRated: settings.dislikesRatedSongs))
         music.nextTrack()
         store.recordSkip(play: play?.id, dislike: dislike)
         let names = verdict.matched.map { Self.displayName($0, in: track.artist + " " + track.name) }
@@ -118,10 +120,12 @@ public final class MatchCoordinator {
     }
 
     /// Returns true and records the notification, unless this play already got one or the song reached the daily cap.
+    ///
+    /// A cap of 0 means no limit.
     private func mayNotify() -> Bool {
+        let cap = settings.notificationCap
         guard var play, !play.notified,
-            store.notificationCount(trackKey: play.key, since: calendar.startOfDay(for: clock.now))
-                < Self.dailyNotificationCap
+            cap == 0 || store.notificationCount(trackKey: play.key, since: calendar.startOfDay(for: clock.now)) < cap
         else { return false }
         play.notified = true
         self.play = play

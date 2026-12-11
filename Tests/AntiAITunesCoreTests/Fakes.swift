@@ -17,6 +17,8 @@ final class FakeMusic: MusicControlling {
     let readBack: String?
     /// Runs after each `previousTrack`, to simulate what Music announces next.
     let onPrevious: @MainActor () -> Void
+    /// The `includeRated` of the last dislike.
+    var includedRated: Bool?
 
     init(
         log: EventLog, isRunning: Bool = true, fields: [String]? = nil, readBack: String? = "false",
@@ -41,8 +43,9 @@ final class FakeMusic: MusicControlling {
         onPrevious()
     }
 
-    func dislikeCurrentTrack(name: String, artist: String, album: String) -> String? {
+    func dislikeCurrentTrack(name: String, artist: String, album: String, includeRated: Bool) -> String? {
         log.events.append("dislike")
+        includedRated = includeRated
         return readBack
     }
 
@@ -89,6 +92,43 @@ final class FakeHTTP: HTTPClient {
         log.events.append("get etag=\(etag ?? "none") max=\(maxBytes)")
         return try responses.removeFirst().get()
     }
+}
+
+@MainActor
+final class FakeLoginItem: LoginItem {
+    let log: EventLog
+    var isEnabled = false
+    var needsApproval = false
+    /// What `register` sets `isEnabled` to: false simulates a registration that needs approval.
+    var registerEnables = true
+    /// Whether `register` throws, as `SMAppService` does when the registration fails.
+    var registerThrows = false
+
+    init(log: EventLog) { self.log = log }
+
+    func register() throws {
+        log.events.append("register")
+        if registerThrows { throw CancellationError() }
+        isEnabled = registerEnables
+    }
+
+    func unregister() {
+        log.events.append("unregister")
+        isEnabled = false
+    }
+}
+
+/// Settings kept in memory.
+final class MemoryStorage: SettingsStorage {
+    var values: [String: Any] = [:]
+    func object(forKey key: String) -> Any? { values[key] }
+    func set(_ value: Any?, forKey key: String) { values[key] = value }
+}
+
+/// Settings in new memory storage, with a fake login item.
+@MainActor
+func temporarySettings(_ defaults: MemoryStorage = MemoryStorage(), loginItem: FakeLoginItem? = nil) -> AppSettings {
+    AppSettings(defaults: defaults, loginItem: loginItem ?? FakeLoginItem(log: EventLog()))
 }
 
 /// A store in a new temporary directory.
