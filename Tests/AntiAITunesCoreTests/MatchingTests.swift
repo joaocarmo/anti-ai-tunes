@@ -105,13 +105,23 @@ struct MatchingTests {
         let disliked = Skip(
             key: track.key, parts: ["the velvet sundown"], artists: "The Velvet Sundown", disliked: true)
         #expect(Skip(action: Skip.notAIAction, userInfo: disliked.userInfo) == disliked)
+        let paused = Skip(
+            key: track.key, parts: ["the velvet sundown"], artists: "The Velvet Sundown", action: .pause)
+        #expect(Skip(action: Skip.notAIAction, userInfo: paused.userInfo) == paused)
     }
 
-    @Test func readsANotificationWithoutTheDislike() {
+    @Test func readsANotificationWithoutTheDislikeOrTheAction() {
         let userInfo: [AnyHashable: Any] = [
             "key": "k", "parts": ["the velvet sundown"], "artists": "The Velvet Sundown",
         ]
-        #expect(Skip(action: Skip.notAIAction, userInfo: userInfo)?.disliked == false)
+        let skip = Skip(action: Skip.notAIAction, userInfo: userInfo)
+        #expect(skip?.disliked == false)
+        #expect(skip?.action == .skip)
+    }
+
+    @Test func namesEachAction() {
+        #expect(MatchAction.allCases.map(\.label) == ["Skip", "Pause", "Do nothing"])
+        #expect(MatchAction.allCases.map(\.verb) == ["Skipped", "Paused", "Detected"])
     }
 
     @Test func readsTheDislikeResult() {

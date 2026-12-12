@@ -17,6 +17,15 @@ struct SettingsView: View {
                 LabeledContent("Notifications per song each day", value: settings.notificationCapLabel)
             }
             .accessibilityValue(settings.notificationCapLabel)
+            Picker("When a song is by an AI artist", selection: $settings.matchAction) {
+                ForEach(MatchAction.allCases, id: \.self) { Text($0.label).tag($0) }
+            }
+            Stepper(
+                value: $settings.actionDelay, in: AppSettings.actionDelayRange, step: AppSettings.actionDelayStep
+            ) {
+                LabeledContent("Wait before acting", value: settings.actionDelayLabel)
+            }
+            .accessibilityValue(settings.actionDelayLabel)
             Toggle(isOn: $settings.dislikesRatedSongs) {
                 Text("Dislike songs you rated")
                 Text("When this is off, songs you favourited or disliked are skipped but not disliked.")

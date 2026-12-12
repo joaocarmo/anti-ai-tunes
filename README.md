@@ -33,8 +33,9 @@ xattr -dr com.apple.quarantine /Applications/AntiAITunes.app
 
 - The Music app announces every new song. Anti-AI Tunes reads the artist from that announcement.
 - It checks the artist against the default AI list. The list updates once a day. Lists you subscribe to come later *(planned)*.
-- On a match, it skips the song. It also tries to mark the song as "Suggest Less". In Settings, you can leave songs you favourited or disliked unmarked. Choosing another action, such as pause, comes later *(planned)*.
-- A notification tells you what happened. Click **Not AI** to undo it and allow the artist from then on. The menu offers **Not AI** for the last skip too.
+- On a match, it skips the song. It also tries to mark the song as "Suggest Less". In Settings, you can leave songs you favourited or disliked unmarked.
+- In Settings, you can choose to pause the song or do nothing in place of a skip. You can also make the app wait up to 60 seconds before it acts.
+- A notification tells you what happened. Click **Not AI** to undo it and allow the artist from then on. The menu offers **Not AI** for the last action too, and during the wait.
 - Settings can open the app at login and limit how many notifications a song gets each day.
 
 ## Privacy

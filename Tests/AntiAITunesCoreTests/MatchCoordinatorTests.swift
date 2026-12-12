@@ -368,4 +368,170 @@ struct MatchCoordinatorTests {
         match.handle(.track(ai, .playing))
         #expect(music.includedRated == true)
     }
+
+    // MARK: Action and delay
+
+    var skipped: String { "post Skipped The Velvet Sundown (AI) | Dust on the Wind" }
+
+    func settings(_ action: MatchAction = .skip, delay: Int = 0) -> AppSettings {
+        let settings = temporarySettings()
+        settings.matchAction = action
+        settings.actionDelay = delay
+        return settings
+    }
+
+    // A clock whose first sleep runs `during` and returns.
+    func clock(during: @escaping @MainActor () -> Void = {}) -> FakeClock {
+        let clock = FakeClock(log: log)
+        clock.sleepsLeft = 1
+        clock.onSleep = {
+            clock.onSleep = {}
+            during()
+        }
+        return clock
+    }
+
+    @Test func pausesAndRecordsThePause() throws {
+        let store = temporaryStore()
+        let match = coordinator(store: store, settings: settings(.pause))
+        match.handle(.track(ai, .playing))
+        #expect(log.events == ["pause", "post Paused The Velvet Sundown (AI) | Dust on the Wind"])
+        #expect(match.lastSkip?.action == .pause)
+        let row = try #require(store.queue).read {
+            try String.fetchOne($0, sql: "SELECT action || ' ' || ifnull(dislike, '-') FROM play")
+        }
+        #expect(row == "pause -")
+    }
+
+    @Test func doesNothingButRecordAndNotify() throws {
+        let store = temporaryStore()
+        let match = coordinator(store: store, settings: settings(.nothing))
+        match.handle(.track(ai, .playing))
+        #expect(log.events == ["post Detected The Velvet Sundown (AI) | Dust on the Wind"])
+        let row = try #require(store.queue).read { try String.fetchOne($0, sql: "SELECT action FROM play") }
+        #expect(row == "nothing")
+    }
+
+    @Test func actsAfterTheDelay() async {
+        let match = coordinator(clock: clock(), settings: settings(delay: 10))
+        match.handle(.track(ai, .playing))
+        #expect(log.events.isEmpty)
+        #expect(match.undoable == Skip(key: ai.key, parts: ["the velvet sundown"], artists: "The Velvet Sundown"))
+        await match.pendingTask?.value
+        #expect(log.events == ["sleep 10", "dislike", "nextTrack", skipped])
+        #expect(match.pending == nil)
+        #expect(match.undoable == match.lastSkip)
+    }
+
+    @Test func cancelsTheActionWhenTheSongChangesDuringTheDelay() async {
+        final class Box { var match: MatchCoordinator? }
+        let box = Box()
+        let human = human
+        let match = coordinator(
+            clock: clock { box.match?.handle(.track(human, .playing)) }, settings: settings(delay: 10))
+        box.match = match
+        match.handle(.track(ai, .playing))
+        await match.pendingTask?.value
+        #expect(log.events == ["sleep 10"])
+        #expect(match.undoable == nil)
+    }
+
+    @Test func startsANewDelayWhenTheSongComesBack() async {
+        final class Box { var match: MatchCoordinator? }
+        let box = Box()
+        let (ai, human) = (ai, human)
+        let clock = self.clock {
+            box.match?.handle(.track(human, .playing))
+            box.match?.handle(.track(ai, .playing))
+        }
+        clock.sleepsLeft = 2
+        let match = coordinator(clock: clock, settings: settings(delay: 10))
+        box.match = match
+        match.handle(.track(ai, .playing))
+        let first = match.pendingTask
+        await first?.value
+        await match.pendingTask?.value
+        // The first delay was cancelled, so the app acts once.
+        #expect(log.events == ["sleep 10", "sleep 10", "dislike", "nextTrack", skipped])
+    }
+
+    @Test func notAICancelsTheActionDuringTheDelay() async throws {
+        let store = temporaryStore()
+        let match = coordinator(store: store, clock: clock(), settings: settings(delay: 10))
+        match.handle(.track(ai, .playing))
+        let skip = try #require(match.undoable)
+        await match.notAI(skip)
+        await match.pendingTask?.value
+        #expect(log.events == ["sleep 10"])
+        #expect(match.undoable == nil)
+        #expect(store.allowed() == ["the velvet sundown"])
+    }
+
+    @Test func holdsTheActionWhileTheSongIsPaused() async {
+        final class Box { var match: MatchCoordinator? }
+        let box = Box()
+        let match = coordinator(clock: clock { box.match?.handle(.state(.paused)) }, settings: settings(delay: 10))
+        box.match = match
+        match.handle(.track(ai, .playing))
+        await match.pendingTask?.value
+        #expect(log.events == ["sleep 10"])
+        match.handle(.state(.playing))
+        #expect(log.events == ["sleep 10", "dislike", "nextTrack", skipped])
+    }
+
+    @Test func keepsTheDelayWhenTheListChangesButStillMatches() async {
+        let match = coordinator(clock: clock(), settings: settings(delay: 10))
+        match.handle(.track(ai, .playing))
+        let first = match.pendingTask
+        match.recheck()
+        #expect(match.pendingTask == first)
+        await match.pendingTask?.value
+        #expect(log.events == ["sleep 10", "dislike", "nextTrack", skipped])
+    }
+
+    @Test func cancelsTheActionWhenTheListNoLongerMatches() async {
+        final class List { var names: Set<String> = ["the velvet sundown"] }
+        let list = List()
+        let match = MatchCoordinator(
+            music: FakeMusic(log: log), notifier: FakeNotifier(log: log), store: temporaryStore(), clock: clock(),
+            settings: settings(delay: 10), listed: { list.names })
+        match.handle(.track(ai, .playing))
+        list.names = ["atomship"]
+        match.recheck()
+        await match.pendingTask?.value
+        #expect(log.events == ["sleep 10"])
+        #expect(match.undoable == nil)
+    }
+
+    @Test func notAIPlaysAPausedSongAgain() async throws {
+        let match = coordinator(settings: settings(.pause))
+        match.handle(.track(ai, .playing))
+        match.handle(.state(.paused))
+        log.events.removeAll()
+        let skip = try #require(match.lastSkip)
+        await match.notAI(skip)
+        #expect(log.events == ["play"])
+        #expect(match.lastSkip == nil)
+    }
+
+    @Test func notAIDoesNotPlayWhenThePausedSongChanged() async throws {
+        let match = coordinator(settings: settings(.pause))
+        match.handle(.track(ai, .playing))
+        let pause = try #require(match.lastSkip)
+        match.handle(.track(human, .paused))
+        log.events.removeAll()
+        await match.notAI(pause)
+        #expect(log.events.isEmpty)
+    }
+
+    @Test func notAIOnlyAllowsAfterDoingNothing() async throws {
+        let store = temporaryStore()
+        let match = coordinator(store: store, settings: settings(.nothing))
+        match.handle(.track(ai, .playing))
+        log.events.removeAll()
+        let skip = try #require(match.lastSkip)
+        await match.notAI(skip)
+        #expect(log.events.isEmpty)
+        #expect(store.allowed() == ["the velvet sundown"])
+    }
 }
