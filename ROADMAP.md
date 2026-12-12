@@ -22,7 +22,7 @@ This file lists what comes next and in which order. It also records the product 
 | 7 | v0.4.0 | History of played songs. Best-effort dislike, with the result recorded. "Couldn't detect the artist" notification. Daily notification cap. | Done |
 | 8 | v0.4.1 | **Not AI** goes back only from the song after the skip. | Done |
 | 9 | v0.5.0 | Settings: launch at login, notification cap, dislike of songs the user rated. Notification-style warning. macOS 26 or later. The new views are checked with VoiceOver. | Done |
-| 10 | v0.6.0 | Action on match (skip, pause or nothing), after a delay of 0 to 60 seconds. | Next |
+| 10 | v0.6.0 | Action on match (skip, pause or nothing), after a delay of 0 to 60 seconds. | Done |
 | 11 | v0.7.0 | Subscribed lists: add and edit lists, `lines` format, transform command. | Planned |
 | 12 | v0.8.0 | Manual control: mark as AI, report upstream, list of decisions. | Planned |
 | 13 | v0.9.0 | History archive. | Planned |
