@@ -6,6 +6,12 @@ The format is based on Keep a Changelog 1.1.0.[^1] This project follows Semantic
 
 ## [Unreleased]
 
+### Added
+
+- Settings chooses what the app does with a song by an AI artist: skip it, pause it or do nothing. Skip is the default.
+- Settings can make the app wait up to 60 seconds before it acts. During the wait, **Not AI** in the menu stops the action.
+- **Not AI** after a pause plays the song again.
+
 ## [0.5.0] - 2026-12-11
 
 ### Added

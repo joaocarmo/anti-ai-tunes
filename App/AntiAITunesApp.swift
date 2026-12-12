@@ -10,7 +10,7 @@ struct AntiAITunesApp: App {
             ForEach(Array(model.menu.lines.enumerated()), id: \.offset) { _, line in
                 Text(line)
             }
-            if let skip = model.coordinator.lastSkip, let label = model.menu.notAI {
+            if let skip = model.coordinator.undoable, let label = model.menu.notAI {
                 Button(label) { Task { await model.coordinator.notAI(skip) } }
             }
             Divider()
@@ -47,7 +47,7 @@ final class AppModel {
     var notifications: NotificationAccess?
     var menu: MenuState {
         MenuState(
-            nowPlaying: coordinator.nowPlaying, list: refresher.list, lastSkip: coordinator.lastSkip,
+            nowPlaying: coordinator.nowPlaying, list: refresher.list, lastSkip: coordinator.undoable,
             failure: store.failure, notifications: notifications, bundleID: Bundle.main.bundleIdentifier)
     }
     @ObservationIgnored private var observer: MusicObserverAdapter?

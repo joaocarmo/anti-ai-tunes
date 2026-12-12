@@ -38,6 +38,10 @@ final class FakeMusic: MusicControlling {
 
     func nextTrack() { log.events.append("nextTrack") }
 
+    func pause() { log.events.append("pause") }
+
+    func play() { log.events.append("play") }
+
     func previousTrack() {
         log.events.append("previousTrack")
         onPrevious()
@@ -61,17 +65,20 @@ struct FakeNotifier: Notifying {
 
 /// A time source whose sleeps return at once.
 ///
-/// After `sleepsLeft` sleeps, the next one throws.
+/// After `sleepsLeft` sleeps, the next one throws. Each sleep runs `onSleep` first, to simulate what happens during
+/// the wait.
 @MainActor
 final class FakeClock: TimeSource {
     let log: EventLog
     var now = Date(timeIntervalSince1970: 1_800_000_000)
     var sleepsLeft = 0
+    var onSleep: @MainActor () -> Void = {}
 
     init(log: EventLog) { self.log = log }
 
     func sleep(seconds: Double) async throws {
         log.events.append("sleep \(Int(seconds))")
+        onSleep()
         guard sleepsLeft > 0 else { throw CancellationError() }
         sleepsLeft -= 1
     }

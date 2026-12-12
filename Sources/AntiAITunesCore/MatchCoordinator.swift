@@ -1,14 +1,19 @@
 import Foundation
 import Observation
 
-/// Follows the Music app, records each song, skips songs by listed artists and undoes a skip with **Not AI**.
+/// Follows the Music app, records each song, acts on songs by listed artists and undoes an action with **Not AI**.
 @MainActor
 @Observable
 public final class MatchCoordinator {
     /// What the Music app is doing.
     public private(set) var nowPlaying = NowPlaying.waiting
-    /// The most recent skip that **Not AI** can still undo, or nil.
+    /// The most recent action that **Not AI** can still undo, or nil.
     public private(set) var lastSkip: Skip?
+    /// The match whose action waits for the delay, or nil.
+    private(set) var pending: Skip?
+    @ObservationIgnored private(set) var pendingTask: Task<Void, Never>?
+    // The delay of `pending` has ended, and its action waits for the song to play again.
+    @ObservationIgnored private var due = false
     @ObservationIgnored private var checkedKey: String?
     // The song that started after `lastSkip`. Going back is safe only while it plays.
     @ObservationIgnored private var followerKey: String?
@@ -25,10 +30,10 @@ public final class MatchCoordinator {
     private let listed: @MainActor () -> Set<String>
     private let calendar: Calendar
 
-    /// Creates a coordinator that skips songs by the artists that `listed` returns, unless `store` allows them.
+    /// Creates a coordinator that acts on songs by the artists that `listed` returns, unless `store` allows them.
     ///
-    /// `calendar` sets the local day of the notification cap. `settings` sets the cap and whether rated songs are
-    /// disliked.
+    /// `calendar` sets the local day of the notification cap. `settings` sets the action, its delay, the cap and
+    /// whether rated songs are disliked.
     public init(
         music: any MusicControlling, notifier: any Notifying, store: Store, clock: any TimeSource,
         settings: AppSettings, calendar: Calendar = .autoupdatingCurrent,
@@ -44,6 +49,9 @@ public final class MatchCoordinator {
         allowed = store.allowed()
     }
 
+    /// What **Not AI** in the menu applies to: the action that waits for its delay, or else the most recent one.
+    public var undoable: Skip? { pending ?? lastSkip }
+
     /// Reads the current song once at launch, if Music is running.
     public func start() {
         guard music.isRunning, let fields = music.currentTrackFields(), let event = PlayerEvent(snapshot: fields)
@@ -53,9 +61,10 @@ public final class MatchCoordinator {
 
     /// Applies an update from the Music app.
     ///
-    /// Checks each song once, the first time it plays.
+    /// Checks each song once, the first time it plays. A song change cancels an action that waits.
     public func handle(_ event: PlayerEvent) {
         if nowPlaying.apply(event) {
+            cancelPending()
             checkedKey = nil
             play = nil
             if lastSkip != nil, followerKey == nil { followerKey = nowPlaying.currentTrack?.key }
@@ -64,6 +73,7 @@ public final class MatchCoordinator {
             }
         }
         check()
+        runDue()
     }
 
     /// Checks the current song again, for example after the list changed.
@@ -72,17 +82,31 @@ public final class MatchCoordinator {
         check()
     }
 
-    /// Allows the skipped artists and, for the most recent skip, goes back to the skipped song.
+    /// Allows the matched artists and undoes the action.
     ///
-    /// It goes back only while the song after the skip plays. It sends `previous track`, waits 1 second, and sends it
-    /// once more if the song after the skip still plays, because the first call may only restart that song. If the
-    /// dislike stuck, it clears it the next time the skipped song plays, for any skip.
+    /// An action that waits for its delay is cancelled. Only the most recent action is undone. After a skip, it goes
+    /// back only while the song after the skip plays. It sends `previous track`, waits 1 second, and sends it once
+    /// more if the song after the skip still plays, because the first call may only restart that song. After a pause,
+    /// it plays the song again while it is still paused. If the dislike stuck, it clears it the next time the
+    /// skipped song plays, for any skip.
     public func notAI(_ skip: Skip) async {
         allowed.formUnion(skip.parts)
         store.allow(skip.parts, at: clock.now)
         if skip.disliked { clearKeys.insert(skip.key) }
+        if skip == pending { return cancelPending() }
         guard skip == lastSkip else { return }
         lastSkip = nil
+        switch skip.action {
+        case .skip:
+            await goBack()
+        case .pause:
+            if case .track(let track, .paused) = nowPlaying, track.key == skip.key, music.isRunning { music.play() }
+        case .nothing:
+            break
+        }
+    }
+
+    private func goBack() async {
         guard let follower = followerKey, nowPlaying.currentTrack?.key == follower, music.isRunning else { return }
         music.previousTrack()
         guard (try? await clock.sleep(seconds: 1)) != nil, nowPlaying.currentTrack?.key == follower, music.isRunning
@@ -101,22 +125,64 @@ public final class MatchCoordinator {
         if !verdict.isMatch, Normalizer.normalize(track.artist).isEmpty, mayNotify() {
             notifier.post(title: "Couldn't detect the artist for \(track.name)", body: "")
         }
-        // This runs in the same main-actor turn as the `playerInfo` that matched, so the key is still the latest.
-        // A delay before acting must compare the key again.
-        guard verdict.isMatch, music.isRunning else { return }
-        // A dislike after `next track` would land on the next song.
-        let dislike = Dislike(
-            readBack: music.dislikeCurrentTrack(
-                name: track.name, artist: track.artist, album: track.album, includeRated: settings.dislikesRatedSongs))
-        music.nextTrack()
-        store.recordSkip(play: play?.id, dislike: dislike)
+        guard verdict.isMatch, music.isRunning else { return cancelPending() }
+        // A recheck keeps the action that already waits for this song.
+        guard pending == nil else { return }
         let names = verdict.matched.map { Self.displayName($0, in: track.artist + " " + track.name) }
-        let skip = Skip(
+        let match = Skip(
             key: track.key, parts: verdict.matched, artists: names.joined(separator: ", "),
-            disliked: dislike == .accepted)
-        lastSkip = skip
+            action: settings.matchAction)
+        let delay = settings.actionDelay
+        // Without a delay, this runs in the same main-actor turn as the `playerInfo` that matched, so the key is
+        // still the latest.
+        guard delay > 0 else { return act(match, track) }
+        pending = match
+        pendingTask = Task { [clock] in
+            // Every path that drops `pending` cancels this task.
+            guard (try? await clock.sleep(seconds: Double(delay))) != nil, !Task.isCancelled else { return }
+            due = true
+            runDue()
+        }
+    }
+
+    /// Runs the action that waits, once its delay has ended and its song plays.
+    private func runDue() {
+        guard due, let pending, case .track(let track, .playing) = nowPlaying, track.key == pending.key,
+            music.isRunning
+        else { return }
+        cancelPending()
+        act(pending, track)
+    }
+
+    private func cancelPending() {
+        pendingTask?.cancel()
+        pending = nil
+        due = false
+    }
+
+    private func act(_ match: Skip, _ track: Track) {
+        var match = match
+        var dislike: Dislike?
+        switch match.action {
+        case .skip:
+            // A dislike after `next track` would land on the next song.
+            dislike = Dislike(
+                readBack: music.dislikeCurrentTrack(
+                    name: track.name, artist: track.artist, album: track.album,
+                    includeRated: settings.dislikesRatedSongs))
+            music.nextTrack()
+            match.disliked = dislike == .accepted
+        case .pause:
+            music.pause()
+        case .nothing:
+            break
+        }
+        store.recordAction(play: play?.id, action: match.action, dislike: dislike)
+        lastSkip = match
         followerKey = nil
-        if mayNotify() { notifier.post(title: "Skipped \(skip.artists) (AI)", body: track.name, skip: skip) }
+        if mayNotify() {
+            notifier.post(title: "\(match.action.verb) \(match.artists) (AI)", body: track.name, skip: match)
+        }
     }
 
     /// Returns true and records the notification, unless this play already got one or the song reached the daily cap.
