@@ -2,7 +2,7 @@
 
 Anti-AI Tunes is a small menu-bar app for the Mac. It watches what plays in the Music app. If the artist is on a list of AI-generated artists, it skips the song. It also asks Apple Music to suggest less like it, where macOS allows this.
 
-> **Status: early.** Version 0.5.0 skips songs by artists on the default AI list and records each song in a history. **Not AI**, in the notification or the menu, allows the artist and goes back to the song. A Settings window sets launch at login, the daily notification limit and whether songs you rated are disliked. Items marked *(planned)* are not built yet. [ROADMAP.md](ROADMAP.md) lists what is done and what comes next.
+> **Status: early.** Version 0.6.0 skips or pauses songs by artists on the default AI list, or only tells you about them, after an optional wait. It records each song in a history. **Not AI**, in the notification or the menu, allows the artist and undoes the action. A Settings window sets the action, the wait, launch at login, the daily notification limit and whether songs you rated are disliked. Items marked *(planned)* are not built yet. [ROADMAP.md](ROADMAP.md) lists what is done and what comes next.
 
 ## Why
 
