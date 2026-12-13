@@ -61,10 +61,11 @@ public final class MatchCoordinator {
 
     /// Applies an update from the Music app.
     ///
-    /// Checks each song once, the first time it plays. A song change cancels an action that waits.
+    /// Checks each song once, the first time it plays. Another song cancels an action that waits. The same song
+    /// after a stop keeps it.
     public func handle(_ event: PlayerEvent) {
         if nowPlaying.apply(event) {
-            cancelPending()
+            if nowPlaying.currentTrack?.key != pending?.key { cancelPending() }
             checkedKey = nil
             play = nil
             if lastSkip != nil, followerKey == nil { followerKey = nowPlaying.currentTrack?.key }
@@ -92,11 +93,13 @@ public final class MatchCoordinator {
     public func notAI(_ skip: Skip) async {
         allowed.formUnion(skip.parts)
         store.allow(skip.parts, at: clock.now)
-        if skip.disliked { clearKeys.insert(skip.key) }
-        if skip == pending { return cancelPending() }
-        guard skip == lastSkip else { return }
+        if skip.key == pending?.key { return cancelPending() }
+        // Compares keys, because the menu may still hold the match from before its delay ended.
+        let latest = skip.key == lastSkip?.key ? lastSkip : nil
+        if (latest ?? skip).disliked { clearKeys.insert(skip.key) }
+        guard let latest else { return }
         lastSkip = nil
-        switch skip.action {
+        switch latest.action {
         case .skip:
             await goBack()
         case .pause:

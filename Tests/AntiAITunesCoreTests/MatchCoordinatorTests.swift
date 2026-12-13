@@ -479,6 +479,36 @@ struct MatchCoordinatorTests {
         #expect(log.events == ["sleep 10", "dislike", "nextTrack", skipped])
     }
 
+    @Test func holdsTheActionWhileMusicIsStopped() async {
+        final class Box { var match: MatchCoordinator? }
+        let box = Box()
+        let match = coordinator(clock: clock { box.match?.handle(.state(.stopped)) }, settings: settings(delay: 10))
+        box.match = match
+        match.handle(.track(ai, .playing))
+        await match.pendingTask?.value
+        #expect(log.events == ["sleep 10"])
+        match.handle(.track(ai, .playing))
+        #expect(log.events == ["sleep 10", "dislike", "nextTrack", skipped])
+    }
+
+    @Test func notAIFromTheMenuUndoesAnActionWhoseDelayJustEnded() async throws {
+        final class Box { var match: MatchCoordinator? }
+        let box = Box()
+        let clock = clock()
+        clock.sleepsLeft = 2
+        let ai = ai
+        let music = FakeMusic(log: log, readBack: "true", onPrevious: { box.match?.handle(.track(ai, .playing)) })
+        let match = coordinator(music: music, clock: clock, settings: settings(delay: 10))
+        box.match = match
+        match.handle(.track(ai, .playing))
+        let menuItem = try #require(match.undoable)
+        await match.pendingTask?.value
+        match.handle(.track(human, .playing))
+        log.events.removeAll()
+        await match.notAI(menuItem)
+        #expect(log.events == ["previousTrack", "clearDislike", "sleep 1"])
+    }
+
     @Test func keepsTheDelayWhenTheListChangesButStillMatches() async {
         let match = coordinator(clock: clock(), settings: settings(delay: 10))
         match.handle(.track(ai, .playing))

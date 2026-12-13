@@ -47,7 +47,7 @@ final class AppModel {
     var notifications: NotificationAccess?
     var menu: MenuState {
         MenuState(
-            nowPlaying: coordinator.nowPlaying, list: refresher.list, lastSkip: coordinator.undoable,
+            nowPlaying: coordinator.nowPlaying, list: refresher.list, undoable: coordinator.undoable,
             failure: store.failure, notifications: notifications, bundleID: Bundle.main.bundleIdentifier)
     }
     @ObservationIgnored private var observer: MusicObserverAdapter?

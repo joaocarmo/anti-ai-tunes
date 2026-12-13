@@ -69,7 +69,7 @@ struct MenuStateTests {
     @Test func offersNotAIAndWarnsWhenNotSaving() {
         let ai = Track(name: "Dust on the Wind", artist: "The Velvet Sundown", album: "Floating on Echoes")
         let skip = Skip(key: ai.key, parts: ["the velvet sundown"], artists: "The Velvet Sundown")
-        let menu = MenuState(nowPlaying: .waiting, lastSkip: skip, failure: "disk I/O error")
+        let menu = MenuState(nowPlaying: .waiting, undoable: skip, failure: "disk I/O error")
         #expect(menu.notAI == "Not AI: The Velvet Sundown")
         #expect(menu.warning == "Changes are not saved: disk I/O error")
         #expect(MenuState(nowPlaying: .waiting).notAI == nil)
