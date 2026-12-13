@@ -83,9 +83,17 @@ struct ListsPane: View {
             }
             .frame(minHeight: 180)
             HStack {
-                Button("Add List", systemImage: "plus") { form = SourceForm() }
-                Button("Remove List", systemImage: "minus") { confirmsRemoval = true }
-                    .disabled(selection == nil)
+                Button {
+                    form = SourceForm()
+                } label: {
+                    IconLabel(title: "Add List", systemImage: "plus")
+                }
+                Button {
+                    confirmsRemoval = true
+                } label: {
+                    IconLabel(title: "Remove List", systemImage: "minus")
+                }
+                .disabled(selection == nil)
                 Button("Edit List…") { form = refresher.form(for: selection) }
                     .disabled(selection == nil)
                 Spacer()
@@ -130,8 +138,12 @@ struct ArtistsPane: View {
             }
             .frame(minHeight: 180)
             HStack {
-                Button("Remove Decision", systemImage: "minus") { confirmsRemoval = true }
-                    .disabled(selection == nil)
+                Button {
+                    confirmsRemoval = true
+                } label: {
+                    IconLabel(title: "Remove Decision", systemImage: "minus")
+                }
+                .disabled(selection == nil)
                 Spacer()
                 Button("Report…") {
                     if let url = coordinator.reportURL(for: selection) { openURL(url) }
@@ -149,6 +161,16 @@ struct ArtistsPane: View {
         } message: {
             Text("The app matches this artist only through the lists again.")
         }
+    }
+}
+
+/// An icon-only button label in a square frame, so "plus" and "minus" buttons get the same size.
+struct IconLabel: View {
+    let title: String
+    let systemImage: String
+
+    var body: some View {
+        Label(title, systemImage: systemImage).frame(width: 16, height: 16)
     }
 }
 
