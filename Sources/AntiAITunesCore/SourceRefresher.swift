@@ -321,7 +321,7 @@ public final class SourceRefresher {
             let text = String(decoding: response.body, as: UTF8.self)
             // A web page usually means the address points to a page about the list, not to the file.
             let start = text.drop(while: { $0.isWhitespace || $0 == "\u{FEFF}" }).prefix(9).lowercased()
-            if old.format != .csv, start.hasPrefix("<!doctype") || start.hasPrefix("<html") {
+            if start.hasPrefix("<!doctype") || start.hasPrefix("<html") {
                 return "The address returned a web page, not a list."
             }
             let parsed: (names: [String], skipped: Int)?

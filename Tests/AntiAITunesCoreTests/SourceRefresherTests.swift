@@ -92,12 +92,13 @@ struct SourceRefresherTests {
             .success(HTTPResponse(status: nil, etag: nil, body: Data())),
             ok(Data("name\nX".utf8)),
             ok(Data("artist\n \n".utf8)),
+            ok(Data("<!DOCTYPE html>\n<html>".utf8)),
             ok(csv),
         ])
         await lists.refreshAll()
         let cached = lists.sources
         var errors: [String] = []
-        for _ in 1...6 {
+        for _ in 1...7 {
             await lists.refreshAll()
             errors.append(try #require(lists.rows[0].error))
         }
@@ -109,6 +110,7 @@ struct SourceRefresherTests {
             Array(errors[2...]) == [
                 "The server answered 500.", "The server did not answer over HTTP.",
                 "The list has no \"artist\" column.", "The list is empty.",
+                "The address returned a web page, not a list.",
             ])
         await lists.refreshAll()
         #expect(lists.rows[0].error == nil)
