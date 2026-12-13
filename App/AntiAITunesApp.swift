@@ -18,6 +18,10 @@ struct AntiAITunesApp: App {
                 ForEach(Array(model.menu.listDetails.enumerated()), id: \.offset) { _, line in
                     Text(line)
                 }
+                Divider()
+                Button("Refresh Now") { Task { await model.refresher.refreshAll() } }
+                    .disabled(model.refresher.isRefreshing)
+                SettingsMenuItem(title: "Edit Lists…") { model.settings.settingsPane = .lists }
             }
             if let warning = model.menu.warning {
                 Text(warning)
@@ -27,12 +31,13 @@ struct AntiAITunesApp: App {
             }
             Divider()
             SettingsMenuItem()
+                .keyboardShortcut(",")
             Divider()
             Button("Quit Anti-AI Tunes") { NSApplication.shared.terminate(nil) }
                 .keyboardShortcut("q")
         }
         Settings {
-            SettingsView(settings: model.settings)
+            SettingsView(settings: model.settings, refresher: model.refresher)
         }
     }
 }
@@ -41,13 +46,14 @@ struct AntiAITunesApp: App {
 @Observable
 final class AppModel {
     let store: Store
-    let refresher: ListRefresher
+    let refresher: SourceRefresher
     let coordinator: MatchCoordinator
     let settings: AppSettings
     var notifications: NotificationAccess?
     var menu: MenuState {
         MenuState(
-            nowPlaying: coordinator.nowPlaying, list: refresher.list, undoable: coordinator.undoable,
+            nowPlaying: coordinator.nowPlaying, sources: refresher.sources, listsFailed: refresher.hasErrors,
+            undoable: coordinator.undoable,
             failure: store.failure, notifications: notifications, bundleID: Bundle.main.bundleIdentifier)
     }
     @ObservationIgnored private var observer: MusicObserverAdapter?
@@ -57,7 +63,7 @@ final class AppModel {
     init() {
         let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         let store = Store(directory: support.appendingPathComponent("AntiAITunes"))
-        let refresher = ListRefresher(store: store, http: URLSessionHTTPClient(), clock: SystemClock())
+        let refresher = SourceRefresher(store: store, http: URLSessionHTTPClient(), clock: SystemClock())
         // Created here, in `App.init`, because the notification delegate must be set before launch finishes.
         let notifier = NotifierAdapter()
         let settings = AppSettings(defaults: UserDefaults.standard, loginItem: MainAppLoginItem())

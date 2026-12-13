@@ -11,6 +11,11 @@ public protocol SettingsStorage {
 
 extension UserDefaults: SettingsStorage {}
 
+/// A pane of the Settings window.
+public enum SettingsPane: String, Sendable {
+    case general, lists
+}
+
 /// The user's settings, saved in `SettingsStorage`.
 @MainActor
 @Observable
@@ -30,6 +35,10 @@ public final class AppSettings {
     /// How many seconds the app waits before it acts on a song.
     public var actionDelay: Int {
         didSet { defaults.set(actionDelay, forKey: Key.actionDelay) }
+    }
+    /// The Settings pane, so the window reopens on the last one viewed.
+    public var settingsPane: SettingsPane {
+        didSet { defaults.set(settingsPane.rawValue, forKey: Key.settingsPane) }
     }
     /// Whether the app opens at login, as the system reports it.
     public private(set) var launchAtLogin = false
@@ -51,6 +60,7 @@ public final class AppSettings {
         static let dislikesRatedSongs = "dislikesRatedSongs"
         static let matchAction = "matchAction"
         static let actionDelay = "actionDelay"
+        static let settingsPane = "settingsPane"
     }
 
     /// Reads the settings from `defaults`, with the defaults for missing values, and the login item's state.
@@ -62,6 +72,8 @@ public final class AppSettings {
         dislikesRatedSongs = defaults.object(forKey: Key.dislikesRatedSongs) as? Bool ?? true
         let action = defaults.object(forKey: Key.matchAction) as? String
         matchAction = action.flatMap(MatchAction.init(rawValue:)) ?? .skip
+        let pane = defaults.object(forKey: Key.settingsPane) as? String
+        settingsPane = pane.flatMap(SettingsPane.init(rawValue:)) ?? .general
         let delay = defaults.object(forKey: Key.actionDelay) as? Int ?? 0
         let inRange = min(max(delay, Self.actionDelayRange.lowerBound), Self.actionDelayRange.upperBound)
         // Rounds to the nearest step, so the stepper only shows its own values.

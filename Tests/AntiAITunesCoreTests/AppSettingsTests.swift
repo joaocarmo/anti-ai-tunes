@@ -41,6 +41,14 @@ struct AppSettingsTests {
         #expect(reopened.actionDelayLabel == "10 seconds")
     }
 
+    @Test func remembersTheSettingsPane() {
+        defaults.set("advanced", forKey: "settingsPane")
+        let settings = temporarySettings(defaults)
+        #expect(settings.settingsPane == .general)
+        settings.settingsPane = .lists
+        #expect(temporarySettings(defaults).settingsPane == .lists)
+    }
+
     @Test func readsAnUnknownActionAsSkip() {
         defaults.set("mute", forKey: "matchAction")
         #expect(temporarySettings(defaults).matchAction == .skip)

@@ -1,0 +1,399 @@
+import Foundation
+import Testing
+
+@testable import AntiAITunesCore
+
+@MainActor
+struct SourceRefresherTests {
+    let log = EventLog()
+    let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    let csv = Data("artist,id\nAtomship,1\nSmokey September,2\n".utf8)
+    let date = Date(timeIntervalSince1970: 1_800_000_000)
+    let defaultURL = "https://raw.githubusercontent.com/CennoxX/spotify-ai-blocker/main/SpotifyAiArtists.csv"
+
+    func refresher(
+        _ responses: [Result<HTTPResponse, any Error>], clock: FakeClock? = nil, store: Store? = nil
+    ) -> (SourceRefresher, FakeHTTP) {
+        let http = FakeHTTP(log: log, responses: responses)
+        let refresher = SourceRefresher(
+            store: store ?? temporaryStore(directory), http: http, clock: clock ?? FakeClock(log: log))
+        return (refresher, http)
+    }
+
+    func ok(_ body: Data, etag: String? = nil) -> Result<HTTPResponse, any Error> {
+        .success(HTTPResponse(status: 200, etag: etag, body: body))
+    }
+
+    func form(_ url: String, _ format: SourceFormat = .lines, column: String = "artist") -> SourceForm {
+        var form = SourceForm()
+        form.url = url
+        form.format = format
+        form.csvColumn = column
+        return form
+    }
+
+    @Test func startsWithTheDefaultList() {
+        let (lists, _) = refresher([])
+        #expect(lists.sources.map(\.url.absoluteString) == [defaultURL])
+        #expect(lists.sources.first?.csvColumn == "artist")
+        #expect(lists.names.isEmpty)
+        #expect(
+            lists.rows == [
+                SourceRow(
+                    id: 1, title: "SpotifyAiArtists.csv",
+                    detail: "raw.githubusercontent.com · 0 artists · Not checked yet",
+                    error: nil)
+            ])
+    }
+
+    @Test func downloadsParsesAndCachesTheList() async {
+        let (first, _) = refresher([ok(csv, etag: "\"v1\"")])
+        await first.refreshAll()
+        #expect(first.names == ["atomship", "smokey september"])
+        let source = first.sources[0]
+        #expect(source.etag == "\"v1\"")
+        #expect(source.changedAt == date)
+        #expect(source.checkedAt == date)
+        #expect(log.events == ["get etag=none max=10000000"])
+
+        let (second, _) = refresher([.success(HTTPResponse(status: 304, etag: "\"v1\"", body: Data()))])
+        #expect(second.sources == first.sources)
+        await second.refreshAll()
+        #expect(log.events.last == "get etag=\"v1\" max=10000000")
+        #expect(second.names == ["atomship", "smokey september"])
+    }
+
+    @Test func onlyDifferentNamesUpdateTheChangeDate() async {
+        let clock = FakeClock(log: log)
+        let changed = clock.now
+        let (lists, _) = refresher(
+            [
+                ok(csv, etag: "e"), .success(HTTPResponse(status: 304, etag: "e", body: Data())), ok(csv, etag: "f"),
+            ], clock: clock)
+        var changes = 0
+        lists.onChange = { changes += 1 }
+        await lists.refreshAll()
+        for _ in 1...2 {
+            clock.now = clock.now.addingTimeInterval(60)
+            await lists.refreshAll()
+            #expect(lists.sources[0].checkedAt == clock.now)
+            #expect(lists.sources[0].changedAt == changed)
+        }
+        #expect(changes == 1)
+        #expect(refresher([]).0.sources[0].checkedAt == clock.now)
+    }
+
+    @Test func keepsTheNamesAndSaysWhyOnAnyFailure() async throws {
+        let (lists, _) = refresher([
+            ok(csv),
+            .failure(HTTPBody.TooLargeError()),
+            .failure(CancellationError()),
+            .success(HTTPResponse(status: 500, etag: nil, body: Data())),
+            .success(HTTPResponse(status: nil, etag: nil, body: Data())),
+            ok(Data("name\nX".utf8)),
+            ok(Data("artist\n \n".utf8)),
+            ok(csv),
+        ])
+        await lists.refreshAll()
+        let cached = lists.sources
+        var errors: [String] = []
+        for _ in 1...6 {
+            await lists.refreshAll()
+            errors.append(try #require(lists.rows[0].error))
+        }
+        #expect(lists.sources == cached)
+        #expect(lists.hasErrors)
+        #expect(errors[0] == "The list is larger than 10 MB.")
+        #expect(errors[1].hasPrefix("Couldn't download the list: "))
+        #expect(
+            Array(errors[2...]) == [
+                "The server answered 500.", "The server did not answer over HTTP.",
+                "The list has no \"artist\" column.", "The list is empty.",
+            ])
+        await lists.refreshAll()
+        #expect(lists.rows[0].error == nil)
+        #expect(!lists.hasErrors)
+    }
+
+    @Test func rejectsAListThatLostMoreThanHalfItsNames() async throws {
+        func csv(_ names: String...) -> Data { Data((["artist"] + names).joined(separator: "\n").utf8) }
+        let (lists, _) = refresher([
+            ok(csv("Atomship", "Smokey September", "The Velvet Sundown", "Example One", "Example Two"), etag: "a"),
+            ok(csv("Atomship"), etag: "b"),
+            ok(csv("Atomship", "Smokey September", "The Velvet Sundown"), etag: "c"),
+            ok(csv("Atomship"), etag: "d"),
+            ok(csv("Atomship"), etag: "d"),
+        ])
+        var changes = 0
+        lists.onChange = { changes += 1 }
+        await lists.refreshAll()
+        await lists.refreshAll()
+        #expect(lists.sources[0].etag == "a")
+        #expect(
+            lists.rows[0].error
+                == "The list lost more than half its names, so the app kept the old ones. "
+                + "To use the smaller list, choose Edit List… and click Save.")
+        await lists.refreshAll()
+        #expect(lists.names == ["atomship", "smokey september", "the velvet sundown"])
+        #expect(changes == 2)
+        await lists.refreshAll()
+        #expect(lists.hasErrors)
+        await lists.save(try #require(lists.form(for: 1)))
+        #expect(lists.names == ["atomship"])
+        #expect(lists.sources[0].etag == "d")
+        #expect(!lists.hasErrors)
+    }
+
+    @Test func refreshesEvery24Hours() async {
+        let clock = FakeClock(log: log)
+        clock.sleepsLeft = 1
+        let response = HTTPResponse(status: 304, etag: nil, body: Data())
+        await refresher([.success(response), .success(response)], clock: clock).0.run()
+        let get = "get etag=none max=10000000"
+        #expect(log.events == [get, "sleep 86400", get, "sleep 86400"])
+    }
+
+    @Test func doesNotStartASecondRefreshOfAllLists() async {
+        let (lists, http) = refresher([ok(csv)])
+        http.onGet = {
+            #expect(lists.isRefreshing)
+            await lists.refreshAll()
+        }
+        await lists.refreshAll()
+        #expect(log.events.count == 1)
+        #expect(!lists.isRefreshing)
+    }
+
+    @Test func addsAListOf1NamePerLine() async throws {
+        let (lists, _) = refresher([ok(Data("Atomship\r\n\n# Sundown\n  smokey   september \n".utf8))])
+        var changes = 0
+        lists.onChange = { changes += 1 }
+        await lists.save(form("https://example.com/ai.txt"))
+        #expect(lists.names == ["atomship", "# sundown", "smokey september"])
+        #expect(changes == 1)
+        let added = try #require(lists.sources.last)
+        #expect(added.format == .lines)
+        #expect(added.csvColumn == nil)
+        #expect(refresher([]).0.sources == lists.sources)
+        #expect(lists.rows.last?.title == "ai.txt")
+        #expect(lists.form(for: added.id)?.csvColumn == "artist")
+        #expect(lists.rows.last?.detail.hasPrefix("example.com · 3 artists · Changed ") == true)
+    }
+
+    @Test func editsAListAndDropsItsOldNames() async throws {
+        let (lists, _) = refresher([ok(csv), ok(Data("name\nThe Velvet Sundown\n".utf8))])
+        await lists.refreshAll()
+        var edit = try #require(lists.form(for: 1))
+        #expect([edit.url, edit.format.rawValue, edit.csvColumn] == [defaultURL, "csv", "artist"])
+        #expect(edit.title == "Edit List")
+        edit.csvColumn = " name "
+        var changes = 0
+        lists.onChange = { changes += 1 }
+        await lists.save(edit)
+        #expect(lists.names == ["the velvet sundown"])
+        #expect(lists.sources[0].csvColumn == "name")
+        #expect(changes == 2)
+        #expect(log.events == ["get etag=none max=10000000", "get etag=none max=10000000"])
+    }
+
+    @Test func removesAList() {
+        let (lists, _) = refresher([])
+        var changes = 0
+        lists.onChange = { changes += 1 }
+        lists.remove(id: 1)
+        #expect(lists.sources.isEmpty)
+        #expect(changes == 1)
+        #expect(refresher([]).0.sources.isEmpty)
+    }
+
+    @Test func removesNothingWithoutASelection() {
+        let (lists, _) = refresher([])
+        var changes = 0
+        lists.onChange = { changes += 1 }
+        lists.remove(id: nil)
+        #expect(lists.sources.count == 1)
+        #expect(changes == 0)
+    }
+
+    @Test func keepsTheDefaultListInMemoryWithoutADatabase() async throws {
+        try Data().write(to: directory)
+        let (lists, _) = refresher([ok(csv)])
+        #expect(lists.sources.map(\.url.absoluteString) == [defaultURL])
+        await lists.refreshAll()
+        #expect(lists.names == ["atomship", "smokey september"])
+        let add = form("https://example.com/ai.txt")
+        #expect(lists.problem(add) == "Changes can't be saved, because the database didn't open.")
+        await lists.save(add)
+        #expect(lists.sources.count == 1)
+    }
+
+    @Test func savingAnUnchangedListOnlyDownloadsItAgain() async throws {
+        let (lists, _) = refresher([ok(csv, etag: "e"), .failure(CancellationError())])
+        await lists.refreshAll()
+        await lists.save(try #require(lists.form(for: 1)))
+        #expect(log.events.last == "get etag=e max=10000000")
+        #expect(lists.rows[0].error?.hasPrefix("Couldn't download the list: ") == true)
+        #expect(lists.sources[0].etag == "e")
+        #expect(lists.names == ["atomship", "smokey september"])
+        #expect(refresher([]).0.names == ["atomship", "smokey september"])
+    }
+
+    @Test func readsATextListWithAByteOrderMarkAndRejectsAWebPage() async {
+        let (lists, _) = refresher([
+            ok(Data("\u{FEFF}Atomship\nSmokey September\n".utf8)), ok(Data("\n  <!DOCTYPE html>\n<html>".utf8)),
+            ok(Data("<HTML>\n".utf8)), ok(Data("<3 Beats\nAtomship\n".utf8)),
+        ])
+        lists.remove(id: 1)
+        await lists.save(form("https://example.com/ai.txt"))
+        #expect(lists.names == ["atomship", "smokey september"])
+        await lists.refreshAll()
+        #expect(lists.rows[0].error == "The address returned a web page, not a list.")
+        #expect(lists.names == ["atomship", "smokey september"])
+        await lists.refreshAll()
+        #expect(lists.rows[0].error == "The address returned a web page, not a list.")
+        await lists.refreshAll()
+        #expect(lists.names == ["<3 beats", "atomship"])
+    }
+
+    @Test func downloadsOnlyHTTPSAddresses() async throws {
+        let store = temporaryStore(directory)
+        _ = store.addSource(url: try #require(URL(string: "file:///ai.txt")), format: .lines, csvColumn: nil)
+        let (lists, _) = refresher([], store: store)
+        lists.remove(id: 1)
+        await lists.refreshAll()
+        #expect(log.events.isEmpty)
+        #expect(lists.rows[0].error == "The address must start with https://.")
+    }
+
+    @Test func dropsADownloadForAListRemovedMeanwhile() async {
+        let store = temporaryStore(directory)
+        let (lists, http) = refresher([ok(csv)], store: store)
+        http.onGet = { lists.remove(id: 1) }
+        await lists.refreshAll()
+        #expect(lists.sources.isEmpty)
+        #expect(!lists.hasErrors)
+        #expect(store.failure == nil)
+    }
+
+    @Test func skipsAListRemovedDuringARefreshOfAllLists() async {
+        let (lists, http) = refresher([ok(csv)])
+        await lists.save(form("https://example.com/ai.txt"))
+        http.responses = [ok(csv)]
+        log.events = []
+        http.onGet = { lists.remove(id: 2) }
+        await lists.refreshAll()
+        #expect(log.events.count == 1)
+    }
+
+    @Test func sendsTheCurrentETagOfAListEditedAndRevertedMeanwhile() async throws {
+        let (lists, http) = refresher([ok(Data("Atomship\n".utf8), etag: "a")])
+        await lists.save(form("https://example.com/ai.txt"))
+        let original = try #require(lists.form(for: 2))
+        var edited = original
+        edited.url = "https://example.com/other.txt"
+        http.responses = [
+            .failure(CancellationError()), .failure(CancellationError()),
+            .success(HTTPResponse(status: 304, etag: "a", body: Data())), ok(Data("Atomship\n".utf8)),
+        ]
+        log.events = []
+        http.onGet = {
+            await lists.save(edited)
+            await lists.save(original)
+        }
+        await lists.refreshAll()
+        #expect(log.events.count == 4)
+        #expect(log.events.last == "get etag=none max=10000000")
+        #expect(lists.names == ["atomship"])
+    }
+
+    @Test func dropsADownloadForAListEditedMeanwhile() async throws {
+        let (lists, http) = refresher([ok(Data("Atomship\n".utf8)), ok(csv)])
+        let edit = form("https://example.com/ai.txt")
+        var edited = try #require(lists.form(for: 1))
+        edited.url = edit.url
+        edited.format = edit.format
+        http.onGet = { await lists.save(edited) }
+        await lists.refreshAll()
+        #expect(lists.names == ["atomship"])
+        #expect(lists.sources.map(\.url.absoluteString) == ["https://example.com/ai.txt"])
+    }
+
+    @Test func explainsWhatTheFormNeeds() {
+        let (lists, _) = refresher([])
+        let new = SourceForm()
+        #expect(new.title == "Add List")
+        #expect(new.needsColumn)
+        #expect(lists.problem(new) == "Enter an address that starts with https://.")
+        #expect(lists.problem(form("http://example.com/ai.txt")) == "Enter an address that starts with https://.")
+        #expect(lists.problem(form("https:///ai.txt")) == "Enter an address that starts with https://.")
+        #expect(
+            lists.problem(form(" https://example.com/ai.csv ", .csv, column: " "))
+                == "Enter the column that holds the artist names.")
+        #expect(lists.problem(form(defaultURL, .csv)) == "This list is already added.")
+        let capitals = "HTTPS://Raw.GitHubusercontent.com/CennoxX/spotify-ai-blocker/main/SpotifyAiArtists.csv"
+        #expect(lists.problem(form(capitals, .csv)) == "This list is already added.")
+        var edit = SourceForm(lists.sources[0])
+        edit.format = .lines
+        #expect(!edit.needsColumn)
+        #expect(lists.problem(edit) == nil)
+        #expect(lists.form(for: nil) == nil)
+    }
+
+    @Test func savesNothingTheFormDoesNotAllow() async {
+        let (lists, _) = refresher([])
+        await lists.save(SourceForm())
+        #expect(lists.sources.count == 1)
+        #expect(log.events.isEmpty)
+    }
+
+    @Test func savesNothingWhenTheStoreRefuses() async throws {
+        let store = temporaryStore(directory)
+        let (lists, _) = refresher([])
+        let url = try #require(URL(string: "https://example.com/ai.txt"))
+        let other = try #require(store.addSource(url: url, format: .lines, csvColumn: nil))
+        await lists.save(form("https://example.com/ai.txt"))
+        var edit = try #require(lists.form(for: 1))
+        edit.url = url.absoluteString
+        await lists.save(edit)
+        #expect(lists.sources.map(\.id) == [1])
+        #expect(store.sources().map(\.id) == [1, other])
+        #expect(log.events.isEmpty)
+    }
+
+    @Test func showsListsWithUnusualAddresses() throws {
+        // Only a hand-edited database holds the last 2.
+        let store = temporaryStore(directory)
+        for address in ["https://example.com", "file:///ai.txt", "https://example.com/no-column.csv"] {
+            _ = store.addSource(url: try #require(URL(string: address)), format: .lines, csvColumn: nil)
+        }
+        let rows = refresher([]).0.rows
+        #expect(rows[1].title == "example.com")
+        #expect(rows[2].title == "ai.txt")
+        #expect(rows[2].detail == "0 artists · Not checked yet")
+    }
+
+    @Test func saysWhenACSVListHasNoColumn() async throws {
+        let store = temporaryStore(directory)
+        let url = try #require(URL(string: "https://example.com/ai.csv"))
+        _ = store.addSource(url: url, format: .csv, csvColumn: nil)
+        let (lists, _) = refresher([.failure(CancellationError()), ok(csv)], store: store)
+        await lists.refreshAll()
+        #expect(lists.rows[1].error == "The list has no \"\" column.")
+    }
+
+    @Test func namesEachFormat() {
+        #expect(SourceFormat.allCases.map(\.label) == ["CSV", "Text, 1 name per line"])
+        #expect(SourceFormat.csv.names(in: "artist\nAtomship", column: nil) == nil)
+    }
+
+    @Test func collectsABodyUpToTheLimit() async throws {
+        func bytes() -> AsyncStream<UInt8> {
+            AsyncStream { continuation in
+                for byte in [1, 2, 3] as [UInt8] { continuation.yield(byte) }
+                continuation.finish()
+            }
+        }
+        #expect(try await HTTPBody.collect(bytes(), limit: 3) == Data([1, 2, 3]))
+        await #expect(throws: HTTPBody.TooLargeError.self) { try await HTTPBody.collect(bytes(), limit: 2) }
+    }
+}

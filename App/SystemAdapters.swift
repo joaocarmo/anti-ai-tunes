@@ -8,6 +8,8 @@ struct URLSessionHTTPClient: HTTPClient {
     func get(_ url: URL, etag: String?, maxBytes: Int) async throws -> HTTPResponse {
         // Without this, URLCache can answer with a cached 200 instead of passing the 304 through.
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData)
+        // An idle timeout: a host that stops answering must not hold up the other lists for the default 60 seconds.
+        request.timeoutInterval = 15
         request.setValue(etag, forHTTPHeaderField: "If-None-Match")
         let (bytes, response) = try await URLSession.shared.bytes(for: request)
         let http = response as? HTTPURLResponse

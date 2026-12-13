@@ -32,7 +32,7 @@ xattr -dr com.apple.quarantine /Applications/AntiAITunes.app
 ## How it works
 
 - The Music app announces every new song. Anti-AI Tunes reads the artist from that announcement.
-- It checks the artist against the default AI list. The list updates once a day. Lists you subscribe to come later *(planned)*.
+- It checks the artist against AI-artist lists. The default list is already there. In Settings › Lists, you can add more by address, edit them or remove them. A list is a CSV file with a column of names, or a text file with 1 name per line. The app checks every list once a day, and **Refresh Now**, in the menu or in Settings, checks them at once. If a list fails, the app keeps its last names, and Settings says why. A list that loses more than half its names at once counts as failed, until you save it again in Settings.
 - On a match, it skips the song by default. Before a skip, it also tries to mark the song as "Suggest Less". In Settings, you can leave songs you favourited or disliked unmarked.
 - In Settings, you can choose to pause the song or do nothing in place of a skip. You can also make the app wait up to 60 seconds before it acts.
 - A notification tells you what happened. Click **Not AI** to undo it and allow the artist from then on. The menu offers **Not AI** for the last action too, and during the wait.
@@ -40,7 +40,7 @@ xattr -dr com.apple.quarantine /Applications/AntiAITunes.app
 
 ## Privacy
 
-Everything stays on your Mac. The app goes online only to download the AI list. It keeps a history of the songs it sees in a local database.
+Everything stays on your Mac. The app goes online only to download the AI lists. It keeps a history of the songs it sees in a local database.
 
 To read the last 20 songs:
 

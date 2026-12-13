@@ -7,7 +7,7 @@ import Testing
 @MainActor
 struct StoreTests {
     let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-    let url = ListRefresher.url
+    let url = URL(string: "https://example.com/ai.txt")!
     let date = Date(timeIntervalSince1970: 1_800_000_000)
 
     @Test func createsAValidSchemaOnce() throws {
@@ -25,19 +25,56 @@ struct StoreTests {
         #expect(Store(directory: directory).allowed() == ["the velvet sundown", "atomship"])
     }
 
-    @Test func savesReplacesAndChecksAList() {
+    @Test func addsSavesReplacesChecksAndRemovesALists() throws {
         let store = Store(directory: directory)
-        #expect(store.list(url: url) == nil)
-        let list = ListCache(names: ["atomship", "smokey september"], etag: "e", changedAt: date, checkedAt: date)
-        store.save(list, url: url)
-        #expect(Store(directory: directory).list(url: url) == list)
+        let id = try #require(store.addSource(url: url, format: .lines, csvColumn: nil))
+        #expect(store.addSource(url: url, format: .csv, csvColumn: "artist") == nil)
+        let list = Source(
+            id: id, url: url, format: .lines, csvColumn: nil, names: ["atomship", "smokey september"], etag: "e",
+            changedAt: date, checkedAt: date)
+        store.save(list)
+        #expect(Store(directory: directory).sources().last == list)
 
-        let smaller = ListCache(names: ["the velvet sundown"], etag: "f", changedAt: nil, checkedAt: date)
-        store.save(smaller, url: url)
-        store.markChecked(url: url, at: date.addingTimeInterval(60))
+        var smaller = list
+        smaller.names = ["the velvet sundown"]
+        smaller.changedAt = nil
+        store.save(smaller)
+        store.markChecked(id: id, at: date.addingTimeInterval(60))
+        smaller.checkedAt = date.addingTimeInterval(60)
+        #expect(store.sources().last == smaller)
+
+        let other = try #require(URL(string: "https://example.com/ai.csv"))
+        #expect(store.updateSource(id: id, url: other, format: .csv, csvColumn: "name"))
+        #expect(store.sources().last == Source(id: id, url: other, format: .csv, csvColumn: "name"))
+        #expect(!store.updateSource(id: id, url: try #require(store.sources().first).url, format: .csv, csvColumn: "a"))
+        store.removeSource(id: id)
+        #expect(store.sources().map(\.id) == [1])
+    }
+
+    @Test func addsTheDefaultListOnlyToANewDatabase() throws {
+        let store = Store(directory: directory)
+        let defaultList = try #require(store.sources().first)
+        #expect(defaultList.url.absoluteString.hasSuffix("/CennoxX/spotify-ai-blocker/main/SpotifyAiArtists.csv"))
+        #expect(defaultList.format == .csv)
+        #expect(defaultList.csvColumn == "artist")
+        #expect(defaultList.checkedAt == nil)
+        store.removeSource(id: defaultList.id)
+        #expect(Store(directory: directory).sources().isEmpty)
+    }
+
+    @Test func keepsTheListsOfAnOlderDatabase() throws {
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        do {
+            let queue = try DatabaseQueue(path: directory.appendingPathComponent("db.sqlite").path)
+            try Store.migrator.migrate(queue, upTo: "v2")
+            try queue.write {
+                try $0.execute(sql: "INSERT INTO source (url, checkedAt) VALUES (?, ?)", arguments: [url, date])
+                try $0.execute(sql: "INSERT INTO listedArtist (sourceId, name) VALUES (1, 'atomship')")
+            }
+        }
+        let lists = Store(directory: directory).sources()
         #expect(
-            store.list(url: url)
-                == ListCache(names: ["the velvet sundown"], etag: "f", checkedAt: date.addingTimeInterval(60)))
+            lists == [Source(id: 1, url: url, format: .csv, csvColumn: "artist", names: ["atomship"], checkedAt: date)])
     }
 
     @Test func recordsPlaysAndCountsTheirNotifications() throws {
@@ -58,17 +95,18 @@ struct StoreTests {
         #expect(skipped == "skip failed")
     }
 
-    @Test func skipsASourceThatWasNeverChecked() throws {
+    @Test func skipsAListWithoutAValidAddress() throws {
         let store = Store(directory: directory)
-        try store.queue?.write {
-            try $0.execute(sql: "INSERT INTO source (url) VALUES (?)", arguments: [url.absoluteString])
+        try store.queue?.write { try $0.execute(sql: "INSERT INTO source (url) VALUES ('')") }
+        #expect(store.sources().map(\.id) == [1])
+        #expect(throws: DatabaseError.self) {
+            try store.queue?.write { try $0.execute(sql: "INSERT INTO source (url, format) VALUES ('x', 'json')") }
         }
-        #expect(store.list(url: url) == nil)
     }
 
     @Test func enforcesTheSchema() throws {
         let store = Store(directory: directory)
-        store.save(ListCache(names: ["atomship"], checkedAt: date), url: url)
+        store.save(Source(id: 1, url: url, format: .csv, csvColumn: "artist", names: ["atomship"], checkedAt: date))
         let queue = try #require(store.queue)
         #expect(throws: DatabaseError.self) {
             try queue.write {
@@ -106,9 +144,10 @@ struct StoreTests {
         let store = Store(directory: directory)
         #expect(store.failure != nil)
         store.allow(["the velvet sundown"], at: date)
-        store.save(ListCache(names: ["atomship"], checkedAt: date), url: url)
+        #expect(store.addSource(url: url, format: .lines, csvColumn: nil) == nil)
+        #expect(!store.updateSource(id: 1, url: url, format: .lines, csvColumn: nil))
         #expect(store.allowed().isEmpty)
-        #expect(store.list(url: url) == nil)
+        #expect(store.sources().isEmpty)
         let track = Track(name: "Dust on the Wind", artist: "The Velvet Sundown", album: "Floating on Echoes")
         #expect(store.addPlay(track, at: date) == nil)
         #expect(store.notificationCount(trackKey: track.key, since: date) == 0)

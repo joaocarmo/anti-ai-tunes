@@ -55,15 +55,27 @@ struct NowPlayingTests {
 }
 
 struct MenuStateTests {
-    @Test func showsTheListStatus() {
-        #expect(MenuState(nowPlaying: .waiting).listDetails == ["Not loaded yet"])
-        let date = Date(timeIntervalSince1970: 0)
-        var list = ListCache(names: ["atomship", "smokey september"], etag: nil, checkedAt: date)
-        let checked = "Checked \(date.formatted(date: .abbreviated, time: .shortened))"
-        #expect(MenuState(nowPlaying: .waiting, list: list).listDetails == ["2 artists", checked])
-        list.changedAt = date
-        let changed = "Changed \(date.formatted(date: .abbreviated, time: .shortened))"
-        #expect(MenuState(nowPlaying: .waiting, list: list).listDetails == ["2 artists", changed, checked])
+    @Test func showsTheStatusOfAllLists() throws {
+        #expect(MenuState(nowPlaying: .waiting).listDetails == ["0 artists from 0 lists"])
+        let url = try #require(URL(string: "https://example.com/ai.txt"))
+        let older = Date(timeIntervalSince1970: 0)
+        var first = Source(id: 1, url: url, format: .lines, csvColumn: nil, names: ["atomship"], checkedAt: older)
+        let second = Source(
+            id: 2, url: url, format: .lines, csvColumn: nil, names: ["atomship", "smokey september"],
+            checkedAt: older.addingTimeInterval(60))
+        let checked = "Checked \(older.formatted(date: .abbreviated, time: .shortened))"
+        #expect(
+            MenuState(nowPlaying: .waiting, sources: [first, second]).listDetails == [
+                "2 artists from 2 lists", checked,
+            ])
+        first.checkedAt = nil
+        #expect(
+            MenuState(nowPlaying: .waiting, sources: [first, second]).listDetails[1]
+                == "Checked \(older.addingTimeInterval(60).formatted(date: .abbreviated, time: .shortened))")
+        #expect(
+            MenuState(nowPlaying: .waiting, sources: [first], listsFailed: true).listDetails == [
+                "1 artist from 1 list", "Not checked yet", "Some lists failed. See Settings.",
+            ])
     }
 
     @Test func offersNotAIAndWarnsWhenNotSaving() {
