@@ -6,6 +6,8 @@ The format is based on Keep a Changelog 1.1.0.[^1] This project follows Semantic
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-13
+
 ### Added
 
 - JSON lists. Give the path to the names, such as `artists[].name`. Settings shows how many entries had no name.
@@ -139,7 +141,8 @@ The format is based on Keep a Changelog 1.1.0.[^1] This project follows Semantic
 - Project documentation, community files and issue and pull request templates.
 - A roadmap and an increment-based workflow for contributors.
 
-[unreleased]: https://github.com/joaocarmo/anti-ai-tunes/compare/v0.8.0...HEAD
+[unreleased]: https://github.com/joaocarmo/anti-ai-tunes/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/joaocarmo/anti-ai-tunes/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/joaocarmo/anti-ai-tunes/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/joaocarmo/anti-ai-tunes/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/joaocarmo/anti-ai-tunes/compare/v0.5.0...v0.6.0
