@@ -51,10 +51,10 @@ struct StoreTests {
 
     @Test func addsSavesReplacesChecksAndRemovesALists() throws {
         let store = Store(directory: directory)
-        let id = try #require(store.addSource(url: url, format: .lines, csvColumn: nil))
-        #expect(store.addSource(url: url, format: .csv, csvColumn: "artist") == nil)
+        let id = try #require(store.addSource(url: url, format: .lines, field: nil))
+        #expect(store.addSource(url: url, format: .csv, field: "artist") == nil)
         let list = Source(
-            id: id, url: url, format: .lines, csvColumn: nil, names: ["atomship", "smokey september"], etag: "e",
+            id: id, url: url, format: .lines, field: nil, names: ["atomship", "smokey september"], etag: "e",
             changedAt: date, checkedAt: date)
         store.save(list)
         #expect(Store(directory: directory).sources().last == list)
@@ -68,9 +68,9 @@ struct StoreTests {
         #expect(store.sources().last == smaller)
 
         let other = try #require(URL(string: "https://example.com/ai.csv"))
-        #expect(store.updateSource(id: id, url: other, format: .csv, csvColumn: "name"))
-        #expect(store.sources().last == Source(id: id, url: other, format: .csv, csvColumn: "name"))
-        #expect(!store.updateSource(id: id, url: try #require(store.sources().first).url, format: .csv, csvColumn: "a"))
+        #expect(store.updateSource(id: id, url: other, format: .csv, field: "name"))
+        #expect(store.sources().last == Source(id: id, url: other, format: .csv, field: "name"))
+        #expect(!store.updateSource(id: id, url: try #require(store.sources().first).url, format: .csv, field: "a"))
         store.removeSource(id: id)
         #expect(store.sources().map(\.id) == [1])
     }
@@ -80,7 +80,7 @@ struct StoreTests {
         let defaultList = try #require(store.sources().first)
         #expect(defaultList.url.absoluteString.hasSuffix("/CennoxX/spotify-ai-blocker/main/SpotifyAiArtists.csv"))
         #expect(defaultList.format == .csv)
-        #expect(defaultList.csvColumn == "artist")
+        #expect(defaultList.field == "artist")
         #expect(defaultList.checkedAt == nil)
         store.removeSource(id: defaultList.id)
         #expect(Store(directory: directory).sources().isEmpty)
@@ -98,7 +98,37 @@ struct StoreTests {
         }
         let lists = Store(directory: directory).sources()
         #expect(
-            lists == [Source(id: 1, url: url, format: .csv, csvColumn: "artist", names: ["atomship"], checkedAt: date)])
+            lists == [Source(id: 1, url: url, format: .csv, field: "artist", names: ["atomship"], checkedAt: date)])
+    }
+
+    @Test func keepsTheListsAndNamesWhenTheFormatCheckWidens() throws {
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        do {
+            let queue = try DatabaseQueue(path: directory.appendingPathComponent("db.sqlite").path)
+            try Store.migrator.migrate(queue, upTo: "v4")
+            try queue.write {
+                try $0.execute(
+                    sql: """
+                        INSERT INTO source (url, format, csvColumn, etag, changedAt, checkedAt)
+                          VALUES (?, 'lines', NULL, 'e', ?, ?)
+                        """, arguments: [url, date, date])
+                try $0.execute(sql: "INSERT INTO listedArtist (sourceId, name) VALUES (1, 'atomship'), (2, 'x')")
+            }
+        }
+        let store = Store(directory: directory)
+        #expect(store.failure == nil)
+        let lists = store.sources()
+        #expect(lists.map(\.field) == ["artist", nil])
+        #expect(lists.first?.names == ["atomship"])
+        #expect(
+            lists.last
+                == Source(
+                    id: 2, url: url, format: .lines, field: nil, names: ["x"], etag: "e", changedAt: date,
+                    checkedAt: date))
+        try store.queue?.read { try $0.checkForeignKeys() }
+        store.removeSource(id: 2)
+        let names = try store.queue?.read { try String.fetchAll($0, sql: "SELECT name FROM listedArtist") }
+        #expect(names == ["atomship"])
     }
 
     @Test func recordsPlaysAndCountsTheirNotifications() throws {
@@ -121,16 +151,16 @@ struct StoreTests {
 
     @Test func skipsAListWithoutAValidAddress() throws {
         let store = Store(directory: directory)
-        try store.queue?.write { try $0.execute(sql: "INSERT INTO source (url) VALUES ('')") }
+        try store.queue?.write { try $0.execute(sql: "INSERT INTO source (url, format) VALUES ('', 'csv')") }
         #expect(store.sources().map(\.id) == [1])
         #expect(throws: DatabaseError.self) {
-            try store.queue?.write { try $0.execute(sql: "INSERT INTO source (url, format) VALUES ('x', 'json')") }
+            try store.queue?.write { try $0.execute(sql: "INSERT INTO source (url, format) VALUES ('x', 'xml')") }
         }
     }
 
     @Test func enforcesTheSchema() throws {
         let store = Store(directory: directory)
-        store.save(Source(id: 1, url: url, format: .csv, csvColumn: "artist", names: ["atomship"], checkedAt: date))
+        store.save(Source(id: 1, url: url, format: .csv, field: "artist", names: ["atomship"], checkedAt: date))
         let queue = try #require(store.queue)
         #expect(throws: DatabaseError.self) {
             try queue.write {
@@ -168,8 +198,8 @@ struct StoreTests {
         let store = Store(directory: directory)
         #expect(store.failure != nil)
         store.allow(["the velvet sundown"], at: date)
-        #expect(store.addSource(url: url, format: .lines, csvColumn: nil) == nil)
-        #expect(!store.updateSource(id: 1, url: url, format: .lines, csvColumn: nil))
+        #expect(store.addSource(url: url, format: .lines, field: nil) == nil)
+        #expect(!store.updateSource(id: 1, url: url, format: .lines, field: nil))
         #expect(store.allowed().isEmpty)
         #expect(store.sources().isEmpty)
         let track = Track(name: "Dust on the Wind", artist: "The Velvet Sundown", album: "Floating on Echoes")

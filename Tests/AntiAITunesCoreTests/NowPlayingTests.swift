@@ -59,9 +59,9 @@ struct MenuStateTests {
         #expect(MenuState(nowPlaying: .waiting).listDetails == ["0 artists from 0 lists"])
         let url = try #require(URL(string: "https://example.com/ai.txt"))
         let older = Date(timeIntervalSince1970: 0)
-        var first = Source(id: 1, url: url, format: .lines, csvColumn: nil, names: ["atomship"], checkedAt: older)
+        var first = Source(id: 1, url: url, format: .lines, field: nil, names: ["atomship"], checkedAt: older)
         let second = Source(
-            id: 2, url: url, format: .lines, csvColumn: nil, names: ["atomship", "smokey september"],
+            id: 2, url: url, format: .lines, field: nil, names: ["atomship", "smokey september"],
             checkedAt: older.addingTimeInterval(60))
         let checked = "Checked \(older.formatted(date: .abbreviated, time: .shortened))"
         #expect(

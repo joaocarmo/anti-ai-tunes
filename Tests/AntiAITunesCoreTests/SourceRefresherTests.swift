@@ -35,7 +35,7 @@ struct SourceRefresherTests {
     @Test func startsWithTheDefaultList() {
         let (lists, _) = refresher([])
         #expect(lists.sources.map(\.url.absoluteString) == [defaultURL])
-        #expect(lists.sources.first?.csvColumn == "artist")
+        #expect(lists.sources.first?.field == "artist")
         #expect(lists.names.isEmpty)
         #expect(
             lists.rows == [
@@ -92,12 +92,13 @@ struct SourceRefresherTests {
             .success(HTTPResponse(status: nil, etag: nil, body: Data())),
             ok(Data("name\nX".utf8)),
             ok(Data("artist\n \n".utf8)),
+            ok(Data("<!DOCTYPE html>\n<html>".utf8)),
             ok(csv),
         ])
         await lists.refreshAll()
         let cached = lists.sources
         var errors: [String] = []
-        for _ in 1...6 {
+        for _ in 1...7 {
             await lists.refreshAll()
             errors.append(try #require(lists.rows[0].error))
         }
@@ -109,6 +110,7 @@ struct SourceRefresherTests {
             Array(errors[2...]) == [
                 "The server answered 500.", "The server did not answer over HTTP.",
                 "The list has no \"artist\" column.", "The list is empty.",
+                "The address returned a web page, not a list.",
             ])
         await lists.refreshAll()
         #expect(lists.rows[0].error == nil)
@@ -173,7 +175,7 @@ struct SourceRefresherTests {
         #expect(changes == 1)
         let added = try #require(lists.sources.last)
         #expect(added.format == .lines)
-        #expect(added.csvColumn == nil)
+        #expect(added.field == nil)
         #expect(refresher([]).0.sources == lists.sources)
         #expect(lists.rows.last?.title == "ai.txt")
         #expect(lists.form(for: added.id)?.csvColumn == "artist")
@@ -191,7 +193,7 @@ struct SourceRefresherTests {
         lists.onChange = { changes += 1 }
         await lists.save(edit)
         #expect(lists.names == ["the velvet sundown"])
-        #expect(lists.sources[0].csvColumn == "name")
+        #expect(lists.sources[0].field == "name")
         #expect(changes == 2)
         #expect(log.events == ["get etag=none max=10000000", "get etag=none max=10000000"])
     }
@@ -257,7 +259,7 @@ struct SourceRefresherTests {
 
     @Test func downloadsOnlyHTTPSAddresses() async throws {
         let store = temporaryStore(directory)
-        _ = store.addSource(url: try #require(URL(string: "file:///ai.txt")), format: .lines, csvColumn: nil)
+        _ = store.addSource(url: try #require(URL(string: "file:///ai.txt")), format: .lines, field: nil)
         let (lists, _) = refresher([], store: store)
         lists.remove(id: 1)
         await lists.refreshAll()
@@ -322,7 +324,7 @@ struct SourceRefresherTests {
         let (lists, _) = refresher([])
         let new = SourceForm()
         #expect(new.title == "Add List")
-        #expect(new.needsColumn)
+        #expect(new.needsField)
         #expect(lists.problem(new) == "Enter an address that starts with https://.")
         #expect(lists.problem(form("http://example.com/ai.txt")) == "Enter an address that starts with https://.")
         #expect(lists.problem(form("https:///ai.txt")) == "Enter an address that starts with https://.")
@@ -334,7 +336,7 @@ struct SourceRefresherTests {
         #expect(lists.problem(form(capitals, .csv)) == "This list is already added.")
         var edit = SourceForm(lists.sources[0])
         edit.format = .lines
-        #expect(!edit.needsColumn)
+        #expect(!edit.needsField)
         #expect(lists.problem(edit) == nil)
         #expect(lists.form(for: nil) == nil)
     }
@@ -350,7 +352,7 @@ struct SourceRefresherTests {
         let store = temporaryStore(directory)
         let (lists, _) = refresher([])
         let url = try #require(URL(string: "https://example.com/ai.txt"))
-        let other = try #require(store.addSource(url: url, format: .lines, csvColumn: nil))
+        let other = try #require(store.addSource(url: url, format: .lines, field: nil))
         await lists.save(form("https://example.com/ai.txt"))
         var edit = try #require(lists.form(for: 1))
         edit.url = url.absoluteString
@@ -364,7 +366,7 @@ struct SourceRefresherTests {
         // Only a hand-edited database holds the last 2.
         let store = temporaryStore(directory)
         for address in ["https://example.com", "file:///ai.txt", "https://example.com/no-column.csv"] {
-            _ = store.addSource(url: try #require(URL(string: address)), format: .lines, csvColumn: nil)
+            _ = store.addSource(url: try #require(URL(string: address)), format: .lines, field: nil)
         }
         let rows = refresher([]).0.rows
         #expect(rows[1].title == "example.com")
@@ -375,15 +377,118 @@ struct SourceRefresherTests {
     @Test func saysWhenACSVListHasNoColumn() async throws {
         let store = temporaryStore(directory)
         let url = try #require(URL(string: "https://example.com/ai.csv"))
-        _ = store.addSource(url: url, format: .csv, csvColumn: nil)
+        _ = store.addSource(url: url, format: .csv, field: nil)
         let (lists, _) = refresher([.failure(CancellationError()), ok(csv)], store: store)
         await lists.refreshAll()
         #expect(lists.rows[1].error == "The list has no \"\" column.")
     }
 
-    @Test func namesEachFormat() {
-        #expect(SourceFormat.allCases.map(\.label) == ["CSV", "Text, 1 name per line"])
-        #expect(SourceFormat.csv.names(in: "artist\nAtomship", column: nil) == nil)
+    @Test func namesEachFormat() throws {
+        #expect(SourceFormat.allCases.map(\.label) == ["CSV", "Text, 1 name per line", "JSON"])
+        #expect(try SourceFormat.csv.names(in: "artist\nAtomship", field: nil) == nil)
+        #expect(try SourceFormat.json.names(in: "[]", field: nil) == nil)
+    }
+
+    @Test func addsAJSONListAndCountsEntriesWithoutAName() async throws {
+        let body = Data(
+            #"{"artists": [{"name": "The Velvet Sundown"}, {"name": null}, {"id": 3}, {"name": " Atomship "}]}"#.utf8)
+        let (lists, _) = refresher([ok(body, etag: "j")])
+        await lists.save(form("https://example.com/ai.json", .json))
+        let added = try #require(lists.sources.last)
+        #expect(added.format == .json)
+        #expect(added.field == "artists[].name")
+        #expect(added.skipped == 2)
+        #expect(lists.names == ["the velvet sundown", "atomship"])
+        #expect(lists.rows.last?.detail.hasPrefix("example.com · 2 artists · 2 entries without a name · ") == true)
+
+        let unchanged = HTTPResponse(status: 304, etag: "j", body: Data())
+        let (relaunched, _) = refresher([.success(unchanged), .success(unchanged)])
+        await relaunched.refreshAll()
+        #expect(relaunched.sources.last?.skipped == 2)
+        #expect(relaunched.rows.last?.detail.contains("2 entries without a name") == true)
+    }
+
+    @Test func showsOneEntryWithoutAName() async {
+        let (lists, _) = refresher([ok(Data(#"[{"name": "Atomship"}, {}]"#.utf8))])
+        var json = form("https://example.com/ai.json", .json)
+        json.field = "[].name"
+        await lists.save(json)
+        #expect(lists.rows.last?.detail.contains(" · 1 entry without a name · ") == true)
+    }
+
+    @Test func keepsTheNamesOfAJSONListThatFails() async throws {
+        let entries = (0...SourceRefresher.maxEntries).map { #"{"name": "Example \#($0)"}"# }
+        let tooMany = Data(#"{"artists": [\#(entries.joined(separator: ","))]}"#.utf8)
+        let (lists, _) = refresher([
+            ok(Data(#"{"artists": [{"name": "Atomship"}]}"#.utf8)), ok(tooMany), ok(Data("<!doctype html>".utf8)),
+            ok(Data(#"{"names": []}"#.utf8)), ok(Data("not json".utf8)),
+        ])
+        lists.remove(id: 1)
+        await lists.save(form("https://example.com/ai.json", .json))
+        var errors: [String?] = []
+        for _ in 1...4 {
+            await lists.refreshAll()
+            errors.append(lists.rows[0].error)
+        }
+        #expect(
+            errors == [
+                "The list has more than \(SourceRefresher.maxEntries.formatted()) entries.",
+                "The address returned a web page, not a list.",
+                "The list has no \"artists[].name\" field.", "The list isn't valid JSON.",
+            ])
+        #expect(lists.names == ["atomship"])
+    }
+
+    @Test func treatsANewPathAsAnEdit() async throws {
+        let (lists, _) = refresher([
+            ok(Data(#"{"artists": [{"name": "Atomship"}]}"#.utf8)),
+            ok(Data(#"{"list": [{"artist": "Smokey September"}]}"#.utf8)),
+        ])
+        lists.remove(id: 1)
+        await lists.save(form("https://example.com/ai.json", .json))
+        var edit = try #require(lists.form(for: lists.sources[0].id))
+        #expect(edit.field == "artists[].name")
+        #expect(edit.fieldLabel == "Path")
+        edit.field = " list[].artist "
+        await lists.save(edit)
+        #expect(lists.names == ["smokey september"])
+        #expect(lists.sources[0].field == "list[].artist")
+        #expect(log.events.count == 2)
+    }
+
+    @Test func choosesTheFormatFromTheAddress() {
+        var form = SourceForm()
+        #expect(form.fieldLabel == "Column")
+        form.url = "https://example.com/AI.JSON"
+        #expect(form.format == .json)
+        #expect(form.field == "artists[].name")
+        form.url = " https://example.com/ai.txt?raw=1 "
+        #expect(form.format == .lines)
+        #expect(!form.needsField)
+        form.url = "https://example.com/ai.csv"
+        #expect(form.format == .csv)
+        #expect(form.field == "artist")
+        form.format = .lines
+        form.url = "https://example.com/list"
+        #expect(form.format == .lines)
+        form.url = "https://example.com/ai.xml"
+        #expect(form.format == .lines)
+        form.url = "not a url"
+        #expect(form.format == .lines)
+        form.url = "https://example.com/main/ai.csv"
+        form.format = .lines
+        form.url = "https://example.com/master/ai.csv"
+        #expect(form.format == .lines)
+    }
+
+    @Test func explainsWhatAJSONFormNeeds() {
+        let (lists, _) = refresher([])
+        var json = form("https://example.com/ai.json", .json)
+        #expect(lists.problem(json) == nil)
+        for path in ["", " ", "artists", "artists.name", "a..b[]", "a[0]"] {
+            json.field = path
+            #expect(lists.problem(json) == "Enter the path to the artist names, such as artists[].name.")
+        }
     }
 
     @Test func collectsABodyUpToTheLimit() async throws {

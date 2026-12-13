@@ -6,6 +6,21 @@ The format is based on Keep a Changelog 1.1.0.[^1] This project follows Semantic
 
 ## [Unreleased]
 
+### Added
+
+- JSON lists. Give the path to the names, such as `artists[].name`. Settings shows how many entries had no name.
+- The list form picks the format from an address that ends in `.csv`, `.txt` or `.json`.
+
+### Changed
+
+- A list with more than 100,000 entries fails and keeps its previous names.
+- Version 0.8.0 and earlier can no longer read the lists after this update.
+- A CSV list whose address returns a web page now says so, in place of a missing column.
+
+### Fixed
+
+- The **+** and **−** buttons in Settings have the same height.
+
 ## [0.8.0] - 2026-12-13
 
 ### Added

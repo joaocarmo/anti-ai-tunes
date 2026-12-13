@@ -32,13 +32,23 @@ xattr -dr com.apple.quarantine /Applications/AntiAITunes.app
 ## How it works
 
 - The Music app announces every new song. Anti-AI Tunes reads the artist from that announcement.
-- It checks the artist against AI-artist lists. The default list is already there. In Settings › Lists, you can add more by address, edit them or remove them. A list is a CSV file with a column of names, or a text file with 1 name per line. The app checks every list once a day, and **Refresh Now**, in the menu or in Settings, checks them at once. If a list fails, the app keeps its last names, and Settings says why. A list that loses more than half its names at once counts as failed, until you save it again in Settings.
+- It checks the artist against AI-artist lists. The default list is already there. In Settings › Lists, you can add more by address, edit them or remove them. A list is a CSV file with a column of names, a text file with 1 name per line, or a JSON file with a path to the names, such as `artists[].name`. The app checks every list once a day, and **Refresh Now**, in the menu or in Settings, checks them at once. If a list fails, the app keeps its last names, and Settings says why. A list that loses more than half its names at once counts as failed, until you save it again in Settings.
 - On a match, it skips the song by default. Before a skip, it also tries to mark the song as "Suggest Less". In Settings, you can leave songs you favourited or disliked unmarked.
 - In Settings, you can choose to pause the song or do nothing in place of a skip. You can also make the app wait up to 60 seconds before it acts.
 - A notification tells you what happened. Click **Not AI** to undo it and allow the artist from then on. The menu offers **Not AI** for the last action too, and during the wait.
 - **Mark as AI**, in the menu, marks the artist of the current song as AI. The app then acts on that song and on later songs by the artist, as it does for listed artists. It marks the artist as Music shows it, so marking "A & B" does not cover A alone.
 - Settings › Artists lists the artists you marked as AI or Not AI. Remove a decision there to undo it. For an artist you marked as AI, **Report…** opens a form to suggest the artist for the CennoxX list, which the default list comes from. The form also asks for links to the artist and a song on Spotify, which you add yourself.
 - Settings can open the app at login and limit how many notifications a song gets each day.
+
+## AI lists
+
+The default list is CennoxX. You can add the others in Settings › Lists with **Add List**. The app downloads each list from its owner and keeps no copy in this project.
+
+| List | Address | Format | Licence and attribution |
+|---|---|---|---|
+| CennoxX, [spotify-ai-blocker](https://github.com/CennoxX/spotify-ai-blocker) | `https://raw.githubusercontent.com/CennoxX/spotify-ai-blocker/main/SpotifyAiArtists.csv` | CSV, column `artist` | MIT.[^2] Community list, and it includes loved.music. |
+| [loved.music](https://loved.music), [loved-music-ai-artists](https://github.com/gounetmusic/loved-music-ai-artists) | `https://raw.githubusercontent.com/gounetmusic/loved-music-ai-artists/main/ai-artists.csv` | CSV, column `artist` | CC BY 4.0, by loved.music.[^7] Reviewed by hand. |
+| mankidev, [aimusic-blocklist](https://github.com/mankidev/aimusic-blocklist) | `https://raw.githubusercontent.com/mankidev/aimusic-blocklist/main/data/blocklist.json` | JSON, path `artists[].name` | MIT.[^8] YouTube Music channels scored by rules, not reviewed. It matches more real artists. |
 
 ## Privacy
 
@@ -71,3 +81,5 @@ MIT. See [LICENSE](LICENSE).
 [^4]: Apple, Mac User Guide, "Open a Mac app from an unknown developer". <https://support.apple.com/guide/mac-help/open-a-mac-app-from-an-unknown-developer-mh40616/mac>
 [^5]: plmcgrn, "Setting favorite/suggest less keyboard shortcuts in Apple Music for Mac" (notes on macOS Tahoe). <https://gist.github.com/plmcgrn/5d908e576821b3e0a9e5d0c707316087> The project's own test on macOS 27.0.1 is in [ROADMAP.md](ROADMAP.md#spike-results-macos-2701).
 [^6]: Apple, Music User Guide for Mac, "Rate and personalize music on Mac". <https://support.apple.com/guide/music/rate-and-personalize-music-musf7da17c25/mac>
+[^7]: loved.music, "loved-music-ai-artists", `LICENSE`: data under CC BY 4.0, with the attribution "loved.music" and a link to <https://loved.music>. <https://github.com/gounetmusic/loved-music-ai-artists/blob/main/LICENSE>
+[^8]: mankidev, "aimusic-blocklist", `LICENSE` (MIT). <https://github.com/mankidev/aimusic-blocklist>

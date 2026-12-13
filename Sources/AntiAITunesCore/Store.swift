@@ -74,36 +74,36 @@ public final class Store {
                 let names = try String.fetchSet(
                     db, sql: "SELECT name FROM listedArtist WHERE sourceId = ?", arguments: [id])
                 return Source(
-                    id: id, url: url, format: format, csvColumn: row["csvColumn"], names: names, etag: row["etag"],
-                    changedAt: row["changedAt"], checkedAt: row["checkedAt"])
+                    id: id, url: url, format: format, field: row["field"], names: names, skipped: row["skipped"],
+                    etag: row["etag"], changedAt: row["changedAt"], checkedAt: row["checkedAt"])
             }
         }
         return sources ?? []
     }
 
     /// Adds a list and returns its ID, or nil when a list with `url` exists.
-    func addSource(url: URL, format: SourceFormat, csvColumn: String?) -> Int64? {
+    func addSource(url: URL, format: SourceFormat, field: String?) -> Int64? {
         write { db in
             try Int64.fetchOne(
                 db,
                 sql: """
-                    INSERT INTO source (url, format, csvColumn) VALUES (?, ?, ?)
+                    INSERT INTO source (url, format, field) VALUES (?, ?, ?)
                     ON CONFLICT (url) DO NOTHING RETURNING id
-                    """, arguments: [url.absoluteString, format.rawValue, csvColumn])
+                    """, arguments: [url.absoluteString, format.rawValue, field])
         } ?? nil
     }
 
     /// Changes the list with `id` and drops its names and download state, in one transaction.
     ///
     /// Returns false when another list has `url`.
-    func updateSource(id: Int64, url: URL, format: SourceFormat, csvColumn: String?) -> Bool {
+    func updateSource(id: Int64, url: URL, format: SourceFormat, field: String?) -> Bool {
         write { db in
             try db.execute(
                 sql: """
-                    UPDATE OR IGNORE source SET url = ?, format = ?, csvColumn = ?, etag = NULL, changedAt = NULL,
-                      checkedAt = NULL
+                    UPDATE OR IGNORE source SET url = ?, format = ?, field = ?, skipped = 0, etag = NULL,
+                      changedAt = NULL, checkedAt = NULL
                     WHERE id = ?
-                    """, arguments: [url.absoluteString, format.rawValue, csvColumn, id])
+                    """, arguments: [url.absoluteString, format.rawValue, field, id])
             guard db.changesCount > 0 else { return false }
             try db.execute(sql: "DELETE FROM listedArtist WHERE sourceId = ?", arguments: [id])
             return true
@@ -119,8 +119,8 @@ public final class Store {
     func save(_ source: Source) {
         write { db in
             try db.execute(
-                sql: "UPDATE source SET etag = ?, changedAt = ?, checkedAt = ? WHERE id = ?",
-                arguments: [source.etag, source.changedAt, source.checkedAt, source.id])
+                sql: "UPDATE source SET skipped = ?, etag = ?, changedAt = ?, checkedAt = ? WHERE id = ?",
+                arguments: [source.skipped, source.etag, source.changedAt, source.checkedAt, source.id])
             try db.execute(sql: "DELETE FROM listedArtist WHERE sourceId = ?", arguments: [source.id])
             let insert = try db.makeStatement(sql: "INSERT INTO listedArtist (sourceId, name) VALUES (?, ?)")
             for name in source.names { try insert.execute(arguments: [source.id, name]) }
@@ -239,6 +239,28 @@ public final class Store {
         migrator.registerMigration("v4") { db in
             // The name as Music shows it. Older decisions have none.
             try db.execute(sql: "ALTER TABLE decision ADD COLUMN label TEXT;")
+        }
+        migrator.registerMigration("v5") { db in
+            // Widens the format check, which needs a new table. The migrator turns off foreign keys meanwhile, so
+            // dropping the old table keeps the names in `listedArtist`.
+            try db.execute(
+                sql: """
+                    CREATE TABLE newSource (
+                      id INTEGER PRIMARY KEY,
+                      url TEXT NOT NULL UNIQUE,
+                      format TEXT NOT NULL CHECK (format IN ('csv', 'lines', 'json')),
+                      field TEXT,
+                      skipped INTEGER NOT NULL DEFAULT 0,
+                      etag TEXT,
+                      changedAt TEXT,
+                      checkedAt TEXT
+                    ) STRICT;
+
+                    INSERT INTO newSource (id, url, format, field, etag, changedAt, checkedAt)
+                      SELECT id, url, format, csvColumn, etag, changedAt, checkedAt FROM source;
+                    DROP TABLE source;
+                    ALTER TABLE newSource RENAME TO source;
+                    """)
         }
         return migrator
     }()
