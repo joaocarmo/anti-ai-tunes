@@ -19,6 +19,14 @@ struct MusicControllerAdapter: MusicControlling {
         _ = Self.nextTrackScript?.executeAndReturnError(nil)
     }
 
+    func pause() {
+        _ = Self.pauseScript?.executeAndReturnError(nil)
+    }
+
+    func play() {
+        _ = Self.playScript?.executeAndReturnError(nil)
+    }
+
     func previousTrack() {
         _ = Self.previousTrackScript?.executeAndReturnError(nil)
     }
@@ -49,6 +57,24 @@ struct MusicControllerAdapter: MusicControlling {
             tell application "Music"
                 with timeout of 5 seconds
                     next track
+                end timeout
+            end tell
+            """)
+
+    private static let pauseScript = NSAppleScript(
+        source: """
+            tell application "Music"
+                with timeout of 5 seconds
+                    pause
+                end timeout
+            end tell
+            """)
+
+    private static let playScript = NSAppleScript(
+        source: """
+            tell application "Music"
+                with timeout of 5 seconds
+                    play
                 end timeout
             end tell
             """)

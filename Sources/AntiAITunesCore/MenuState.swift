@@ -8,7 +8,7 @@ public struct MenuState: Equatable, Sendable {
     public let lines: [String]
     /// The AI list lines: the number of artists, when the list last changed and when the app last checked it.
     public let listDetails: [String]
-    /// The label of the **Not AI** item for the last skip, or nil when there is none.
+    /// The label of the **Not AI** item, or nil when there is nothing to undo.
     public let notAI: String?
     /// Why changes are not saved, or nil.
     public let warning: String?
@@ -17,14 +17,15 @@ public struct MenuState: Equatable, Sendable {
     /// The app's page in Notification settings.
     public let notificationSettings: URL
 
-    /// Creates the menu text for `nowPlaying`, `list`, the last skip, a store failure and the notification access.
+    /// Creates the menu text for `nowPlaying`, `list`, what **Not AI** undoes, a store failure and the notification
+    /// access.
     ///
     /// `bundleID` is the app's bundle identifier, for the Notification settings page.
     public init(
-        nowPlaying: NowPlaying, list: ListCache? = nil, lastSkip: Skip? = nil, failure: String? = nil,
+        nowPlaying: NowPlaying, list: ListCache? = nil, undoable: Skip? = nil, failure: String? = nil,
         notifications: NotificationAccess? = nil, bundleID: String? = nil
     ) {
-        notAI = lastSkip.map { "Not AI: \($0.artists)" }
+        notAI = undoable.map { "Not AI: \($0.artists)" }
         warning = failure.map { "Changes are not saved: \($0)" }
         notificationButton =
             switch notifications {

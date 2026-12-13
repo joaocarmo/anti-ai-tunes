@@ -28,6 +28,31 @@ struct AppSettingsTests {
         #expect(temporarySettings(defaults).notificationCap == 0)
     }
 
+    @Test func savesTheActionAndTheDelay() {
+        let settings = temporarySettings(defaults)
+        #expect(settings.matchAction == .skip)
+        #expect(settings.actionDelay == 0)
+        #expect(settings.actionDelayLabel == "No delay")
+        settings.matchAction = .pause
+        settings.actionDelay = 10
+        let reopened = temporarySettings(defaults)
+        #expect(reopened.matchAction == .pause)
+        #expect(reopened.actionDelay == 10)
+        #expect(reopened.actionDelayLabel == "10 seconds")
+    }
+
+    @Test func readsAnUnknownActionAsSkip() {
+        defaults.set("mute", forKey: "matchAction")
+        #expect(temporarySettings(defaults).matchAction == .skip)
+    }
+
+    @Test func keepsASavedDelayInRangeAndOnAStep() {
+        for (saved, read) in [(-5, 0), (2, 0), (3, 5), (7, 5), (8, 10), (58, 60), (90, 60)] {
+            defaults.set(saved, forKey: "actionDelay")
+            #expect(temporarySettings(defaults).actionDelay == read)
+        }
+    }
+
     @Test func setsLaunchAtLoginOnlyWhenAsked() {
         let item = FakeLoginItem(log: log)
         let settings = temporarySettings(defaults, loginItem: item)

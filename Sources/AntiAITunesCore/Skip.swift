@@ -1,4 +1,27 @@
-/// A song the app skipped, with what **Not AI** needs to undo it.
+/// What the app does with a song by a listed artist.
+public enum MatchAction: String, CaseIterable, Sendable {
+    case skip, pause, nothing
+
+    /// The name the Settings window shows.
+    public var label: String {
+        switch self {
+        case .skip: "Skip"
+        case .pause: "Pause"
+        case .nothing: "Do nothing"
+        }
+    }
+
+    /// The first word of the notification title.
+    var verb: String {
+        switch self {
+        case .skip: "Skipped"
+        case .pause: "Paused"
+        case .nothing: "Detected"
+        }
+    }
+}
+
+/// A song the app acted on, with what **Not AI** needs to undo it.
 public struct Skip: Equatable, Sendable {
     /// The notification category of skip notifications.
     public static let category = "skip"
@@ -10,10 +33,12 @@ public struct Skip: Equatable, Sendable {
     let artists: String
     /// Whether the dislike before the skip stuck, so **Not AI** must clear it.
     var disliked = false
+    /// What the app did with the song.
+    var action = MatchAction.skip
 
     /// The notification payload that `init?(action:userInfo:)` reads back.
     public var userInfo: [AnyHashable: Any] {
-        ["key": key, "parts": parts, "artists": artists, "disliked": disliked]
+        ["key": key, "parts": parts, "artists": artists, "disliked": disliked, "action": action.rawValue]
     }
 }
 
@@ -21,12 +46,14 @@ extension Skip {
     /// Creates a skip from a notification response.
     ///
     /// Returns nil unless the response is the **Not AI** action with a skip payload. A payload without `disliked`
-    /// parses as not disliked.
+    /// parses as not disliked, and one without `action` as a skip.
     public init?(action: String, userInfo: [AnyHashable: Any]) {
         guard action == Self.notAIAction, let key = userInfo["key"] as? String,
             let parts = userInfo["parts"] as? [String], let artists = userInfo["artists"] as? String
         else { return nil }
-        self.init(key: key, parts: parts, artists: artists, disliked: userInfo["disliked"] as? Bool ?? false)
+        self.init(
+            key: key, parts: parts, artists: artists, disliked: userInfo["disliked"] as? Bool ?? false,
+            action: (userInfo["action"] as? String).flatMap(MatchAction.init(rawValue:)) ?? .skip)
     }
 }
 

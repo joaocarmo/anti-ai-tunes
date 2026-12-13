@@ -11,6 +11,10 @@ public protocol MusicControlling {
     func currentTrackFields() -> [String]?
     /// Skips to the next song.
     func nextTrack()
+    /// Pauses the current song.
+    func pause()
+    /// Plays the current song.
+    func play()
     /// Goes back to the previous song, or to the start of the current one if it has played for a few seconds.
     func previousTrack()
     /// Dislikes the current song if it still has this name, artist and album, and returns the read-back as text.

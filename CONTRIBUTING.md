@@ -2,7 +2,7 @@
 
 Thank you for helping. This guide is for people and for AI coding agents. Agents should read [AGENTS.md](AGENTS.md) first.
 
-Status: v0.5.0 released. v0.6.0 is next.
+Status: v0.6.0 in progress.
 
 ## Before you start
 

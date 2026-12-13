@@ -46,7 +46,7 @@ struct StoreTests {
         let first = try #require(store.addPlay(track, at: date))
         let second = store.addPlay(track, at: date.addingTimeInterval(60))
         #expect(store.notificationCount(trackKey: track.key, since: date) == 0)
-        store.recordSkip(play: second, dislike: .failed)
+        store.recordAction(play: second, action: .skip, dislike: .failed)
         store.recordNotification(play: first, at: date.addingTimeInterval(120))
         store.recordNotification(play: second, at: date.addingTimeInterval(60))
         #expect(store.notificationCount(trackKey: track.key, since: date) == 2)

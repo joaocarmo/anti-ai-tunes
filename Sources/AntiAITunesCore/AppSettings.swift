@@ -23,6 +23,14 @@ public final class AppSettings {
     public var dislikesRatedSongs: Bool {
         didSet { defaults.set(dislikesRatedSongs, forKey: Key.dislikesRatedSongs) }
     }
+    /// What the app does with a song by a listed artist.
+    public var matchAction: MatchAction {
+        didSet { defaults.set(matchAction.rawValue, forKey: Key.matchAction) }
+    }
+    /// How many seconds the app waits before it acts on a song.
+    public var actionDelay: Int {
+        didSet { defaults.set(actionDelay, forKey: Key.actionDelay) }
+    }
     /// Whether the app opens at login, as the system reports it.
     public private(set) var launchAtLogin = false
     /// What the user must do in System Settings before the app opens at login, or nil.
@@ -30,6 +38,10 @@ public final class AppSettings {
 
     /// The values the notification cap can take.
     public static let notificationCapRange = 0...10
+    /// The values the delay can take, in seconds.
+    public static let actionDelayRange = 0...60
+    /// The step of the delay, in seconds.
+    public static let actionDelayStep = 5
 
     @ObservationIgnored private let defaults: any SettingsStorage
     @ObservationIgnored private let loginItem: any LoginItem
@@ -37,6 +49,8 @@ public final class AppSettings {
     private enum Key {
         static let notificationCap = "notificationCap"
         static let dislikesRatedSongs = "dislikesRatedSongs"
+        static let matchAction = "matchAction"
+        static let actionDelay = "actionDelay"
     }
 
     /// Reads the settings from `defaults`, with the defaults for missing values, and the login item's state.
@@ -46,12 +60,23 @@ public final class AppSettings {
         let cap = defaults.object(forKey: Key.notificationCap) as? Int ?? 3
         notificationCap = min(max(cap, Self.notificationCapRange.lowerBound), Self.notificationCapRange.upperBound)
         dislikesRatedSongs = defaults.object(forKey: Key.dislikesRatedSongs) as? Bool ?? true
+        let action = defaults.object(forKey: Key.matchAction) as? String
+        matchAction = action.flatMap(MatchAction.init(rawValue:)) ?? .skip
+        let delay = defaults.object(forKey: Key.actionDelay) as? Int ?? 0
+        let inRange = min(max(delay, Self.actionDelayRange.lowerBound), Self.actionDelayRange.upperBound)
+        // Rounds to the nearest step, so the stepper only shows its own values.
+        actionDelay = (inRange + Self.actionDelayStep / 2) / Self.actionDelayStep * Self.actionDelayStep
         refreshLaunchAtLogin()
     }
 
     /// The notification cap as the Settings window shows it.
     public var notificationCapLabel: String {
         notificationCap == 0 ? "No limit" : notificationCap.formatted()
+    }
+
+    /// The delay as the Settings window shows it.
+    public var actionDelayLabel: String {
+        actionDelay == 0 ? "No delay" : "\(actionDelay.formatted()) seconds"
     }
 
     /// Registers or unregisters the login item, then reads back what the system reports.
