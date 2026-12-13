@@ -46,9 +46,9 @@ The default list is CennoxX. You can add the others in Settings › Lists with *
 
 | List | Address | Format | Licence and attribution |
 |---|---|---|---|
-| CennoxX, [spotify-ai-blocker](https://github.com/CennoxX/spotify-ai-blocker) | `https://raw.githubusercontent.com/CennoxX/spotify-ai-blocker/main/SpotifyAiArtists.csv` | CSV, column `artist` | MIT. Community list, and it includes loved.music. |
-| [loved.music](https://loved.music), [loved-music-ai-artists](https://github.com/gounetmusic/loved-music-ai-artists) | `https://raw.githubusercontent.com/gounetmusic/loved-music-ai-artists/main/ai-artists.csv` | CSV, column `artist` | CC BY 4.0, by loved.music. Reviewed by hand. |
-| mankidev, [aimusic-blocklist](https://github.com/mankidev/aimusic-blocklist) | `https://raw.githubusercontent.com/mankidev/aimusic-blocklist/main/data/blocklist.json` | JSON, path `artists[].name` | MIT. YouTube Music channels scored by rules, not reviewed. It matches more real artists. |
+| CennoxX, [spotify-ai-blocker](https://github.com/CennoxX/spotify-ai-blocker) | `https://raw.githubusercontent.com/CennoxX/spotify-ai-blocker/main/SpotifyAiArtists.csv` | CSV, column `artist` | MIT.[^2] Community list, and it includes loved.music. |
+| [loved.music](https://loved.music), [loved-music-ai-artists](https://github.com/gounetmusic/loved-music-ai-artists) | `https://raw.githubusercontent.com/gounetmusic/loved-music-ai-artists/main/ai-artists.csv` | CSV, column `artist` | CC BY 4.0, by loved.music.[^7] Reviewed by hand. |
+| mankidev, [aimusic-blocklist](https://github.com/mankidev/aimusic-blocklist) | `https://raw.githubusercontent.com/mankidev/aimusic-blocklist/main/data/blocklist.json` | JSON, path `artists[].name` | MIT.[^8] YouTube Music channels scored by rules, not reviewed. It matches more real artists. |
 
 ## Privacy
 
@@ -81,3 +81,5 @@ MIT. See [LICENSE](LICENSE).
 [^4]: Apple, Mac User Guide, "Open a Mac app from an unknown developer". <https://support.apple.com/guide/mac-help/open-a-mac-app-from-an-unknown-developer-mh40616/mac>
 [^5]: plmcgrn, "Setting favorite/suggest less keyboard shortcuts in Apple Music for Mac" (notes on macOS Tahoe). <https://gist.github.com/plmcgrn/5d908e576821b3e0a9e5d0c707316087> The project's own test on macOS 27.0.1 is in [ROADMAP.md](ROADMAP.md#spike-results-macos-2701).
 [^6]: Apple, Music User Guide for Mac, "Rate and personalize music on Mac". <https://support.apple.com/guide/music/rate-and-personalize-music-musf7da17c25/mac>
+[^7]: loved.music, "loved-music-ai-artists", `LICENSE`: data under CC BY 4.0, with the attribution "loved.music" and a link to <https://loved.music>. <https://github.com/gounetmusic/loved-music-ai-artists/blob/main/LICENSE>
+[^8]: mankidev, "aimusic-blocklist", `LICENSE` (MIT). <https://github.com/mankidev/aimusic-blocklist>

@@ -67,12 +67,12 @@ Checked on 13 December 2026, for the JSON format and the registry.
 
 | List | File | Names | Already on CennoxX | Licence | Notes |
 |---|---|---|---|---|---|
-| CennoxX | `SpotifyAiArtists.csv`, column `artist` | 11,465 | n/a | MIT | The default list. Its README names loved.music, Zoundhub and eye-wave as sources. |
-| loved.music | `ai-artists.csv`, column `artist` | 2,210 | 2,208 | Data CC BY 4.0, attribution "loved.music" with a link to <https://loved.music> | Reviewed by hand. |
-| Ammit | `extension/data/blocklist.json`, path `artists[].name` | 7,902 | 7,378 | GPL-3.0 | All 8,555 entries are `confirmed`. 628 have no name. Last built on 26 August 2026. |
-| mankidev | `data/blocklist.json`, path `artists[].name` | 13,671 | 1,936 | MIT | YouTube Music channels, scored by rules. Updated daily. |
-| Zoundhub | none | n/a | n/a | MIT | The repository has no data file. |
-| eye-wave | `ai-list.txt` | n/a | through CennoxX | GPL-3.0 | CennoxX includes it. |
+| CennoxX[^2] | `SpotifyAiArtists.csv`, column `artist` | 11,465 | n/a | MIT | The default list. Its README names loved.music, Zoundhub and eye-wave as sources. |
+| loved.music[^3] | `ai-artists.csv`, column `artist` | 2,210 | 2,208 | Data CC BY 4.0, attribution "loved.music" with a link to <https://loved.music> | Reviewed by hand. |
+| Ammit[^4] | `extension/data/blocklist.json`, path `artists[].name` | 7,902 | 7,378 | GPL-3.0 | All 8,555 entries are `confirmed`. 628 have no name. Last built on 26 August 2026. |
+| mankidev[^5] | `data/blocklist.json`, path `artists[].name` | 13,671 | 1,936 | MIT | YouTube Music channels, scored by rules. Updated daily. |
+| Zoundhub[^6] | none | n/a | n/a | MIT | The repository has no data file. |
+| eye-wave[^7] | `ai-list.txt` | n/a | through CennoxX | GPL-3.0 | CennoxX includes it. |
 
 ## Spike results (macOS 27.0.1)
 
@@ -113,3 +113,9 @@ The spike ran on 18 November 2026 with streamed songs only.
 - Other ways to reach the app. Today the app is only a menu bar extra, with no Dock icon and no other window. Apple's guidelines say that people, not the app, should decide whether the menu bar extra shows. They also suggest a second way to reach the app's functions, such as a Dock menu.[^1] The app follows neither yet.
 
 [^1]: Apple, Human Interface Guidelines, "The menu bar", section "Menu bar extras". <https://developer.apple.com/design/human-interface-guidelines/the-menu-bar>
+[^2]: CennoxX, "spotify-ai-blocker", README section "Data Sources" and `LICENSE` (MIT). <https://github.com/CennoxX/spotify-ai-blocker>
+[^3]: loved.music, "loved-music-ai-artists", `LICENSE` (data CC BY 4.0, code MIT). <https://github.com/gounetmusic/loved-music-ai-artists/blob/main/LICENSE>
+[^4]: CappyT, "Ammit", `LICENSE` (GPL-3.0) and `extension/data/blocklist.json`. <https://github.com/CappyT/ammit>
+[^5]: mankidev, "aimusic-blocklist", `LICENSE` (MIT) and `data/blocklist.json`. <https://github.com/mankidev/aimusic-blocklist>
+[^6]: xoundbyte, "zoundhub", `LICENSE.md` (MIT). <https://github.com/xoundbyte/zoundhub>
+[^7]: eye-wave, "spotify-ai-blocklist", `LICENSE` (GPL-3.0). <https://github.com/eye-wave/spotify-ai-blocklist>
