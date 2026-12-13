@@ -5,38 +5,39 @@ import Testing
 struct JSONNamesTests {
     @Test func readsNamesAtAPath() throws {
         let list = try #require(
-            JSONNames.parse(
+            try JSONNames.parse(
                 #"{"artists": [{"name": "The Velvet Sundown"}, {"name": "Atomship", "score": 7}]}"#,
                 path: "artists[].name"))
         #expect(list.names == ["the velvet sundown", "atomship"])
         #expect(list.skipped == 0)
     }
 
-    @Test func readsTopLevelArraysNestedArraysAndArraysOfNames() {
-        #expect(JSONNames.parse(#"[{"name": "Atomship"}]"#, path: "[].name")?.names == ["atomship"])
-        #expect(JSONNames.parse("\u{FEFF}[\"Atomship\"]", path: "[]")?.names == ["atomship"])
-        #expect(JSONNames.parse(#"{"names": ["Atomship", "Smokey September"]}"#, path: "names[]")?.skipped == 0)
+    @Test func readsTopLevelArraysNestedArraysAndArraysOfNames() throws {
+        #expect(try JSONNames.parse(#"[{"name": "Atomship"}]"#, path: "[].name")?.names == ["atomship"])
+        #expect(try JSONNames.parse("\u{FEFF}[\"Atomship\"]", path: "[]")?.names == ["atomship"])
+        #expect(try JSONNames.parse(#"{"names": ["Atomship", "Smokey September"]}"#, path: "names[]")?.skipped == 0)
         let nested = #"{"groups": [{"artists": ["Atomship"]}, {"artists": ["Smokey September"]}, {}, {"artists": 1}]}"#
-        let list = JSONNames.parse(nested, path: "groups[].artists[]")
+        let list = try JSONNames.parse(nested, path: "groups[].artists[]")
         #expect(list?.names == ["atomship", "smokey september"])
         #expect(list?.skipped == 2)
-        #expect(JSONNames.parse("[[\"Atomship\"], [\"Example One\"]]", path: "[][]")?.names.count == 2)
+        #expect(try JSONNames.parse("[[\"Atomship\"], [\"Example One\"]]", path: "[][]")?.names.count == 2)
     }
 
-    @Test func countsEntriesWithoutAName() {
-        let list = JSONNames.parse(
+    @Test func countsEntriesWithoutAName() throws {
+        let list = try JSONNames.parse(
             #"[{"name": "Atomship"}, {"name": null}, {"name": 3}, {"name": " "}, {}, "Example One", {"name": true}]"#,
             path: "[].name")
         #expect(list?.names == ["atomship"])
         #expect(list?.skipped == 6)
     }
 
-    @Test func findsNothingOutsideTheShapeThePathDescribes() {
-        #expect(JSONNames.parse("not json", path: "[]") == nil)
-        #expect(JSONNames.parse(#"{"names": []}"#, path: "artists[].name") == nil)
-        #expect(JSONNames.parse(#"{"artists": {"name": "Atomship"}}"#, path: "artists[].name") == nil)
-        #expect(JSONNames.parse(#"["Atomship"]"#, path: "artists[]") == nil)
-        #expect(JSONNames.parse("[]", path: "artists") == nil)
+    @Test func findsNothingOutsideTheShapeThePathDescribes() throws {
+        #expect(throws: (any Error).self) { try JSONNames.parse("not json", path: "[]") }
+        #expect(try JSONNames.parse("not json", path: "artists") == nil)
+        #expect(try JSONNames.parse(#"{"names": []}"#, path: "artists[].name") == nil)
+        #expect(try JSONNames.parse(#"{"artists": {"name": "Atomship"}}"#, path: "artists[].name") == nil)
+        #expect(try JSONNames.parse(#"["Atomship"]"#, path: "artists[]") == nil)
+        #expect(try JSONNames.parse("[]", path: "artists") == nil)
     }
 
     @Test func checksThePath() {

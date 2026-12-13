@@ -14,6 +14,7 @@ The format is based on Keep a Changelog 1.1.0.[^1] This project follows Semantic
 ### Changed
 
 - A list with more than 100,000 entries fails and keeps its previous names.
+- Version 0.8.0 and earlier can no longer read the lists after this update.
 
 ## [0.8.0] - 2026-12-13
 

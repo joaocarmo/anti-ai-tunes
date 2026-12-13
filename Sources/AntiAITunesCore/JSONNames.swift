@@ -31,12 +31,11 @@ enum JSONNames {
     /// Returns the normalized names at `path`, without blank names, and how many entries had no name.
     ///
     /// Inside an array, an entry without the key, or whose name is not a string or is blank, counts as skipped.
-    /// Returns nil when the text is not JSON or the path does not lead into an array.
-    static func parse(_ text: String, path: String) -> (names: [String], skipped: Int)? {
-        guard let steps = steps(path),
-            let root = try? JSONSerialization.jsonObject(
-                with: Data(text.drop { $0 == "\u{FEFF}" }.utf8), options: .fragmentsAllowed)
-        else { return nil }
+    /// Returns nil when the path is not valid or does not lead into an array. Throws when the text is not JSON.
+    static func parse(_ text: String, path: String) throws -> (names: [String], skipped: Int)? {
+        guard let steps = steps(path) else { return nil }
+        let root = try JSONSerialization.jsonObject(
+            with: Data(text.drop { $0 == "\u{FEFF}" }.utf8), options: .fragmentsAllowed)
         var values: [Any] = [root]
         var skipped = 0
         var isInsideArray = false

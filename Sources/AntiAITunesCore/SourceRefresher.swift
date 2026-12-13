@@ -10,9 +10,9 @@ public enum SourceFormat: String, CaseIterable, Sendable {
     /// A JSON file with the names at a path, such as `artists[].name`.
     case json
 
-    /// The format that a file with `pathExtension` usually has, or nil.
-    init?(pathExtension: String) {
-        switch pathExtension.lowercased() {
+    /// The format that the file at `address` usually has, from its extension, or nil.
+    init?(address: String) {
+        switch URL(string: address.trimmingCharacters(in: .whitespacesAndNewlines))?.pathExtension.lowercased() {
         case "csv": self = .csv
         case "txt": self = .lines
         case "json": self = .json
@@ -31,10 +31,11 @@ public enum SourceFormat: String, CaseIterable, Sendable {
 
     /// Returns the normalized names in `text`, without blank names, and how many JSON entries had no name.
     ///
-    /// Returns nil when a CSV file has no column `field` or a JSON file has nothing at the path `field`. In the
+    /// Returns nil when a CSV file has no column `field` or a JSON file has nothing at the path `field`. Throws when
+    /// a JSON file is not valid JSON. In the
     /// `lines` format every other line counts, including lines that start with `#`, because real artist names do. A
     /// leading byte order mark is dropped, as Windows Notepad adds one.
-    func names(in text: String, field: String?) -> (names: [String], skipped: Int)? {
+    func names(in text: String, field: String?) throws -> (names: [String], skipped: Int)? {
         switch self {
         case .csv:
             CSVNames.parse(text, column: field ?? "").map { ($0, 0) }
@@ -44,7 +45,7 @@ public enum SourceFormat: String, CaseIterable, Sendable {
                     .map { Normalizer.normalize(String($0)) }.filter { !$0.isEmpty }, 0
             )
         case .json:
-            JSONNames.parse(text, path: field ?? "")
+            try JSONNames.parse(text, path: field ?? "")
         }
     }
 }
@@ -78,11 +79,13 @@ public struct SourceForm: Equatable, Identifiable, Sendable {
     public let id: Int64?
     /// The address as the user typed it.
     ///
-    /// An address that ends in `.csv`, `.txt` or `.json` sets the format, which the user can change afterwards.
+    /// A new extension of `.csv`, `.txt` or `.json` sets the format, which the user can change afterwards. Other
+    /// edits keep the format, so an edit of the rest of the address keeps the user's choice.
     public var url = "" {
         didSet {
-            let address = URL(string: url.trimmingCharacters(in: .whitespacesAndNewlines))
-            if let detected = address.flatMap({ SourceFormat(pathExtension: $0.pathExtension) }) { format = detected }
+            if let detected = SourceFormat(address: url), detected != SourceFormat(address: oldValue) {
+                format = detected
+            }
         }
     }
     /// How the file holds its names.
@@ -321,26 +324,32 @@ public final class SourceRefresher {
             if old.format != .csv, start.hasPrefix("<!doctype") || start.hasPrefix("<html") {
                 return "The address returned a web page, not a list."
             }
-            guard let list = old.format.names(in: text, field: old.field) else {
+            let parsed: (names: [String], skipped: Int)?
+            do {
+                parsed = try old.format.names(in: text, field: old.field)
+            } catch {
+                return "The list isn't valid JSON."
+            }
+            guard let list = parsed else {
                 return "The list has no \"\(old.field ?? "")\" \(old.format == .json ? "field" : "column")."
             }
             guard list.names.count + list.skipped <= Self.maxEntries else {
                 return "The list has more than \(Self.maxEntries.formatted()) entries."
             }
-            let parsed = Set(list.names)
-            guard !parsed.isEmpty else { return "The list is empty." }
+            let names = Set(list.names)
+            guard !names.isEmpty else { return "The list is empty." }
             // A list that lost more than half its names is more likely broken than cleaned up.
-            guard acceptsFewer || parsed.count * 2 >= old.names.count else {
+            guard acceptsFewer || names.count * 2 >= old.names.count else {
                 return "The list lost more than half its names, so the app kept the old ones. "
                     + "To use the smaller list, choose Edit List… and click Save."
             }
-            sources[index].names = parsed
+            sources[index].names = names
             sources[index].skipped = list.skipped
             sources[index].etag = response.etag
-            sources[index].changedAt = parsed == old.names ? old.changedAt : clock.now
+            sources[index].changedAt = names == old.names ? old.changedAt : clock.now
             sources[index].checkedAt = clock.now
             store.save(sources[index])
-            if parsed != old.names { onChange() }
+            if names != old.names { onChange() }
             return nil
         default:
             return response.status.map { "The server answered \($0)." } ?? "The server did not answer over HTTP."

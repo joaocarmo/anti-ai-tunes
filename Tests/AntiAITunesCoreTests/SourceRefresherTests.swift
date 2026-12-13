@@ -381,10 +381,10 @@ struct SourceRefresherTests {
         #expect(lists.rows[1].error == "The list has no \"\" column.")
     }
 
-    @Test func namesEachFormat() {
+    @Test func namesEachFormat() throws {
         #expect(SourceFormat.allCases.map(\.label) == ["CSV", "Text, 1 name per line", "JSON"])
-        #expect(SourceFormat.csv.names(in: "artist\nAtomship", field: nil) == nil)
-        #expect(SourceFormat.json.names(in: "[]", field: nil) == nil)
+        #expect(try SourceFormat.csv.names(in: "artist\nAtomship", field: nil) == nil)
+        #expect(try SourceFormat.json.names(in: "[]", field: nil) == nil)
     }
 
     @Test func addsAJSONListAndCountsEntriesWithoutAName() async throws {
@@ -431,7 +431,7 @@ struct SourceRefresherTests {
         #expect(
             errors == [
                 "The list has more than 100,000 entries.", "The address returned a web page, not a list.",
-                "The list has no \"artists[].name\" field.", "The list has no \"artists[].name\" field.",
+                "The list has no \"artists[].name\" field.", "The list isn't valid JSON.",
             ])
         #expect(lists.names == ["atomship"])
     }
@@ -471,6 +471,10 @@ struct SourceRefresherTests {
         form.url = "https://example.com/ai.xml"
         #expect(form.format == .lines)
         form.url = "not a url"
+        #expect(form.format == .lines)
+        form.url = "https://example.com/main/ai.csv"
+        form.format = .lines
+        form.url = "https://example.com/master/ai.csv"
         #expect(form.format == .lines)
     }
 
