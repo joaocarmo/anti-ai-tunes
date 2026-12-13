@@ -17,6 +17,10 @@ The format is based on Keep a Changelog 1.1.0.[^1] This project follows Semantic
 
 - The **AI List** menu shows the total for all lists.
 
+### Fixed
+
+- A list refresh no longer pauses or skips the current song again after the app already acted on it.
+
 ## [0.6.0] - 2026-12-13
 
 ### Added

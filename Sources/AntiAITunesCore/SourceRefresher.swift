@@ -170,6 +170,7 @@ public final class SourceRefresher {
 
     /// Why the form cannot be saved, or nil when it can.
     public func problem(_ form: SourceForm) -> String? {
+        if store.failure != nil { return "Changes can't be saved, because the database didn't open." }
         guard let url = form.address else { return "Enter an address that starts with https://." }
         if form.column?.isEmpty == true { return "Enter the column that holds the artist names." }
         if sources.contains(where: { $0.url == url && $0.id != form.id }) { return "This list is already added." }
@@ -179,13 +180,13 @@ public final class SourceRefresher {
     /// Adds the list in `form`, or replaces the list it edits, then downloads it.
     ///
     /// An edit drops the list's names until the download succeeds. A form without changes only downloads the list
-    /// again, and keeps its names if that fails.
+    /// again, keeps its names if that fails, and accepts a list that lost more than half its names.
     public func save(_ form: SourceForm) async {
         guard problem(form) == nil, let url = form.address else { return }
         if let old = sources.first(where: { $0.id == form.id }), old.url == url, old.format == form.format,
             old.csvColumn == form.column
         {
-            return await refresh(old)
+            return await refresh(old, acceptsFewer: true)
         }
         let id: Int64?
         if let edited = form.id {
@@ -227,7 +228,9 @@ public final class SourceRefresher {
         repeat { await refreshAll() } while (try? await clock.sleep(seconds: 86_400)) != nil
     }
 
-    func refresh(_ source: Source) async {
+    func refresh(_ source: Source, acceptsFewer: Bool = false) async {
+        // A list in a running refresh of all lists may have been edited or removed since that refresh started.
+        guard let source = sources.first(where: { $0.isSameList(as: source) }) else { return }
         // The form allows only https, but a hand-edited database could hold any address.
         guard source.url.scheme == "https" else {
             errors[source.id] = "The address must start with https://."
@@ -243,7 +246,7 @@ public final class SourceRefresher {
         guard let index = sources.firstIndex(where: { $0.isSameList(as: source) }) else { return }
         switch outcome {
         case .success(let response):
-            errors[source.id] = apply(response, at: index)
+            errors[source.id] = apply(response, at: index, acceptsFewer: acceptsFewer)
         case .failure(let error) where error is HTTPBody.TooLargeError:
             errors[source.id] = "The list is larger than 10 MB."
         case .failure(let error):
@@ -252,7 +255,7 @@ public final class SourceRefresher {
     }
 
     /// Stores what the list host answered, and returns why the list was not updated, or nil.
-    private func apply(_ response: HTTPResponse, at index: Int) -> String? {
+    private func apply(_ response: HTTPResponse, at index: Int, acceptsFewer: Bool) -> String? {
         let old = sources[index]
         switch response.status {
         case 304:
@@ -262,7 +265,8 @@ public final class SourceRefresher {
         case 200:
             let text = String(decoding: response.body, as: UTF8.self)
             // A web page usually means the address points to a page about the list, not to the file.
-            if old.format == .lines, text.drop(while: { $0.isWhitespace || $0 == "\u{FEFF}" }).hasPrefix("<") {
+            let start = text.drop(while: { $0.isWhitespace || $0 == "\u{FEFF}" }).prefix(9).lowercased()
+            if old.format == .lines, start.hasPrefix("<!doctype") || start.hasPrefix("<html") {
                 return "The address returned a web page, not a list."
             }
             guard let parsed = old.format.names(in: text, column: old.csvColumn) else {
@@ -270,15 +274,16 @@ public final class SourceRefresher {
             }
             guard !parsed.isEmpty else { return "The list is empty." }
             // A list that lost more than half its names is more likely broken than cleaned up.
-            guard parsed.count * 2 >= old.names.count else {
-                return "The list lost more than half its names, so the app kept the old ones."
+            guard acceptsFewer || parsed.count * 2 >= old.names.count else {
+                return "The list lost more than half its names, so the app kept the old ones. "
+                    + "To use the smaller list, choose Edit List… and click Save."
             }
             sources[index].names = parsed
             sources[index].etag = response.etag
             sources[index].changedAt = parsed == old.names ? old.changedAt : clock.now
             sources[index].checkedAt = clock.now
             store.save(sources[index])
-            onChange()
+            if parsed != old.names { onChange() }
             return nil
         default:
             return response.status.map { "The server answered \($0)." } ?? "The server did not answer over HTTP."

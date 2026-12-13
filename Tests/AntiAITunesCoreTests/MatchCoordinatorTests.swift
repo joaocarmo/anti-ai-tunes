@@ -403,6 +403,26 @@ struct MatchCoordinatorTests {
         #expect(row == "pause -")
     }
 
+    @Test func actsOncePerPlayWhenTheListChanges() throws {
+        let store = temporaryStore()
+        let match = coordinator(store: store, settings: settings(.pause))
+        match.handle(.track(ai, .playing))
+        match.handle(.state(.paused))
+        match.handle(.state(.playing))
+        match.recheck()
+        #expect(log.events == ["pause", "post Paused The Velvet Sundown (AI) | Dust on the Wind"])
+        match.handle(.state(.stopped))
+        match.handle(.track(ai, .playing))
+        #expect(log.events.suffix(2) == ["pause", "post Paused The Velvet Sundown (AI) | Dust on the Wind"])
+        let other = coordinator(store: store, settings: settings(.nothing))
+        other.handle(.track(ai, .playing))
+        other.recheck()
+        let actions = try #require(store.queue).read {
+            try String.fetchAll($0, sql: "SELECT action FROM play WHERE action IS NOT NULL")
+        }
+        #expect(actions == ["pause", "pause", "nothing"])
+    }
+
     @Test func doesNothingButRecordAndNotify() throws {
         let store = temporaryStore()
         let match = coordinator(store: store, settings: settings(.nothing))

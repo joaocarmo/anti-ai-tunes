@@ -70,6 +70,8 @@ struct SourceRefresherTests {
             [
                 ok(csv, etag: "e"), .success(HTTPResponse(status: 304, etag: "e", body: Data())), ok(csv, etag: "f"),
             ], clock: clock)
+        var changes = 0
+        lists.onChange = { changes += 1 }
         await lists.refreshAll()
         for _ in 1...2 {
             clock.now = clock.now.addingTimeInterval(60)
@@ -77,6 +79,7 @@ struct SourceRefresherTests {
             #expect(lists.sources[0].checkedAt == clock.now)
             #expect(lists.sources[0].changedAt == changed)
         }
+        #expect(changes == 1)
         #expect(refresher([]).0.sources[0].checkedAt == clock.now)
     }
 
@@ -112,22 +115,33 @@ struct SourceRefresherTests {
         #expect(!lists.hasErrors)
     }
 
-    @Test func rejectsAListThatLostMoreThanHalfItsNames() async {
+    @Test func rejectsAListThatLostMoreThanHalfItsNames() async throws {
         func csv(_ names: String...) -> Data { Data((["artist"] + names).joined(separator: "\n").utf8) }
         let (lists, _) = refresher([
-            ok(csv("Atomship", "Smokey September", "The Velvet Sundown"), etag: "a"),
+            ok(csv("Atomship", "Smokey September", "The Velvet Sundown", "Example One", "Example Two"), etag: "a"),
             ok(csv("Atomship"), etag: "b"),
-            ok(csv("Atomship", "Smokey September"), etag: "c"),
+            ok(csv("Atomship", "Smokey September", "The Velvet Sundown"), etag: "c"),
+            ok(csv("Atomship"), etag: "d"),
+            ok(csv("Atomship"), etag: "d"),
         ])
         var changes = 0
         lists.onChange = { changes += 1 }
         await lists.refreshAll()
         await lists.refreshAll()
         #expect(lists.sources[0].etag == "a")
-        #expect(lists.rows[0].error == "The list lost more than half its names, so the app kept the old ones.")
+        #expect(
+            lists.rows[0].error
+                == "The list lost more than half its names, so the app kept the old ones. "
+                + "To use the smaller list, choose Edit List… and click Save.")
         await lists.refreshAll()
-        #expect(lists.names == ["atomship", "smokey september"])
+        #expect(lists.names == ["atomship", "smokey september", "the velvet sundown"])
         #expect(changes == 2)
+        await lists.refreshAll()
+        #expect(lists.hasErrors)
+        await lists.save(try #require(lists.form(for: 1)))
+        #expect(lists.names == ["atomship"])
+        #expect(lists.sources[0].etag == "d")
+        #expect(!lists.hasErrors)
     }
 
     @Test func refreshesEvery24Hours() async {
@@ -207,6 +221,10 @@ struct SourceRefresherTests {
         #expect(lists.sources.map(\.url.absoluteString) == [defaultURL])
         await lists.refreshAll()
         #expect(lists.names == ["atomship", "smokey september"])
+        let add = form("https://example.com/ai.txt")
+        #expect(lists.problem(add) == "Changes can't be saved, because the database didn't open.")
+        await lists.save(add)
+        #expect(lists.sources.count == 1)
     }
 
     @Test func savingAnUnchangedListOnlyDownloadsItAgain() async throws {
@@ -223,6 +241,7 @@ struct SourceRefresherTests {
     @Test func readsATextListWithAByteOrderMarkAndRejectsAWebPage() async {
         let (lists, _) = refresher([
             ok(Data("\u{FEFF}Atomship\nSmokey September\n".utf8)), ok(Data("\n  <!DOCTYPE html>\n<html>".utf8)),
+            ok(Data("<HTML>\n".utf8)), ok(Data("<3 Beats\nAtomship\n".utf8)),
         ])
         lists.remove(id: 1)
         await lists.save(form("https://example.com/ai.txt"))
@@ -230,6 +249,10 @@ struct SourceRefresherTests {
         await lists.refreshAll()
         #expect(lists.rows[0].error == "The address returned a web page, not a list.")
         #expect(lists.names == ["atomship", "smokey september"])
+        await lists.refreshAll()
+        #expect(lists.rows[0].error == "The address returned a web page, not a list.")
+        await lists.refreshAll()
+        #expect(lists.names == ["<3 beats", "atomship"])
     }
 
     @Test func downloadsOnlyHTTPSAddresses() async throws {
@@ -250,6 +273,37 @@ struct SourceRefresherTests {
         #expect(lists.sources.isEmpty)
         #expect(!lists.hasErrors)
         #expect(store.failure == nil)
+    }
+
+    @Test func skipsAListRemovedDuringARefreshOfAllLists() async {
+        let (lists, http) = refresher([ok(csv)])
+        await lists.save(form("https://example.com/ai.txt"))
+        http.responses = [ok(csv)]
+        log.events = []
+        http.onGet = { lists.remove(id: 2) }
+        await lists.refreshAll()
+        #expect(log.events.count == 1)
+    }
+
+    @Test func sendsTheCurrentETagOfAListEditedAndRevertedMeanwhile() async throws {
+        let (lists, http) = refresher([ok(Data("Atomship\n".utf8), etag: "a")])
+        await lists.save(form("https://example.com/ai.txt"))
+        let original = try #require(lists.form(for: 2))
+        var edited = original
+        edited.url = "https://example.com/other.txt"
+        http.responses = [
+            .failure(CancellationError()), .failure(CancellationError()),
+            .success(HTTPResponse(status: 304, etag: "a", body: Data())), ok(Data("Atomship\n".utf8)),
+        ]
+        log.events = []
+        http.onGet = {
+            await lists.save(edited)
+            await lists.save(original)
+        }
+        await lists.refreshAll()
+        #expect(log.events.count == 4)
+        #expect(log.events.last == "get etag=none max=10000000")
+        #expect(lists.names == ["atomship"])
     }
 
     @Test func dropsADownloadForAListEditedMeanwhile() async throws {

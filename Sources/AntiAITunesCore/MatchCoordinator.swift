@@ -129,8 +129,8 @@ public final class MatchCoordinator {
             notifier.post(title: "Couldn't detect the artist for \(track.name)", body: "")
         }
         guard verdict.isMatch, music.isRunning else { return cancelPending() }
-        // A recheck keeps the action that already waits for this song.
-        guard pending == nil else { return }
+        // A recheck keeps the action that waits for this song, and does not repeat one that already ran.
+        guard pending == nil, play?.acted != true else { return }
         let names = verdict.matched.map { Self.displayName($0, in: track.artist + " " + track.name) }
         let match = Skip(
             key: track.key, parts: verdict.matched, artists: names.joined(separator: ", "),
@@ -181,6 +181,7 @@ public final class MatchCoordinator {
             break
         }
         store.recordAction(play: play?.id, action: match.action, dislike: dislike)
+        play?.acted = true
         lastSkip = match
         followerKey = nil
         if mayNotify() {
@@ -213,4 +214,5 @@ private struct Play {
     let key: String
     let id: Int64?
     var notified = false
+    var acted = false
 }
