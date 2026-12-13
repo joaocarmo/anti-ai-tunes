@@ -192,6 +192,56 @@ struct SourceRefresherTests {
         #expect(refresher([]).0.sources.isEmpty)
     }
 
+    @Test func removesNothingWithoutASelection() {
+        let (lists, _) = refresher([])
+        var changes = 0
+        lists.onChange = { changes += 1 }
+        lists.remove(id: nil)
+        #expect(lists.sources.count == 1)
+        #expect(changes == 0)
+    }
+
+    @Test func keepsTheDefaultListInMemoryWithoutADatabase() async throws {
+        try Data().write(to: directory)
+        let (lists, _) = refresher([ok(csv)])
+        #expect(lists.sources.map(\.url.absoluteString) == [defaultURL])
+        await lists.refreshAll()
+        #expect(lists.names == ["atomship", "smokey september"])
+    }
+
+    @Test func savingAnUnchangedListOnlyDownloadsItAgain() async throws {
+        let (lists, _) = refresher([ok(csv, etag: "e"), .failure(CancellationError())])
+        await lists.refreshAll()
+        await lists.save(try #require(lists.form(for: 1)))
+        #expect(log.events.last == "get etag=e max=10000000")
+        #expect(lists.rows[0].error?.hasPrefix("Couldn't download the list: ") == true)
+        #expect(lists.sources[0].etag == "e")
+        #expect(lists.names == ["atomship", "smokey september"])
+        #expect(refresher([]).0.names == ["atomship", "smokey september"])
+    }
+
+    @Test func readsATextListWithAByteOrderMarkAndRejectsAWebPage() async {
+        let (lists, _) = refresher([
+            ok(Data("\u{FEFF}Atomship\nSmokey September\n".utf8)), ok(Data("\n  <!DOCTYPE html>\n<html>".utf8)),
+        ])
+        lists.remove(id: 1)
+        await lists.save(form("https://example.com/ai.txt"))
+        #expect(lists.names == ["atomship", "smokey september"])
+        await lists.refreshAll()
+        #expect(lists.rows[0].error == "The address returned a web page, not a list.")
+        #expect(lists.names == ["atomship", "smokey september"])
+    }
+
+    @Test func downloadsOnlyHTTPSAddresses() async throws {
+        let store = temporaryStore(directory)
+        _ = store.addSource(url: try #require(URL(string: "file:///ai.txt")), format: .lines, csvColumn: nil)
+        let (lists, _) = refresher([], store: store)
+        lists.remove(id: 1)
+        await lists.refreshAll()
+        #expect(log.events.isEmpty)
+        #expect(lists.rows[0].error == "The address must start with https://.")
+    }
+
     @Test func dropsADownloadForAListRemovedMeanwhile() async {
         let store = temporaryStore(directory)
         let (lists, http) = refresher([ok(csv)], store: store)
@@ -226,6 +276,8 @@ struct SourceRefresherTests {
             lists.problem(form(" https://example.com/ai.csv ", .csv, column: " "))
                 == "Enter the column that holds the artist names.")
         #expect(lists.problem(form(defaultURL, .csv)) == "This list is already added.")
+        let capitals = "HTTPS://Raw.GitHubusercontent.com/CennoxX/spotify-ai-blocker/main/SpotifyAiArtists.csv"
+        #expect(lists.problem(form(capitals, .csv)) == "This list is already added.")
         var edit = SourceForm(lists.sources[0])
         edit.format = .lines
         #expect(!edit.needsColumn)

@@ -70,6 +70,9 @@ struct MenuStateTests {
             ])
         first.checkedAt = nil
         #expect(
+            MenuState(nowPlaying: .waiting, sources: [first, second]).listDetails[1]
+                == "Checked \(older.addingTimeInterval(60).formatted(date: .abbreviated, time: .shortened))")
+        #expect(
             MenuState(nowPlaying: .waiting, sources: [first], listsFailed: true).listDetails == [
                 "1 artist from 1 list", "Not checked yet", "Some lists failed. See Settings.",
             ])

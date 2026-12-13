@@ -40,11 +40,9 @@ public struct MenuState: Equatable, Sendable {
             string: "x-apple.systempreferences:com.apple.Notifications-Settings.extension?id=\(bundleID ?? "")")!
         let artists = sources.reduce(into: Set<String>()) { $0.formUnion($1.names) }.count
         let checkDates = sources.compactMap(\.checkedAt)
-        // The oldest check, because the menu stands for all lists.
+        // The oldest check, because the menu stands for all lists. "Some lists failed" covers lists never checked.
         let checked =
-            if checkDates.count < sources.count { ["Not checked yet"] } else {
-                checkDates.min().map { ["Checked \(Self.text($0))"] } ?? []
-            }
+            checkDates.min().map { ["Checked \(Self.text($0))"] } ?? (sources.isEmpty ? [] : ["Not checked yet"])
         listDetails =
             ["\(Self.count(artists, "artist")) from \(Self.count(sources.count, "list"))"]
             + checked + (listsFailed ? ["Some lists failed. See Settings."] : [])

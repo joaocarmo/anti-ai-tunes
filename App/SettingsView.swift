@@ -94,7 +94,7 @@ struct ListsPane: View {
         .sheet(item: $form) { form in SourceSheet(form: form, refresher: refresher) }
         .confirmationDialog("Remove this list?", isPresented: $confirmsRemoval) {
             Button("Remove", role: .destructive) {
-                if let selection { refresher.remove(id: selection) }
+                refresher.remove(id: selection)
                 selection = nil
             }
         } message: {

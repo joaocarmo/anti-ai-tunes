@@ -18,13 +18,16 @@ public enum SourceFormat: String, CaseIterable, Sendable {
 
     /// Returns the normalized names in `text`, without blank names, or nil when a CSV file has no such column.
     ///
-    /// Every other line counts, including lines that start with `#`, because real artist names do.
+    /// Every other line counts, including lines that start with `#`, because real artist names do. A leading byte
+    /// order mark is dropped, as Windows Notepad adds one.
     func names(in text: String, column: String?) -> Set<String>? {
         switch self {
         case .csv:
             CSVNames.parse(text, column: column ?? "").map(Set.init)
         case .lines:
-            Set(text.split(whereSeparator: \.isNewline).map { Normalizer.normalize(String($0)) }.filter { !$0.isEmpty })
+            Set(
+                text.drop { $0 == "\u{FEFF}" }.split(whereSeparator: \.isNewline)
+                    .map { Normalizer.normalize(String($0)) }.filter { !$0.isEmpty })
         }
     }
 }
@@ -78,11 +81,15 @@ public struct SourceForm: Equatable, Identifiable, Sendable {
     /// The column to store: trimmed for CSV, nil for the `lines` format.
     var column: String? { needsColumn ? csvColumn.trimmingCharacters(in: .whitespaces) : nil }
     /// The address as an `https` URL with a host, or nil.
+    ///
+    /// The scheme and host are lowercased, so the same list in other capitals counts as a duplicate.
     var address: URL? {
-        guard let url = URL(string: url.trimmingCharacters(in: .whitespacesAndNewlines)),
-            url.scheme?.lowercased() == "https", url.host?.isEmpty == false
+        guard var parts = URLComponents(string: url.trimmingCharacters(in: .whitespacesAndNewlines)),
+            parts.scheme?.lowercased() == "https", parts.host?.isEmpty == false
         else { return nil }
-        return url
+        parts.scheme = "https"
+        parts.host = parts.host?.lowercased()
+        return parts.url
     }
 }
 
@@ -105,6 +112,9 @@ public struct SourceRow: Equatable, Identifiable, Sendable {
 @Observable
 public final class SourceRefresher {
     static let maxBytes = 10_000_000
+    /// The default list, CennoxX `SpotifyAiArtists.csv`, which migration `v3` adds to a new database.
+    static let defaultURL = URL(
+        string: "https://raw.githubusercontent.com/CennoxX/spotify-ai-blocker/main/SpotifyAiArtists.csv")!
 
     /// The lists, in the order the user added them.
     public private(set) var sources: [Source]
@@ -121,11 +131,15 @@ public final class SourceRefresher {
     private let clock: any TimeSource
 
     /// Creates a refresher that keeps the lists in `store`, and loads the stored lists.
+    ///
+    /// When the database cannot open, it keeps the default list in memory, so matching still works.
     public init(store: Store, http: any HTTPClient, clock: any TimeSource) {
         self.store = store
         self.http = http
         self.clock = clock
-        sources = store.sources()
+        sources =
+            store.failure == nil
+            ? store.sources() : [Source(id: 0, url: Self.defaultURL, format: .csv, csvColumn: "artist")]
     }
 
     /// The names on all lists.
@@ -164,9 +178,15 @@ public final class SourceRefresher {
 
     /// Adds the list in `form`, or replaces the list it edits, then downloads it.
     ///
-    /// An edit drops the list's names until the download succeeds.
+    /// An edit drops the list's names until the download succeeds. A form without changes only downloads the list
+    /// again, and keeps its names if that fails.
     public func save(_ form: SourceForm) async {
         guard problem(form) == nil, let url = form.address else { return }
+        if let old = sources.first(where: { $0.id == form.id }), old.url == url, old.format == form.format,
+            old.csvColumn == form.column
+        {
+            return await refresh(old)
+        }
         let id: Int64?
         if let edited = form.id {
             id = store.updateSource(id: edited, url: url, format: form.format, csvColumn: form.column) ? edited : nil
@@ -185,8 +205,9 @@ public final class SourceRefresher {
         await refresh(source)
     }
 
-    /// Removes the list with `id` and its names.
-    public func remove(id: Int64) {
+    /// Removes the list with `id` and its names, or does nothing when `id` is nil.
+    public func remove(id: Int64?) {
+        guard let id else { return }
         store.removeSource(id: id)
         sources.removeAll { $0.id == id }
         errors[id] = nil
@@ -207,6 +228,11 @@ public final class SourceRefresher {
     }
 
     func refresh(_ source: Source) async {
+        // The form allows only https, but a hand-edited database could hold any address.
+        guard source.url.scheme == "https" else {
+            errors[source.id] = "The address must start with https://."
+            return
+        }
         let outcome: Result<HTTPResponse, any Error>
         do {
             outcome = .success(try await http.get(source.url, etag: source.etag, maxBytes: Self.maxBytes))
@@ -235,6 +261,10 @@ public final class SourceRefresher {
             return nil
         case 200:
             let text = String(decoding: response.body, as: UTF8.self)
+            // A web page usually means the address points to a page about the list, not to the file.
+            if old.format == .lines, text.drop(while: { $0.isWhitespace || $0 == "\u{FEFF}" }).hasPrefix("<") {
+                return "The address returned a web page, not a list."
+            }
             guard let parsed = old.format.names(in: text, column: old.csvColumn) else {
                 return "The list has no \"\(old.csvColumn ?? "")\" column."
             }
