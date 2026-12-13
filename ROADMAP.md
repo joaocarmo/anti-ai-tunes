@@ -25,9 +25,9 @@ This file lists what comes next and in which order. It also records the product 
 | 10 | v0.6.0 | Action on match (skip, pause or nothing), after a delay of 0 to 60 seconds. | Done |
 | 11 | v0.7.0 | Subscribed lists: add, edit and remove lists, `csv` and `lines` formats. | Done |
 | 12 | v0.8.0 | Manual control: mark as AI, report upstream, list of decisions. | Done |
-| 13 | v0.9.0 | History archive. | Planned |
-| 14 | v0.10.0 | Polish: app icon, menu-bar icon, About panel with the version. Check for a newer release, with an off switch (no auto-update). Check whether a download made by the app skips the Gatekeeper prompt on each update. Localisation in British English (`en-GB`) and European Portuguese (`pt-PT`). | Planned |
-| 15 | v1.0.0 | Stable release, after v0.10.0 runs for a while with no open bugs. | Planned |
+| 13 | n/a | History archive. Dropped: see "Decisions and alternatives". | Dropped |
+| 14 | v0.9.0 | Polish: app icon, menu-bar icon, About panel with the version. Check for a newer release, with an off switch (no auto-update). Check whether a download made by the app skips the Gatekeeper prompt on each update. Localisation in British English (`en-GB`) and European Portuguese (`pt-PT`). | Planned |
+| 15 | v1.0.0 | Stable release, after v0.9.0 runs for a while with no open bugs. | Planned |
 | 16 | later | Experimental: "Suggest Less" through UI scripting, if macOS offers a reliable control. | Idea |
 
 Increment 3 shipped as v0.1.1. The v0.1.0 release has no build attached (see CHANGELOG.md).
@@ -47,7 +47,7 @@ Increment 3 shipped as v0.1.1. The v0.1.0 release has no build attached (see CHA
 | No artist | A song with a name but no artist gets 1 notification: "Couldn't detect the artist for <name>". |
 | Notification cap | After N notifications (default 3) for the same key on one day, the app acts silently. 0 means no cap. Counts reset at local midnight and when a decision changes. The counts come from the history rows that got a notification. |
 | Lists | Subscriptions with an `https` URL and a format (`csv` with a column, or `lines`). Refresh at launch, every 24 hours and on demand, with ETag. Default list: CennoxX `SpotifyAiArtists.csv`. It is a normal row: the user can edit or remove it, and the app adds it only to a new database. A failed refresh keeps the list's names and shows why. A list that lost more than half its names counts as failed, until the user saves it unchanged. The transform command was dropped in v0.7.0: `csv` and `lines` cover the known lists, and it would have been the app's only shell surface. |
-| History | 1 row per song played. The newest 1,000 rows stay in `db.sqlite`. Older rows move to `history-archive.sqlite` in the same folder. |
+| History | 1 row per song played, all kept in `db.sqlite`. |
 | Storage | SQLite through GRDB, in `~/Library/Application Support/AntiAITunes/`. Settings in `UserDefaults`. |
 | Library songs | Treated like any other song. |
 | Manual decisions | **Not AI** stores `allow` for each matched part, so "A & B" with A listed allows A. **Mark as AI** stores `skip` for the whole artist string, so marking "A & B" does not cover A alone. |
@@ -56,7 +56,7 @@ Increment 3 shipped as v0.1.1. The v0.1.0 release has no build attached (see CHA
 | Launch at login | `SMAppService.mainApp`, off by default. The user turns it on in Settings. The app never registers it on its own, as Apple recommends. |
 | Default list storage | v0.2.x used a JSON cache file (`default-list.json`). From v0.3.0 the list lives in `db.sqlite`, and the old file is deleted. |
 | Releases | Signed with one self-signed certificate. Not notarised. |
-| Localisation (v0.10.0) | `en-GB` (the development region) and `pt-PT`. The core keeps its strings in `.lproj` folders and reads them with `NSLocalizedString(_:bundle: .module, comment:)`, because `String(localized:)` is missing on Linux. The app bundle also gets `en-GB.lproj` and `pt-PT.lproj` folders with an `InfoPlist.strings` that translates `NSAppleEventsUsageDescription`. Those folders also tell macOS which languages the app supports. Without them, macOS shows the core's strings in English only. A probe on the CI runner showed: other English variants get `en-GB`, `pt-BR` and `pt` get `pt-PT`, and other languages get `en-GB`. |
+| Localisation (v0.9.0) | `en-GB` (the development region) and `pt-PT`. The core keeps its strings in `.lproj` folders and reads them with `NSLocalizedString(_:bundle: .module, comment:)`, because `String(localized:)` is missing on Linux. The app bundle also gets `en-GB.lproj` and `pt-PT.lproj` folders with an `InfoPlist.strings` that translates `NSAppleEventsUsageDescription`. Those folders also tell macOS which languages the app supports. Without them, macOS shows the core's strings in English only. A probe on the CI runner showed: other English variants get `en-GB`, `pt-BR` and `pt` get `pt-PT`, and other languages get `en-GB`. |
 
 ## Spike results (macOS 27.0.1)
 
@@ -85,10 +85,11 @@ The spike ran on 18 November 2026 with streamed songs only.
 | Test doubles | Hand-written fakes with one shared event log | Mockable and other macro libraries | Tests can check call order, with no dependency. Revisit above about 6 ports. |
 | Persistence in v0.2.0 | JSON cache file | GRDB now | GRDB arrives with decisions in v0.3.0. GRDB on Linux is unofficial. |
 | Query layer | Raw SQL through GRDB now. GRDB's query interface (`Codable` records, `enum Columns`) for all of `Store` at once, when the first query with dynamic filters or sorting arrives (v0.8.0 or later). Migrations stay SQL. | Point-Free's StructuredQueries and SQLiteData | Every query already runs in a test, so a wrong column fails `swift test`. The query interface comes with GRDB, so it adds no dependency. StructuredQueries is pre-1.0 and needs `swift-syntax`. SQLiteData has no Linux CI, adds about 10 packages, and reads the database from views, outside `Store`. |
+| History storage | All rows in `db.sqlite` | An archive file for rows beyond the newest 1,000 | History grows by about 5 MB a year at 50 songs a day, and its only query uses an index. An archive does not limit disk use. It would make a History window read 2 files, and it needs a transaction across 2 files, which rules out WAL. If size or privacy matters later, a retention setting or **Clear History** limits what the app keeps. |
 
 ## Beyond the roadmap
 
-- A History window: one row per song with the action taken, and buttons for **Not AI**, **Mark as AI** and **Report upstream**. It reads the main database and, on demand, the archive.
+- A History window: one row per song with the action taken, and buttons for **Not AI**, **Mark as AI** and **Report upstream**. It reads `db.sqlite`.
 - A REST API on top of the core package. The package has no UI imports so that a server can use it.
 - Other ways to reach the app. Today the app is only a menu bar extra, with no Dock icon and no other window. Apple's guidelines say that people, not the app, should decide whether the menu bar extra shows. They also suggest a second way to reach the app's functions, such as a Dock menu.[^1] The app follows neither yet.
 

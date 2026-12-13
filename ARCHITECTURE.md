@@ -2,7 +2,7 @@
 
 This file describes how Anti-AI Tunes is built and the rules the code must follow. It follows the ARCHITECTURE.md format: a short map of the code plus the rules that rarely change.[^1] Find code with symbol search. This file names types but does not link to them, because links go stale.
 
-Status: v0.8.0 in progress. Types marked *(planned)* do not exist yet. The rest is in the code. Update this file when an invariant or a boundary changes.
+Status: v0.8.0 released. v0.9.0 is next. Types marked *(planned)* do not exist yet. The rest is in the code. Update this file when an invariant or a boundary changes.
 
 ## Bird's-eye view
 
@@ -39,7 +39,6 @@ All logic lives here. It has no UI code.
 - `Source`: a subscribed list with its address, format, CSV column, names, ETag, and the times the names last changed and the host last answered.
 - `SourceRefresher`: downloads every list with `If-None-Match` at launch, every 24 hours and on **Refresh Now**, with a 10 MB cap. It never runs 2 refreshes of all lists at once. Any failure keeps the list's stored names and records why, in memory, for the Settings window and the menu. It also rejects a list that lost more than half its names. It calls `onChange` only when a list's names change. A download for a list that the user edited or removed meanwhile is dropped. Each download reads the list's current ETag, so a refresh of all lists never sends an ETag from before an edit. It downloads only `https` addresses, even from a hand-edited database. When the database cannot open, it keeps the default list in memory, so matching still works. It also adds, edits and removes lists. `SourceForm` holds the list sheet's fields, and `problem(_:)` says why a form cannot be saved: the address must be `https` with a host, a CSV list needs a column, and each address appears once. While the database cannot open, no form can be saved. An edit drops the list's names until its next download. A save without changes only downloads the list again, and accepts a list that lost more than half its names. The form lowercases the scheme and host, so the same list in other capitals counts as a duplicate. The `HTTPClient` adapter has a 15-second idle timeout, so a host that hangs does not hold up the other lists for long.
 - `Store`: the GRDB database (`db.sqlite`), its migrations and all queries. Migration `v4` adds `decision.label`, the name as Music showed it. Older decisions have none and show the normalised name. If the file cannot open, it saves nothing, and the menu says that changes are not saved.
-- `Archiver` *(planned)*: moves history rows beyond the newest N into the archive database.
 - `AppSettings`: the user's settings, saved through `SettingsStorage` (`UserDefaults` in the app, memory in tests): the last Settings pane, the action on a match and its delay (0 to 60 seconds, in steps of 5), the notification cap (0 means no limit) and whether songs the user favourited or disliked are disliked. It also reads and sets the login item. It never registers the login item on its own: only the user turns it on, following Apple's guidance.[^16] When the system waits for the user's approval, or the change fails, it gives a note for the Settings window.
 - `MenuState`: the view model. Views only render it. It offers **Mark as AI** for the current song, unless the artist is blank or already marked, or **Not AI** applies to the song. It also labels the notification button from `NotificationAccess`: **Turn On Notifications…** or **Show Notifications as Alerts…**, which opens the app's page in Notification settings.
 - Ports: `MusicControlling`, `Notifying`, `TimeSource`, `HTTPClient` and `LoginItem`. These protocols are the only way the package reaches the system. `MusicControlling` sends `next track`, `previous track`, `pause` and `play`. `HTTPBody.collect` enforces the response size cap for the `HTTPClient` adapter. `MusicControlling.dislikeCurrentTrack(name:artist:album:includeRated:)` dislikes the current song only if it is still the matched one, and returns the read-back as text, or nil on failure. Without `includeRated`, it leaves a song the user favourited or disliked alone and returns "rated". When another song plays, it returns "other song". It reads the rating only then, so the default path does not depend on it. `Dislike` maps the read-back to `.accepted`, `.ignored` or `.failed`, and "rated" to nil. A better dislike method later changes only the adapter.
@@ -58,7 +57,6 @@ Thin adapters and views. The folder is excluded from coverage as a whole. `Packa
 ### Data
 
 - `db.sqlite`: lists (`source`, `listedArtist`) and decisions (`decision`) and history (`play`). The daily notification cap counts `play` rows, so it has no table of its own.
-- `history-archive.sqlite` *(planned)*: older `play` rows, same schema.
 
 All files live in `~/Library/Application Support/AntiAITunes/`. Versions before 0.3.0 kept the default list in `default-list.json`. `Store` deletes that file.
 
@@ -84,7 +82,7 @@ MUST and MUST NOT have the meaning given in BCP 14 (RFC 2119 and RFC 8174).[^3][
 5. Song changes MUST come from the `playerInfo` notification. The app MUST NOT poll Music with Apple Events. One best-effort read of the current song at launch is allowed, because Music announces only changes. That read can fail for songs outside the library on some macOS versions.[^5]
 6. An action MUST run only if the matched track key equals the key of the latest `playerInfo`. This check MUST NOT use Apple Events.
 7. A dislike attempt MUST run before `next track`. Otherwise it lands on the wrong track. The app MUST NOT report a dislike unless the read-back returns `true`.
-8. A failed refresh or archive MUST NOT delete existing data.
+8. A failed refresh MUST NOT delete existing data.
 9. Code outside `Store` MUST NOT touch the database. Code outside `SourceRefresher` MUST NOT touch the network. The app MUST NOT start processes.
 10. Time MUST come from `TimeSource`. Tests MUST NOT sleep.
 11. A shipped migration MUST NOT change. Schema changes add a new migration.
@@ -101,7 +99,7 @@ MUST and MUST NOT have the meaning given in BCP 14 (RFC 2119 and RFC 8174).[^3][
 
 ### Errors
 
-Apple Event failures are best-effort, and the flow continues. A failed dislike is recorded as `failed` in its `play` row and still skips. When the dislike script finds another song, the app neither skips nor records an action. A rated song that the settings leave alone gets a null `dislike`. The other Apple Events report no error. Refresh failures keep the previous rows and show the error on the source. Archive failures roll back and show the error in Settings.
+Apple Event failures are best-effort, and the flow continues. A failed dislike is recorded as `failed` in its `play` row and still skips. When the dislike script finds another song, the app neither skips nor records an action. A rated song that the settings leave alone gets a null `dislike`. The other Apple Events report no error. Refresh failures keep the previous rows and show the error on the source.
 
 ### Time
 
@@ -109,7 +107,7 @@ All timers, delays and dates come from `TimeSource`. The notification cap counts
 
 ### Persistence
 
-GRDB handles the database and migrations. Lists and decisions are cached in memory, and updated with every write. History keeps the newest N rows (1,000 by default). Older rows move to the archive in one transaction.
+GRDB handles the database and migrations. Lists and decisions are cached in memory, and updated with every write. History keeps every row.
 
 ### Testing
 

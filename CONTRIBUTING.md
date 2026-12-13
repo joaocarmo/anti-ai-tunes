@@ -2,7 +2,7 @@
 
 Thank you for helping. This guide is for people and for AI coding agents. Agents should read [AGENTS.md](AGENTS.md) first.
 
-Status: v0.8.0 in progress.
+Status: v0.8.0 released. v0.9.0 is next.
 
 ## Before you start
 
@@ -66,7 +66,7 @@ Use Conventional Commits 1.0.0.[^2] Write the message in American English.
 ```text
 feat(matching): split artists on "feat."
 fix(store): keep old rows when a refresh fails
-docs: explain the archive setting
+docs: explain the notification cap
 ```
 
 Common types are `feat`, `fix`, `docs`, `test`, `refactor`, `ci` and `chore`. Mark breaking changes with `!` or a `BREAKING CHANGE:` footer.
