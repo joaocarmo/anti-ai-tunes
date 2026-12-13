@@ -80,11 +80,29 @@ struct MenuStateTests {
 
     @Test func offersNotAIAndWarnsWhenNotSaving() {
         let ai = Track(name: "Dust on the Wind", artist: "The Velvet Sundown", album: "Floating on Echoes")
-        let skip = Skip(key: ai.key, parts: ["the velvet sundown"], artists: "The Velvet Sundown")
+        let skip = Skip(key: ai.key, parts: ["the velvet sundown"], labels: ["The Velvet Sundown"])
         let menu = MenuState(nowPlaying: .waiting, undoable: skip, failure: "disk I/O error")
         #expect(menu.notAI == "Not AI: The Velvet Sundown")
         #expect(menu.warning == "Changes are not saved: disk I/O error")
         #expect(MenuState(nowPlaying: .waiting).notAI == nil)
+    }
+
+    @Test func offersMarkAsAIForAnArtistNotYetMarked() {
+        let song = Track(name: "Example Song", artist: "Example Artist", album: "Example Album")
+        func label(_ now: NowPlaying, undoable: Skip? = nil, decisions: [Decision] = []) -> String? {
+            MenuState(nowPlaying: now, undoable: undoable, decisions: decisions).markAI
+        }
+        #expect(label(.track(song, .playing)) == "Mark as AI: Example Artist")
+        #expect(label(.track(song, .paused)) == "Mark as AI: Example Artist")
+        #expect(label(.waiting) == nil)
+        #expect(label(.track(Track(name: "Live stream", artist: " ", album: ""), .playing)) == nil)
+        let skip = Skip(key: song.key, parts: ["example artist"], labels: ["Example Artist"])
+        #expect(label(.track(song, .playing), undoable: skip) == nil)
+        func decision(isAI: Bool) -> Decision {
+            Decision(name: "example artist", label: nil, isAI: isAI, decidedAt: .now)
+        }
+        #expect(label(.track(song, .playing), decisions: [decision(isAI: true)]) == nil)
+        #expect(label(.track(song, .playing), decisions: [decision(isAI: false)]) == "Mark as AI: Example Artist")
     }
 
     @Test func offersToFixNotificationsThatCanGoUnseen() {

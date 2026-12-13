@@ -1,10 +1,11 @@
 import AntiAITunesCore
 import SwiftUI
 
-/// The Settings window: a toolbar pane for general settings and one for the lists.
+/// The Settings window: toolbar panes for general settings, the lists and the user's decisions.
 struct SettingsView: View {
     @Bindable var settings: AppSettings
     let refresher: SourceRefresher
+    let coordinator: MatchCoordinator
 
     var body: some View {
         TabView(selection: $settings.settingsPane) {
@@ -14,6 +15,9 @@ struct SettingsView: View {
             ListsPane(refresher: refresher)
                 .tabItem { Label("Lists", systemImage: "list.bullet") }
                 .tag(SettingsPane.lists)
+            ArtistsPane(coordinator: coordinator)
+                .tabItem { Label("Artists", systemImage: "person.2") }
+                .tag(SettingsPane.artists)
         }
         .frame(width: 480)
     }
@@ -99,6 +103,51 @@ struct ListsPane: View {
             }
         } message: {
             Text("The app stops skipping the artists that only this list names.")
+        }
+    }
+}
+
+/// The artists the user marked as AI or Not AI, with buttons to remove a decision and to report an AI artist.
+struct ArtistsPane: View {
+    let coordinator: MatchCoordinator
+    @State private var selection: String?
+    @State private var confirmsRemoval = false
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        VStack(alignment: .leading) {
+            List(coordinator.decisions, selection: $selection) { decision in
+                VStack(alignment: .leading) {
+                    Text(decision.title)
+                    Text(decision.detail).foregroundStyle(.secondary)
+                }
+                .accessibilityElement(children: .combine)
+            }
+            .overlay {
+                if let placeholder = Decision.placeholder(for: coordinator.decisions) {
+                    ContentUnavailableView("No Artists", systemImage: "person.2", description: Text(placeholder))
+                }
+            }
+            .frame(minHeight: 180)
+            HStack {
+                Button("Remove Decision", systemImage: "minus") { confirmsRemoval = true }
+                    .disabled(selection == nil)
+                Spacer()
+                Button("Report…") {
+                    if let url = coordinator.reportURL(for: selection) { openURL(url) }
+                }
+                .disabled(coordinator.reportURL(for: selection) == nil)
+            }
+            .labelStyle(.iconOnly)
+        }
+        .padding()
+        .confirmationDialog("Remove this decision?", isPresented: $confirmsRemoval) {
+            Button("Remove", role: .destructive) {
+                coordinator.removeDecision(selection)
+                selection = nil
+            }
+        } message: {
+            Text("The app matches this artist only through the lists again.")
         }
     }
 }

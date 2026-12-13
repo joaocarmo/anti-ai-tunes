@@ -1,7 +1,8 @@
 import Foundation
 import Observation
 
-/// Follows the Music app, records each song, acts on songs by listed artists and undoes an action with **Not AI**.
+/// Follows the Music app, records each song, acts on songs by listed or marked artists and undoes an action with
+/// **Not AI**.
 @MainActor
 @Observable
 public final class MatchCoordinator {
@@ -9,6 +10,8 @@ public final class MatchCoordinator {
     public private(set) var nowPlaying = NowPlaying.waiting
     /// The most recent action that **Not AI** can still undo, or nil.
     public private(set) var lastSkip: Skip?
+    /// The user's decisions, newest first.
+    public private(set) var decisions: [Decision]
     /// The match whose action waits for the delay, or nil.
     private(set) var pending: Skip?
     @ObservationIgnored private(set) var pendingTask: Task<Void, Never>?
@@ -17,7 +20,6 @@ public final class MatchCoordinator {
     @ObservationIgnored private var checkedKey: String?
     // The song that started after `lastSkip`. Going back is safe only while it plays.
     @ObservationIgnored private var followerKey: String?
-    @ObservationIgnored private var allowed: Set<String>
     // The current song's history row, from the first time it plays.
     @ObservationIgnored private var play: Play?
     // Skipped songs whose dislike **Not AI** clears the next time they play.
@@ -30,7 +32,8 @@ public final class MatchCoordinator {
     private let listed: @MainActor () -> Set<String>
     private let calendar: Calendar
 
-    /// Creates a coordinator that acts on songs by the artists that `listed` returns, unless `store` allows them.
+    /// Creates a coordinator that acts on songs by the artists that `listed` returns or the user marked as AI, unless
+    /// the user allowed them.
     ///
     /// `calendar` sets the local day of the notification cap. `settings` sets the action, its delay, the cap and
     /// whether rated songs are disliked.
@@ -46,7 +49,7 @@ public final class MatchCoordinator {
         self.settings = settings
         self.calendar = calendar
         self.listed = listed
-        allowed = store.allowed()
+        decisions = store.decisions()
     }
 
     /// What **Not AI** in the menu applies to: the action that waits for its delay, or else the most recent one.
@@ -91,8 +94,7 @@ public final class MatchCoordinator {
     /// it plays the song again while it is still paused. If the dislike stuck, it clears it the next time the
     /// skipped song plays, for any skip.
     public func notAI(_ skip: Skip) async {
-        allowed.formUnion(skip.parts)
-        store.allow(skip.parts, at: clock.now)
+        decide(skip.parts, labels: skip.labels, isAI: false)
         if skip.key == pending?.key { return cancelPending() }
         // Compares keys, because the menu may still hold the match from before its delay ended.
         let latest = skip.key == lastSkip?.key ? lastSkip : nil
@@ -109,6 +111,38 @@ public final class MatchCoordinator {
         }
     }
 
+    /// Marks the artist of `track`, as one name, as AI, then checks the current song again.
+    ///
+    /// The current song gets the action, after the delay. A song with a blank artist is left alone.
+    public func markAI(_ track: Track) {
+        let name = Normalizer.normalize(track.artist)
+        guard !name.isEmpty else { return }
+        decide([name], labels: [track.artist], isAI: true)
+        recheck()
+    }
+
+    /// Removes the decision for `name`, then checks the current song again.
+    ///
+    /// Does nothing when `name` is nil.
+    public func removeDecision(_ name: String?) {
+        guard let name else { return }
+        decisions.removeAll { $0.name == name }
+        store.removeDecision(name: name)
+        recheck()
+    }
+
+    /// The form that reports the artist with the decision for `name`, or nil.
+    public func reportURL(for name: String?) -> URL? {
+        decisions.first { $0.name == name }?.reportURL
+    }
+
+    // Records the decisions in memory too, so they hold for this session when the database did not open.
+    private func decide(_ names: [String], labels: [String], isAI: Bool) {
+        let new = zip(names, labels).map { Decision(name: $0, label: $1, isAI: isAI, decidedAt: clock.now) }
+        decisions = new + decisions.filter { !names.contains($0.name) }
+        store.decide(new)
+    }
+
     private func goBack() async {
         guard let follower = followerKey, nowPlaying.currentTrack?.key == follower, music.isRunning else { return }
         music.previousTrack()
@@ -121,10 +155,14 @@ public final class MatchCoordinator {
         guard case .track(let track, .playing) = nowPlaying else { return }
         if play == nil { play = Play(key: track.key, id: store.addPlay(track, at: clock.now)) }
         let listed = listed()
-        // An empty list has not loaded yet. `recheck()` runs when it arrives.
-        guard track.key != checkedKey, !listed.isEmpty else { return }
+        let marked = Set(decisions.filter(\.isAI).map(\.name))
+        guard track.key != checkedKey else { return }
+        // Nothing to match, for example before the list loads. `recheck()` runs when it changes.
+        guard !listed.isEmpty || !marked.isEmpty else { return cancelPending() }
         checkedKey = track.key
-        let verdict = Verdict(parts: track.artistParts(), listed: listed, allowed: allowed)
+        let verdict = Verdict(
+            parts: track.artistParts(), listed: listed, allowed: Set(decisions.filter { !$0.isAI }.map(\.name)),
+            marked: marked)
         if !verdict.isMatch, Normalizer.normalize(track.artist).isEmpty, mayNotify() {
             notifier.post(title: "Couldn't detect the artist for \(track.name)", body: "")
         }
@@ -133,8 +171,7 @@ public final class MatchCoordinator {
         guard pending == nil, play?.acted != true else { return }
         let names = verdict.matched.map { Self.displayName($0, in: track.artist + " " + track.name) }
         let match = Skip(
-            key: track.key, parts: verdict.matched, artists: names.joined(separator: ", "),
-            action: settings.matchAction)
+            key: track.key, parts: verdict.matched, labels: names, action: settings.matchAction)
         let delay = settings.actionDelay
         // Without a delay, this runs in the same main-actor turn as the `playerInfo` that matched, so the key is
         // still the latest.
@@ -184,18 +221,20 @@ public final class MatchCoordinator {
         play?.acted = true
         lastSkip = match
         followerKey = nil
-        if mayNotify() {
+        // A new decision on the matched names starts the count again.
+        let decided = decisions.filter { match.parts.contains($0.name) }.map(\.decidedAt).max()
+        if mayNotify(since: decided) {
             notifier.post(title: "\(match.action.verb) \(match.artists) (AI)", body: track.name, skip: match)
         }
     }
 
     /// Returns true and records the notification, unless this play already got one or the song reached the daily cap.
     ///
-    /// A cap of 0 means no limit.
-    private func mayNotify() -> Bool {
+    /// The cap counts from local midnight, or from `decided` when that is later. A cap of 0 means no limit.
+    private func mayNotify(since decided: Date? = nil) -> Bool {
         let cap = settings.notificationCap
-        guard var play, !play.notified,
-            cap == 0 || store.notificationCount(trackKey: play.key, since: calendar.startOfDay(for: clock.now)) < cap
+        let start = max(calendar.startOfDay(for: clock.now), decided ?? .distantPast)
+        guard var play, !play.notified, cap == 0 || store.notificationCount(trackKey: play.key, since: start) < cap
         else { return false }
         play.notified = true
         self.play = play

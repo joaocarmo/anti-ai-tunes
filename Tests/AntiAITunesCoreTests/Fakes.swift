@@ -144,6 +144,16 @@ func temporarySettings(_ defaults: MemoryStorage = MemoryStorage(), loginItem: F
     AppSettings(defaults: defaults, loginItem: loginItem ?? FakeLoginItem(log: EventLog()))
 }
 
+extension Store {
+    /// Records a Not AI decision without a label for each name.
+    func allow(_ names: [String], at date: Date) {
+        decide(names.map { Decision(name: $0, label: nil, isAI: false, decidedAt: date) })
+    }
+
+    /// The names with a Not AI decision.
+    func allowed() -> Set<String> { Set(decisions().filter { !$0.isAI }.map(\.name)) }
+}
+
 /// A store in a new temporary directory.
 @MainActor
 func temporaryStore(_ directory: URL = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString))

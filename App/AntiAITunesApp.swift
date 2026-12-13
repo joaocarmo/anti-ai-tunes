@@ -13,6 +13,9 @@ struct AntiAITunesApp: App {
             if let skip = model.coordinator.undoable, let label = model.menu.notAI {
                 Button(label) { Task { await model.coordinator.notAI(skip) } }
             }
+            if let track = model.coordinator.nowPlaying.currentTrack, let label = model.menu.markAI {
+                Button(label) { model.coordinator.markAI(track) }
+            }
             Divider()
             Menu("AI List") {
                 ForEach(Array(model.menu.listDetails.enumerated()), id: \.offset) { _, line in
@@ -37,7 +40,7 @@ struct AntiAITunesApp: App {
                 .keyboardShortcut("q")
         }
         Settings {
-            SettingsView(settings: model.settings, refresher: model.refresher)
+            SettingsView(settings: model.settings, refresher: model.refresher, coordinator: model.coordinator)
         }
     }
 }
@@ -53,7 +56,7 @@ final class AppModel {
     var menu: MenuState {
         MenuState(
             nowPlaying: coordinator.nowPlaying, sources: refresher.sources, listsFailed: refresher.hasErrors,
-            undoable: coordinator.undoable,
+            undoable: coordinator.undoable, decisions: coordinator.decisions,
             failure: store.failure, notifications: notifications, bundleID: Bundle.main.bundleIdentifier)
     }
     @ObservationIgnored private var observer: MusicObserverAdapter?

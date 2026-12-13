@@ -30,15 +30,19 @@ public struct Skip: Equatable, Sendable {
 
     let key: String
     let parts: [String]
-    let artists: String
+    /// The matched names as Music shows them, 1 per part.
+    let labels: [String]
     /// Whether the dislike before the skip stuck, so **Not AI** must clear it.
     var disliked = false
     /// What the app did with the song.
     var action = MatchAction.skip
 
+    /// The matched names as Music shows them.
+    var artists: String { labels.joined(separator: ", ") }
+
     /// The notification payload that `init?(action:userInfo:)` reads back.
     public var userInfo: [AnyHashable: Any] {
-        ["key": key, "parts": parts, "artists": artists, "disliked": disliked, "action": action.rawValue]
+        ["key": key, "parts": parts, "labels": labels, "disliked": disliked, "action": action.rawValue]
     }
 }
 
@@ -46,13 +50,16 @@ extension Skip {
     /// Creates a skip from a notification response.
     ///
     /// Returns nil unless the response is the **Not AI** action with a skip payload. A payload without `disliked`
-    /// parses as not disliked, and one without `action` as a skip.
+    /// parses as not disliked, and one without `action` as a skip. A payload without 1 label per part uses the parts,
+    /// as older versions posted none.
     public init?(action: String, userInfo: [AnyHashable: Any]) {
         guard action == Self.notAIAction, let key = userInfo["key"] as? String,
-            let parts = userInfo["parts"] as? [String], let artists = userInfo["artists"] as? String
+            let parts = userInfo["parts"] as? [String]
         else { return nil }
+        let labels = userInfo["labels"] as? [String] ?? []
         self.init(
-            key: key, parts: parts, artists: artists, disliked: userInfo["disliked"] as? Bool ?? false,
+            key: key, parts: parts, labels: labels.count == parts.count ? labels : parts,
+            disliked: userInfo["disliked"] as? Bool ?? false,
             action: (userInfo["action"] as? String).flatMap(MatchAction.init(rawValue:)) ?? .skip)
     }
 }

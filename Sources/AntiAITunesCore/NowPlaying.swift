@@ -25,7 +25,8 @@ public enum NowPlaying: Equatable, Sendable {
         return false
     }
 
-    var currentTrack: Track? {
+    /// The song that is loaded, or nil.
+    public var currentTrack: Track? {
         if case .track(let track, _) = self { return track }
         return nil
     }

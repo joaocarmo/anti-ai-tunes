@@ -24,7 +24,7 @@ This file lists what comes next and in which order. It also records the product 
 | 9 | v0.5.0 | Settings: launch at login, notification cap, dislike of songs the user rated. Notification-style warning. macOS 26 or later. The new views are checked with VoiceOver. | Done |
 | 10 | v0.6.0 | Action on match (skip, pause or nothing), after a delay of 0 to 60 seconds. | Done |
 | 11 | v0.7.0 | Subscribed lists: add, edit and remove lists, `csv` and `lines` formats. | Done |
-| 12 | v0.8.0 | Manual control: mark as AI, report upstream, list of decisions. | Planned |
+| 12 | v0.8.0 | Manual control: mark as AI, report upstream, list of decisions. | Done |
 | 13 | v0.9.0 | History archive. | Planned |
 | 14 | v0.10.0 | Polish: app icon, menu-bar icon, About panel with the version. Check for a newer release, with an off switch (no auto-update). Check whether a download made by the app skips the Gatekeeper prompt on each update. Localisation in British English (`en-GB`) and European Portuguese (`pt-PT`). | Planned |
 | 15 | v1.0.0 | Stable release, after v0.10.0 runs for a while with no open bugs. | Planned |

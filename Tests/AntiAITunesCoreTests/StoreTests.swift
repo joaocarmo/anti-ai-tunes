@@ -19,10 +19,34 @@ struct StoreTests {
 
     @Test func keepsDecisionsAcrossLaunches() {
         let store = Store(directory: directory)
-        #expect(store.allowed().isEmpty)
-        store.allow(["the velvet sundown", "atomship"], at: date)
-        store.allow(["the velvet sundown"], at: date.addingTimeInterval(1))
-        #expect(Store(directory: directory).allowed() == ["the velvet sundown", "atomship"])
+        #expect(store.decisions().isEmpty)
+        let ai = Decision(name: "the velvet sundown", label: "The Velvet Sundown", isAI: true, decidedAt: date)
+        let allowed = Decision(name: "atomship", label: nil, isAI: false, decidedAt: date.addingTimeInterval(1))
+        store.decide([ai, allowed])
+        #expect(Store(directory: directory).decisions() == [allowed, ai])
+        let flipped = Decision(
+            name: "the velvet sundown", label: "THE VELVET SUNDOWN", isAI: false, decidedAt: date.addingTimeInterval(2))
+        store.decide([flipped])
+        #expect(store.decisions() == [flipped, allowed])
+        store.removeDecision(name: "atomship")
+        #expect(Store(directory: directory).decisions() == [flipped])
+    }
+
+    @Test func keepsTheDecisionsOfAnOlderDatabase() throws {
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        do {
+            let queue = try DatabaseQueue(path: directory.appendingPathComponent("db.sqlite").path)
+            try Store.migrator.migrate(queue, upTo: "v3")
+            try queue.write {
+                try $0.execute(
+                    sql: "INSERT INTO decision (name, verdict, decidedAt) VALUES ('atomship', 'allow', ?)",
+                    arguments: [date])
+            }
+        }
+        #expect(
+            Store(directory: directory).decisions() == [
+                Decision(name: "atomship", label: nil, isAI: false, decidedAt: date)
+            ])
     }
 
     @Test func addsSavesReplacesChecksAndRemovesALists() throws {

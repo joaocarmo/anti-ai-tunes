@@ -10,6 +10,8 @@ public struct MenuState: Equatable, Sendable {
     public let listDetails: [String]
     /// The label of the **Not AI** item, or nil when there is nothing to undo.
     public let notAI: String?
+    /// The label of the **Mark as AI** item, or nil when the current song has no artist to mark.
+    public let markAI: String?
     /// Why changes are not saved, or nil.
     public let warning: String?
     /// The label of the button that opens Notification settings, or nil while notifications show as alerts.
@@ -17,18 +19,25 @@ public struct MenuState: Equatable, Sendable {
     /// The app's page in Notification settings.
     public let notificationSettings: URL
 
-    /// Creates the menu text for `nowPlaying`, the lists, what **Not AI** undoes, a store failure and the
-    /// notification access.
+    /// Creates the menu text for `nowPlaying`, the lists, what **Not AI** undoes, the user's decisions, a store failure
+    /// and the notification access.
+    ///
+    /// **Mark as AI** is left out for the song that **Not AI** applies to, and for an artist already marked.
     ///
     /// `listsFailed` says whether any list failed its last refresh.
     ///
     /// `bundleID` is the app's bundle identifier, for the Notification settings page.
     public init(
         nowPlaying: NowPlaying, sources: [Source] = [], listsFailed: Bool = false, undoable: Skip? = nil,
-        failure: String? = nil,
+        decisions: [Decision] = [], failure: String? = nil,
         notifications: NotificationAccess? = nil, bundleID: String? = nil
     ) {
         notAI = undoable.map { "Not AI: \($0.artists)" }
+        markAI = nowPlaying.currentTrack.flatMap { track in
+            let name = Normalizer.normalize(track.artist)
+            let marked = decisions.contains { $0.isAI && $0.name == name }
+            return name.isEmpty || marked || track.key == undoable?.key ? nil : "Mark as AI: \(track.artist)"
+        }
         warning = failure.map { "Changes are not saved: \($0)" }
         notificationButton =
             switch notifications {
