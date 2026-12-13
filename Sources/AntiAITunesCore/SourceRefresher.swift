@@ -7,27 +7,44 @@ public enum SourceFormat: String, CaseIterable, Sendable {
     case csv
     /// A text file with 1 name per line.
     case lines
+    /// A JSON file with the names at a path, such as `artists[].name`.
+    case json
+
+    /// The format that a file with `pathExtension` usually has, or nil.
+    init?(pathExtension: String) {
+        switch pathExtension.lowercased() {
+        case "csv": self = .csv
+        case "txt": self = .lines
+        case "json": self = .json
+        default: return nil
+        }
+    }
 
     /// The name the list form shows.
     public var label: String {
         switch self {
         case .csv: "CSV"
         case .lines: "Text, 1 name per line"
+        case .json: "JSON"
         }
     }
 
-    /// Returns the normalized names in `text`, without blank names, or nil when a CSV file has no such column.
+    /// Returns the normalized names in `text`, without blank names, and how many JSON entries had no name.
     ///
-    /// Every other line counts, including lines that start with `#`, because real artist names do. A leading byte
-    /// order mark is dropped, as Windows Notepad adds one.
-    func names(in text: String, column: String?) -> Set<String>? {
+    /// Returns nil when a CSV file has no column `field` or a JSON file has nothing at the path `field`. In the
+    /// `lines` format every other line counts, including lines that start with `#`, because real artist names do. A
+    /// leading byte order mark is dropped, as Windows Notepad adds one.
+    func names(in text: String, field: String?) -> (names: [String], skipped: Int)? {
         switch self {
         case .csv:
-            CSVNames.parse(text, column: column ?? "").map(Set.init)
+            CSVNames.parse(text, column: field ?? "").map { ($0, 0) }
         case .lines:
-            Set(
+            (
                 text.drop { $0 == "\u{FEFF}" }.split(whereSeparator: \.isNewline)
-                    .map { Normalizer.normalize(String($0)) }.filter { !$0.isEmpty })
+                    .map { Normalizer.normalize(String($0)) }.filter { !$0.isEmpty }, 0
+            )
+        case .json:
+            JSONNames.parse(text, path: field ?? "")
         }
     }
 }
@@ -38,9 +55,11 @@ public struct Source: Equatable, Identifiable, Sendable {
     public let id: Int64
     let url: URL
     let format: SourceFormat
-    /// The CSV column that holds the names, or nil for the `lines` format.
-    let csvColumn: String?
+    /// The CSV column or the JSON path that holds the names, or nil for the `lines` format.
+    let field: String?
     var names: Set<String> = []
+    /// How many entries of the last download had no name.
+    var skipped = 0
     var etag: String?
     /// When a download last brought different names.
     var changedAt: Date?
@@ -49,7 +68,7 @@ public struct Source: Equatable, Identifiable, Sendable {
 
     /// Whether `other` is the same list with the same address and format.
     func isSameList(as other: Source) -> Bool {
-        id == other.id && url == other.url && format == other.format && csvColumn == other.csvColumn
+        id == other.id && url == other.url && format == other.format && field == other.field
     }
 }
 
@@ -58,11 +77,20 @@ public struct SourceForm: Equatable, Identifiable, Sendable {
     /// The list being edited, or nil for a new one.
     public let id: Int64?
     /// The address as the user typed it.
-    public var url = ""
+    ///
+    /// An address that ends in `.csv`, `.txt` or `.json` sets the format, which the user can change afterwards.
+    public var url = "" {
+        didSet {
+            let address = URL(string: url.trimmingCharacters(in: .whitespacesAndNewlines))
+            if let detected = address.flatMap({ SourceFormat(pathExtension: $0.pathExtension) }) { format = detected }
+        }
+    }
     /// How the file holds its names.
     public var format = SourceFormat.csv
-    /// The CSV column that holds the names, which the `lines` format ignores.
-    public var csvColumn = "artist"
+    /// The CSV column that holds the names.
+    var csvColumn = "artist"
+    /// The JSON path to the names.
+    var jsonPath = "artists[].name"
 
     /// A form for a new list.
     public init() { id = nil }
@@ -71,15 +99,24 @@ public struct SourceForm: Equatable, Identifiable, Sendable {
         id = source.id
         url = source.url.absoluteString
         format = source.format
-        csvColumn = source.csvColumn ?? "artist"
+        if let field = source.field { self.field = field }
     }
 
     /// The sheet title.
     public var title: String { id == nil ? "Add List" : "Edit List" }
-    /// Whether the form shows the column field.
-    public var needsColumn: Bool { format == .csv }
-    /// The column to store: trimmed for CSV, nil for the `lines` format.
-    var column: String? { needsColumn ? csvColumn.trimmingCharacters(in: .whitespaces) : nil }
+    /// Whether the form shows the field that locates the names.
+    public var needsField: Bool { format != .lines }
+    /// The label of the field that locates the names.
+    public var fieldLabel: String { format == .json ? "Path" : "Column" }
+    /// The CSV column or the JSON path, whichever the format uses.
+    public var field: String {
+        get { format == .json ? jsonPath : csvColumn }
+        set {
+            if format == .json { jsonPath = newValue } else { csvColumn = newValue }
+        }
+    }
+    /// The field to store: trimmed, or nil for the `lines` format.
+    var storedField: String? { needsField ? field.trimmingCharacters(in: .whitespaces) : nil }
     /// The address as an `https` URL with a host, or nil.
     ///
     /// The scheme and host are lowercased, so the same list in other capitals counts as a duplicate.
@@ -112,6 +149,10 @@ public struct SourceRow: Equatable, Identifiable, Sendable {
 @Observable
 public final class SourceRefresher {
     static let maxBytes = 10_000_000
+    /// The most entries a list may have.
+    ///
+    /// A larger list fails, because cutting it short would drop names at random.
+    static let maxEntries = 100_000
     /// The default list, CennoxX `SpotifyAiArtists.csv`, which migration `v3` adds to a new database.
     static let defaultURL = URL(
         string: "https://raw.githubusercontent.com/CennoxX/spotify-ai-blocker/main/SpotifyAiArtists.csv")!
@@ -139,7 +180,7 @@ public final class SourceRefresher {
         self.clock = clock
         sources =
             store.failure == nil
-            ? store.sources() : [Source(id: 0, url: Self.defaultURL, format: .csv, csvColumn: "artist")]
+            ? store.sources() : [Source(id: 0, url: Self.defaultURL, format: .csv, field: "artist")]
     }
 
     /// The names on all lists.
@@ -153,11 +194,17 @@ public final class SourceRefresher {
         sources.map { source in
             let host = source.url.host.map { [$0] } ?? []
             let file = source.url.lastPathComponent
+            let skipped =
+                switch source.skipped {
+                case 0: [String]()
+                case 1: ["1 entry without a name"]
+                default: ["\(source.skipped.formatted()) entries without a name"]
+                }
             let changed = source.changedAt.map { ["Changed \(MenuState.text($0))"] } ?? []
             let checked = source.checkedAt.map { "Checked \(MenuState.text($0))" } ?? "Not checked yet"
             return SourceRow(
                 id: source.id, title: file == "/" || file.isEmpty ? host.joined() : file,
-                detail: (host + [MenuState.count(source.names.count, "artist")] + changed + [checked]).joined(
+                detail: (host + [MenuState.count(source.names.count, "artist")] + skipped + changed + [checked]).joined(
                     separator: " · "),
                 error: errors[source.id])
         }
@@ -172,7 +219,12 @@ public final class SourceRefresher {
     public func problem(_ form: SourceForm) -> String? {
         if store.failure != nil { return "Changes can't be saved, because the database didn't open." }
         guard let url = form.address else { return "Enter an address that starts with https://." }
-        if form.column?.isEmpty == true { return "Enter the column that holds the artist names." }
+        if form.format == .csv, form.storedField?.isEmpty == true {
+            return "Enter the column that holds the artist names."
+        }
+        if form.format == .json, let path = form.storedField, JSONNames.steps(path) == nil {
+            return "Enter the path to the artist names, such as artists[].name."
+        }
         if sources.contains(where: { $0.url == url && $0.id != form.id }) { return "This list is already added." }
         return nil
     }
@@ -184,18 +236,18 @@ public final class SourceRefresher {
     public func save(_ form: SourceForm) async {
         guard problem(form) == nil, let url = form.address else { return }
         if let old = sources.first(where: { $0.id == form.id }), old.url == url, old.format == form.format,
-            old.csvColumn == form.column
+            old.field == form.storedField
         {
             return await refresh(old, acceptsFewer: true)
         }
         let id: Int64?
         if let edited = form.id {
-            id = store.updateSource(id: edited, url: url, format: form.format, csvColumn: form.column) ? edited : nil
+            id = store.updateSource(id: edited, url: url, format: form.format, field: form.storedField) ? edited : nil
         } else {
-            id = store.addSource(url: url, format: form.format, csvColumn: form.column)
+            id = store.addSource(url: url, format: form.format, field: form.storedField)
         }
         guard let id else { return }
-        let source = Source(id: id, url: url, format: form.format, csvColumn: form.column)
+        let source = Source(id: id, url: url, format: form.format, field: form.storedField)
         if let index = sources.firstIndex(where: { $0.id == id }) {
             sources[index] = source
             errors[id] = nil
@@ -266,12 +318,16 @@ public final class SourceRefresher {
             let text = String(decoding: response.body, as: UTF8.self)
             // A web page usually means the address points to a page about the list, not to the file.
             let start = text.drop(while: { $0.isWhitespace || $0 == "\u{FEFF}" }).prefix(9).lowercased()
-            if old.format == .lines, start.hasPrefix("<!doctype") || start.hasPrefix("<html") {
+            if old.format != .csv, start.hasPrefix("<!doctype") || start.hasPrefix("<html") {
                 return "The address returned a web page, not a list."
             }
-            guard let parsed = old.format.names(in: text, column: old.csvColumn) else {
-                return "The list has no \"\(old.csvColumn ?? "")\" column."
+            guard let list = old.format.names(in: text, field: old.field) else {
+                return "The list has no \"\(old.field ?? "")\" \(old.format == .json ? "field" : "column")."
             }
+            guard list.names.count + list.skipped <= Self.maxEntries else {
+                return "The list has more than \(Self.maxEntries.formatted()) entries."
+            }
+            let parsed = Set(list.names)
             guard !parsed.isEmpty else { return "The list is empty." }
             // A list that lost more than half its names is more likely broken than cleaned up.
             guard acceptsFewer || parsed.count * 2 >= old.names.count else {
@@ -279,6 +335,7 @@ public final class SourceRefresher {
                     + "To use the smaller list, choose Edit List… and click Save."
             }
             sources[index].names = parsed
+            sources[index].skipped = list.skipped
             sources[index].etag = response.etag
             sources[index].changedAt = parsed == old.names ? old.changedAt : clock.now
             sources[index].checkedAt = clock.now

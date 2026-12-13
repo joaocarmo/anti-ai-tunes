@@ -166,8 +166,8 @@ struct SourceSheet: View {
                 Picker("Format", selection: $form.format) {
                     ForEach(SourceFormat.allCases, id: \.self) { Text($0.label).tag($0) }
                 }
-                if form.needsColumn {
-                    TextField("Column", text: $form.csvColumn)
+                if form.needsField {
+                    TextField(form.fieldLabel, text: $form.field)
                 }
                 if let problem = refresher.problem(form) {
                     Text(problem).foregroundStyle(.secondary)
