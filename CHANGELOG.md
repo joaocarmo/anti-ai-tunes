@@ -6,6 +6,8 @@ The format is based on Keep a Changelog 1.1.0.[^1] This project follows Semantic
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-13
+
 ### Added
 
 - Settings chooses what the app does with a song by an AI artist: skip it, pause it or do nothing. Skip is the default.
@@ -88,7 +90,8 @@ The format is based on Keep a Changelog 1.1.0.[^1] This project follows Semantic
 - Project documentation, community files and issue and pull request templates.
 - A roadmap and an increment-based workflow for contributors.
 
-[unreleased]: https://github.com/joaocarmo/anti-ai-tunes/compare/v0.5.0...HEAD
+[unreleased]: https://github.com/joaocarmo/anti-ai-tunes/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/joaocarmo/anti-ai-tunes/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/joaocarmo/anti-ai-tunes/compare/v0.4.1...v0.5.0
 [0.4.1]: https://github.com/joaocarmo/anti-ai-tunes/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/joaocarmo/anti-ai-tunes/compare/v0.3.1...v0.4.0
