@@ -23,7 +23,7 @@ This file lists what comes next and in which order. It also records the product 
 | 8 | v0.4.1 | **Not AI** goes back only from the song after the skip. | Done |
 | 9 | v0.5.0 | Settings: launch at login, notification cap, dislike of songs the user rated. Notification-style warning. macOS 26 or later. The new views are checked with VoiceOver. | Done |
 | 10 | v0.6.0 | Action on match (skip, pause or nothing), after a delay of 0 to 60 seconds. | Done |
-| 11 | v0.7.0 | Subscribed lists: add and edit lists, `lines` format, transform command. | Next |
+| 11 | v0.7.0 | Subscribed lists: add, edit and remove lists, `csv` and `lines` formats. | Done |
 | 12 | v0.8.0 | Manual control: mark as AI, report upstream, list of decisions. | Planned |
 | 13 | v0.9.0 | History archive. | Planned |
 | 14 | v0.10.0 | Polish: app icon, menu-bar icon, About panel with the version. Check for a newer release, with an off switch (no auto-update). Check whether a download made by the app skips the Gatekeeper prompt on each update. Localisation in British English (`en-GB`) and European Portuguese (`pt-PT`). | Planned |
@@ -46,14 +46,13 @@ Increment 3 shipped as v0.1.1. The v0.1.0 release has no build attached (see CHA
 | Undo (**Not AI**) | Store `allow` for each matched part. Go back with `previous track`. Wait 1 second. If the song after the skip still plays, send `previous track` once more. Stop after 2 calls. The app waits a fixed 1 second. It goes back only for the most recent action, while the song after it plays. **Not AI** finds that action by its song, so an older notification for the same song undoes it too. **Not AI** for another song is only allowed. After a pause, **Not AI** plays the song again while it is still current and paused. After nothing, it only allows. **Not AI** is in the notification and the menu, because banners disappear on a timer. Clear the dislike only if it stuck. |
 | No artist | A song with a name but no artist gets 1 notification: "Couldn't detect the artist for <name>". |
 | Notification cap | After N notifications (default 3) for the same key on one day, the app acts silently. 0 means no cap. Counts reset at local midnight and when a decision changes. The counts come from the history rows that got a notification. |
-| Lists | Subscriptions with a URL and a format (`csv` with a column, or `lines`). An optional local transform command reads the download on stdin. Refresh at launch, every 24 hours and on demand, with ETag. Default list: CennoxX `SpotifyAiArtists.csv`. |
+| Lists | Subscriptions with an `https` URL and a format (`csv` with a column, or `lines`). Refresh at launch, every 24 hours and on demand, with ETag. Default list: CennoxX `SpotifyAiArtists.csv`. It is a normal row: the user can edit or remove it, and the app adds it only to a new database. A failed refresh keeps the list's names and shows why. The transform command was dropped in v0.7.0: `csv` and `lines` cover the known lists, and it would have been the app's only shell surface. |
 | History | 1 row per song played. The newest 1,000 rows stay in `db.sqlite`. Older rows move to `history-archive.sqlite` in the same folder. |
 | Storage | SQLite through GRDB, in `~/Library/Application Support/AntiAITunes/`. Settings in `UserDefaults`. |
 | Library songs | Treated like any other song. |
 | Manual decisions | **Not AI** stores `allow` for each matched part, so "A & B" with A listed allows A. **Mark as AI** stores `skip` for the whole artist string, so marking "A & B" does not cover A alone. |
 | Report upstream | Opens `https://github.com/CennoxX/spotify-ai-blocker/issues/new?template=ai-artist.yml&artist_name=<name>`. That form also requires Spotify artist and track URLs, which the user adds by hand. |
 | Notification settings | At launch, after the permission prompt and when the app becomes active, it reads `UNNotificationSettings`. If notifications are off or `alertStyle` is not `.alert`, the menu shows a button (**Turn On Notifications…** or **Show Notifications as Alerts…**) that opens `x-apple.systempreferences:com.apple.Notifications-Settings.extension?id=<bundle id>`. |
-| Transform command | Local settings only, never from a list. Runs `/bin/zsh -c <command>` with the download on stdin and expects 1 name per line. 30-second timeout and an output cap. On failure the previous rows stay. |
 | Launch at login | `SMAppService.mainApp`, off by default. The user turns it on in Settings. The app never registers it on its own, as Apple recommends. |
 | Default list storage | v0.2.x used a JSON cache file (`default-list.json`). From v0.3.0 the list lives in `db.sqlite`, and the old file is deleted. |
 | Releases | Signed with one self-signed certificate. Not notarised. |

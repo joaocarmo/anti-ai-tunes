@@ -32,7 +32,7 @@ xattr -dr com.apple.quarantine /Applications/AntiAITunes.app
 ## How it works
 
 - The Music app announces every new song. Anti-AI Tunes reads the artist from that announcement.
-- It checks the artist against the default AI list. The list updates once a day. Lists you subscribe to come later *(planned)*.
+- It checks the artist against AI-artist lists. The default list is already there. In Settings › Lists, you can add more by address, edit them or remove them. A list is a CSV file with a column of names, or a text file with 1 name per line. The app checks every list once a day, and **Refresh Now** in the menu checks them at once.
 - On a match, it skips the song by default. Before a skip, it also tries to mark the song as "Suggest Less". In Settings, you can leave songs you favourited or disliked unmarked.
 - In Settings, you can choose to pause the song or do nothing in place of a skip. You can also make the app wait up to 60 seconds before it acts.
 - A notification tells you what happened. Click **Not AI** to undo it and allow the artist from then on. The menu offers **Not AI** for the last action too, and during the wait.

@@ -2,7 +2,7 @@
 
 Anti-AI Tunes is a macOS menu-bar app. It skips AI-generated artists in the Music app (Apple Music). Stack: Swift, SwiftUI, SQLite through GRDB.
 
-Status: v0.6.0 released. v0.7.0 is next. The menu-bar app shows the current song, skips or pauses songs by artists on the default AI list, after an optional delay, and undoes the action with **Not AI**. It records each song in a history. ARCHITECTURE.md marks planned types.
+Status: v0.7.0 in progress. The menu-bar app shows the current song, skips or pauses songs by artists on the default AI list, after an optional delay, and undoes the action with **Not AI**. It records each song in a history. ARCHITECTURE.md marks planned types.
 
 This file follows the AGENTS.md convention.[^1] Claude Code reads it directly, so the repo has no `CLAUDE.md`.[^2]
 
@@ -67,7 +67,6 @@ Agents often run in a Linux container without Xcode.
 - [ ] Detect song changes only from the `com.apple.Music.playerInfo` notification. Never poll Music. One read of the current song at launch is allowed.
 - [ ] Act on a track only while its key matches the latest `playerInfo`.
 - [ ] Attempt the dislike before `next track`. Never claim a dislike unless the read-back says `true`.
-- [ ] Downloaded list data reaches a transform command only on stdin. It never becomes part of a shell command.
 - [ ] All database access goes through `Store`.
 - [ ] All time goes through `TimeSource`. Tests never sleep.
 - [ ] No paid services, accounts or APIs.

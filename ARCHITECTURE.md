@@ -2,7 +2,7 @@
 
 This file describes how Anti-AI Tunes is built and the rules the code must follow. It follows the ARCHITECTURE.md format: a short map of the code plus the rules that rarely change.[^1] Find code with symbol search. This file names types but does not link to them, because links go stale.
 
-Status: v0.6.0 released. v0.7.0 is next. Types marked *(planned)* do not exist yet. The rest is in the code. Update this file when an invariant or a boundary changes.
+Status: v0.7.0 in progress. Types marked *(planned)* do not exist yet. The rest is in the code. Update this file when an invariant or a boundary changes.
 
 ## Bird's-eye view
 
@@ -17,7 +17,7 @@ Music.app --playerInfo--> MusicObserverAdapter --PlayerEvent--> MatchCoordinator
                                                                    |-- Notifying --> notification with "Not AI"
                                                                    '-- Store --> SQLite (history, decisions)
 
-SourceRefresher --HTTP + ETag--> [TransformRunner] --> SourceParser --> Store (listed artists)
+SourceRefresher --HTTP + ETag--> SourceFormat (csv or lines) --> Store (listed artists)
 ```
 
 ## Codemap
@@ -33,13 +33,13 @@ All logic lives here. It has no UI code.
 - `NowPlaying`: applies events to the current state and reports when a different song starts, so repeats count once.
 - `MatchCoordinator`: the core flow. It owns `NowPlaying` and checks each song once, the first time it plays. It records 1 `play` row per song. On a match, it runs the action from `AppSettings` (skip, pause or nothing) and notifies. Before a skip it tries the dislike. When the settings leave rated songs alone, the dislike call leaves a song the user favourited or disliked as it is. A song without an artist and without a match gets a notification that says so. A play gets at most 1 notification. A song gets at most the `AppSettings` cap on one local day (default 3, 0 means no limit), counted from its `play` rows. The calendar for the local day is passed in. Without a delay, it acts in the same main-actor turn as the matching `playerInfo`, so the key is still the latest (invariant 6). With a delay, it keeps the match as `pending` and sleeps through `TimeSource`. After the delay it acts only if the song still has the matched key and plays. A pause or a stop holds the action until the same song plays again. Another song, **Not AI**, or a recheck that no longer matches cancels it. The menu offers **Not AI** for the pending match through `undoable`. It sends Apple Events only while `MusicControlling.isRunning` is true. **Not AI** allows every matched part. It finds the action to undo by track key, so a menu item from before the delay ended still undoes the action. For the most recent skip, and only while the song after it plays, it also sends `previous track`, waits 1 second, and sends it once more if the song after the skip still plays. The first call may only restart the current song. If the dislike stuck, it clears it the next time the skipped song plays while the app runs, for any skip, because the call acts on the current song. After a pause, **Not AI** plays the song again while it is still current and paused. After nothing, it only allows.
 - `Skip` and `MatchAction`: the track key, matched parts, display names and action (skip, pause or nothing) of a match, and the notification payload that brings them back to **Not AI**, even after a relaunch.
-- `CSVNames`: parses a `csv` body (RFC 4180) and returns the normalised names in a named column. Drops blank names. The `lines` format comes with subscribed lists.
-- `TransformRunner` *(planned)*: runs an optional local command. The downloaded body goes in on stdin, and names come out on stdout.
-- `SourceRefresher` *(planned)*: downloads each subscribed list with `If-None-Match`. It replaces that list's rows in one transaction.
-- `ListRefresher` and `ListCache`: download the default list with `If-None-Match` at launch and every 24 hours, with a 10 MB cap. They keep it in `Store`, with the time the names last changed and the time the host last answered. Any failure keeps the stored list. `SourceRefresher` replaces `ListRefresher`.
+- `CSVNames`: parses a `csv` body (RFC 4180) and returns the normalised names in a named column. Drops blank names.
+- `SourceFormat`: `csv` (a named column, through `CSVNames`) or `lines` (1 name per line). `lines` keeps every non-blank line, including lines that start with `#`, because real artist names do.
+- `Source`: a subscribed list with its address, format, CSV column, names, ETag, and the times the names last changed and the host last answered.
+- `SourceRefresher`: downloads every list with `If-None-Match` at launch, every 24 hours and on **Refresh Now**, with a 10 MB cap. It never runs 2 refreshes of all lists at once. Any failure keeps the list's stored names and records why, in memory, for the Settings window and the menu. A download for a list that the user edited or removed meanwhile is dropped. It also adds, edits and removes lists. `SourceForm` holds the list sheet's fields, and `problem(_:)` says why a form cannot be saved: the address must be `https` with a host, a CSV list needs a column, and each address appears once. An edit drops the list's names until its next download.
 - `Store`: the GRDB database (`db.sqlite`), its migrations and all queries. If the file cannot open, it saves nothing, and the menu says that changes are not saved.
 - `Archiver` *(planned)*: moves history rows beyond the newest N into the archive database.
-- `AppSettings`: the user's settings, saved through `SettingsStorage` (`UserDefaults` in the app, memory in tests): the action on a match and its delay (0 to 60 seconds, in steps of 5), the notification cap (0 means no limit) and whether songs the user favourited or disliked are disliked. It also reads and sets the login item. It never registers the login item on its own: only the user turns it on, following Apple's guidance.[^16] When the system waits for the user's approval, or the change fails, it gives a note for the Settings window.
+- `AppSettings`: the user's settings, saved through `SettingsStorage` (`UserDefaults` in the app, memory in tests): the last Settings pane, the action on a match and its delay (0 to 60 seconds, in steps of 5), the notification cap (0 means no limit) and whether songs the user favourited or disliked are disliked. It also reads and sets the login item. It never registers the login item on its own: only the user turns it on, following Apple's guidance.[^16] When the system waits for the user's approval, or the change fails, it gives a note for the Settings window.
 - `MenuState`: the view model. Views only render it. It also labels the notification button from `NotificationAccess`: **Turn On Notifications…** or **Show Notifications as Alerts…**, which opens the app's page in Notification settings.
 - Ports: `MusicControlling`, `Notifying`, `TimeSource`, `HTTPClient` and `LoginItem`. These protocols are the only way the package reaches the system. `MusicControlling` sends `next track`, `previous track`, `pause` and `play`. `HTTPBody.collect` enforces the response size cap for the `HTTPClient` adapter. `MusicControlling.dislikeCurrentTrack(name:artist:album:includeRated:)` dislikes the current song only if it is still the matched one, and returns the read-back as text, or nil on failure. Without `includeRated`, it leaves a song the user favourited or disliked alone and returns "rated". It reads the rating only then, so the default path does not depend on it. `Dislike` maps the read-back to `.accepted`, `.ignored` or `.failed`, and "rated" to nil. A better dislike method later changes only the adapter.
 
@@ -52,7 +52,7 @@ Thin adapters and views. The folder is excluded from coverage as a whole. `Packa
 - `MusicControllerAdapter`: implements `MusicControlling` with pre-compiled `NSAppleScript`. It also reads the current song at launch.
 - `NotifierAdapter`: implements `Notifying` with `UNUserNotificationCenter`. It asks for permission at launch. As the notification delegate, it registers the **Not AI** action, shows notifications while the app is in front, and forwards the action. `AppModel` creates it in `App.init`, because Apple requires the delegate before the app finishes launching.[^9]
 - `URLSessionHTTPClient` and `SystemClock`: implement `HTTPClient` and `TimeSource`.
-- Views: the menu and the Settings window. Views for sources and decisions *(planned)* come later. `MainAppLoginItem` adapts `SMAppService.mainApp` to the `LoginItem` port.[^2]
+- Views: the menu and the Settings window, with a General pane and a Lists pane. The window reopens on the last pane viewed, and **Edit Lists…** in the menu opens the Lists pane.[^17] A view for decisions *(planned)* comes later. `MainAppLoginItem` adapts `SMAppService.mainApp` to the `LoginItem` port.[^2]
 
 ### Data
 
@@ -60,6 +60,8 @@ Thin adapters and views. The folder is excluded from coverage as a whole. `Packa
 - `history-archive.sqlite` *(planned)*: older `play` rows, same schema.
 
 All files live in `~/Library/Application Support/AntiAITunes/`. Versions before 0.3.0 kept the default list in `default-list.json`. `Store` deletes that file.
+
+Migration `v3` adds `format` and `csvColumn` to `source`. Existing lists get the column `artist`. A new database gets the default list once, so a list the user removed stays removed.
 
 Schema conventions:
 
@@ -81,19 +83,17 @@ MUST and MUST NOT have the meaning given in BCP 14 (RFC 2119 and RFC 8174).[^3][
 5. Song changes MUST come from the `playerInfo` notification. The app MUST NOT poll Music with Apple Events. One best-effort read of the current song at launch is allowed, because Music announces only changes. That read can fail for songs outside the library on some macOS versions.[^5]
 6. An action MUST run only if the matched track key equals the key of the latest `playerInfo`. This check MUST NOT use Apple Events.
 7. A dislike attempt MUST run before `next track`. Otherwise it lands on the wrong track. The app MUST NOT report a dislike unless the read-back returns `true`.
-8. Downloaded list data MUST reach a transform command only on stdin. It MUST NOT become part of a command string or argument.
-9. A failed refresh, transform or archive MUST NOT delete existing data.
-10. Code outside `Store` MUST NOT touch the database. Code outside `SourceRefresher` (today `ListRefresher`) MUST NOT touch the network. Code outside `TransformRunner` MUST NOT start processes.
-11. Time MUST come from `TimeSource`. Tests MUST NOT sleep.
-12. A shipped migration MUST NOT change. Schema changes add a new migration.
-13. The app MUST NOT use paid services, accounts or APIs.
+8. A failed refresh or archive MUST NOT delete existing data.
+9. Code outside `Store` MUST NOT touch the database. Code outside `SourceRefresher` MUST NOT touch the network. The app MUST NOT start processes.
+10. Time MUST come from `TimeSource`. Tests MUST NOT sleep.
+11. A shipped migration MUST NOT change. Schema changes add a new migration.
+12. The app MUST NOT use paid services, accounts or APIs.
 
 ## Boundaries
 
 - **Package and system.** The package reaches the system only through `MusicControlling`, `Notifying`, `TimeSource` and `HTTPClient`. Tests use hand-written fakes that log every call to one shared event log, so a test can check call order.
 - **Package and database.** `Store` owns the schema and every query. Other types get plain values.
-- **Package and network.** `SourceRefresher` (today `ListRefresher`) is the only network client. It sends `If-None-Match` and treats `304` as "no change".
-- **Package and shell.** `TransformRunner` runs `/bin/zsh -c <command>` with a 30-second timeout and an output cap. The command comes from local settings only, never from a list.
+- **Package and network.** `SourceRefresher` is the only network client. It sends `If-None-Match` and treats `304` as "no change". It accepts only `https` addresses.
 - **App and package.** Adapters translate system types into package types and back. Views read `MenuState` and call package methods.
 
 ## Cross-cutting concerns
@@ -112,13 +112,13 @@ GRDB handles the database and migrations. Lists and decisions are cached in memo
 
 ### Testing
 
-Every feature in the package ships with unit tests. CI fails below 100% line coverage. Faults such as a read-only directory, a non-zero exit or a timeout are injected, never waited for.
+Every feature in the package ships with unit tests. CI fails below 100% line coverage. Faults such as a read-only directory or a failed download are injected, never waited for.
 
 Fixtures use real songs, with the artist, title and album as Apple Music shows them. The Velvet Sundown, "Dust on the Wind" (*Floating on Echoes*), is on the default list and plays the AI artist. System Of A Down, "Chop Suey!" (*Toxicity*), plays the human artist. A test never lists a real human artist as AI. When no real data fits, it uses a clearly fictional name.
 
 ### Security
 
-The app is unsandboxed, because it sends Apple Events to Music.app. It declares `NSAppleEventsUsageDescription`[^6] and, with the hardened runtime, the `com.apple.security.automation.apple-events` entitlement.[^7] The transform command is the main risk, and invariant 8 covers it.
+The app is unsandboxed, because it sends Apple Events to Music.app. It declares `NSAppleEventsUsageDescription`[^6] and, with the hardened runtime, the `com.apple.security.automation.apple-events` entitlement.[^7] Downloaded lists are the main input from outside. The app reads them only as text, caps them at 10 MB and runs no command on them.
 
 ### Signing and releases
 
@@ -144,3 +144,4 @@ The `playerInfo` keys are undocumented. `PlayerEvent` is the only place that rea
 [^14]: SQLite, "The WITHOUT ROWID Optimization", section "When To Use WITHOUT ROWID". <https://www.sqlite.org/withoutrowid.html>
 [^15]: GRDB, "Migrations", section "Good Practices for Defining Migrations". <https://github.com/groue/GRDB.swift/blob/master/GRDB/Documentation.docc/Migrations.md>
 [^16]: Apple Developer Forums, "Honoring User's Changed Selection when Registering macOS MainApp with SMAppService", answer by Apple DTS. <https://developer.apple.com/forums/thread/760186>
+[^17]: Apple, Human Interface Guidelines, "Settings", section "macOS". <https://developer.apple.com/design/human-interface-guidelines/settings>

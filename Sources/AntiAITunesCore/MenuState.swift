@@ -6,7 +6,7 @@ import Foundation
 public struct MenuState: Equatable, Sendable {
     /// The song lines: name, artist and playback state.
     public let lines: [String]
-    /// The AI list lines: the number of artists, when the list last changed and when the app last checked it.
+    /// The AI List lines: the number of artists and lists, the oldest check and whether any list failed.
     public let listDetails: [String]
     /// The label of the **Not AI** item, or nil when there is nothing to undo.
     public let notAI: String?
@@ -17,12 +17,15 @@ public struct MenuState: Equatable, Sendable {
     /// The app's page in Notification settings.
     public let notificationSettings: URL
 
-    /// Creates the menu text for `nowPlaying`, `list`, what **Not AI** undoes, a store failure and the notification
-    /// access.
+    /// Creates the menu text for `nowPlaying`, the lists, what **Not AI** undoes, a store failure and the
+    /// notification access.
+    ///
+    /// `listsFailed` says whether any list failed its last refresh.
     ///
     /// `bundleID` is the app's bundle identifier, for the Notification settings page.
     public init(
-        nowPlaying: NowPlaying, list: ListCache? = nil, undoable: Skip? = nil, failure: String? = nil,
+        nowPlaying: NowPlaying, sources: [Source] = [], listsFailed: Bool = false, undoable: Skip? = nil,
+        failure: String? = nil,
         notifications: NotificationAccess? = nil, bundleID: String? = nil
     ) {
         notAI = undoable.map { "Not AI: \($0.artists)" }
@@ -35,13 +38,16 @@ public struct MenuState: Equatable, Sendable {
             }
         notificationSettings = URL(
             string: "x-apple.systempreferences:com.apple.Notifications-Settings.extension?id=\(bundleID ?? "")")!
-        if let list {
-            let changed = list.changedAt.map { ["Changed \(Self.text($0))"] } ?? []
-            listDetails =
-                ["\(list.names.count.formatted()) artists"] + changed + ["Checked \(Self.text(list.checkedAt))"]
-        } else {
-            listDetails = ["Not loaded yet"]
-        }
+        let artists = sources.reduce(into: Set<String>()) { $0.formUnion($1.names) }.count
+        let checkDates = sources.compactMap(\.checkedAt)
+        // The oldest check, because the menu stands for all lists.
+        let checked =
+            if checkDates.count < sources.count { ["Not checked yet"] } else {
+                checkDates.min().map { ["Checked \(Self.text($0))"] } ?? []
+            }
+        listDetails =
+            ["\(Self.count(artists, "artist")) from \(Self.count(sources.count, "list"))"]
+            + checked + (listsFailed ? ["Some lists failed. See Settings."] : [])
         switch nowPlaying {
         case .waiting:
             lines = ["Waiting for the next song"]
@@ -53,7 +59,12 @@ public struct MenuState: Equatable, Sendable {
         }
     }
 
-    private static func text(_ date: Date) -> String {
+    /// The count and the word, with the word in the plural unless the count is 1.
+    static func count(_ number: Int, _ word: String) -> String {
+        "\(number.formatted()) \(word)\(number == 1 ? "" : "s")"
+    }
+
+    static func text(_ date: Date) -> String {
         date.formatted(date: .abbreviated, time: .shortened)
     }
 }

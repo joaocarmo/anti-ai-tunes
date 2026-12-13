@@ -95,8 +95,14 @@ final class FakeHTTP: HTTPClient {
         self.responses = responses
     }
 
+    /// Runs once, during the next download, to simulate what the user does meanwhile.
+    var onGet: @MainActor () async -> Void = {}
+
     func get(_ url: URL, etag: String?, maxBytes: Int) async throws -> HTTPResponse {
         log.events.append("get etag=\(etag ?? "none") max=\(maxBytes)")
+        let during = onGet
+        onGet = {}
+        await during()
         return try responses.removeFirst().get()
     }
 }

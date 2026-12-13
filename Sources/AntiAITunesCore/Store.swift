@@ -2,7 +2,7 @@ import Foundation
 import GRDB
 import Observation
 
-/// The app's database: the AI lists, the user's decisions and the songs played.
+/// The app's database: the subscribed AI lists, the user's decisions and the songs played.
 ///
 /// It is the only type that touches the database. Names are stored normalized. History rows also keep the song's
 /// name, artist and album as Music shows them.
@@ -47,43 +47,73 @@ public final class Store {
         }
     }
 
-    /// Returns the list downloaded from `url`, or nil before its first download.
-    func list(url: URL) -> ListCache? {
-        try? queue?.read { db in
-            guard
-                let row = try Row.fetchOne(
-                    db, sql: "SELECT id, etag, changedAt, checkedAt FROM source WHERE url = ?",
-                    arguments: [url.absoluteString]),
-                let checkedAt = row["checkedAt"] as Date?
-            else { return nil }
-            let names = try String.fetchSet(
-                db, sql: "SELECT name FROM listedArtist WHERE sourceId = ?", arguments: [row["id"] as Int64])
-            return ListCache(names: names, etag: row["etag"], changedAt: row["changedAt"], checkedAt: checkedAt)
+    /// Returns every list with its names, in the order the user added them.
+    func sources() -> [Source] {
+        let sources = try? queue?.read { db in
+            try Row.fetchAll(db, sql: "SELECT * FROM source ORDER BY id").compactMap { row -> Source? in
+                guard let url = URL(string: row["url"]), let format = SourceFormat(rawValue: row["format"]) else {
+                    return nil
+                }
+                let id: Int64 = row["id"]
+                let names = try String.fetchSet(
+                    db, sql: "SELECT name FROM listedArtist WHERE sourceId = ?", arguments: [id])
+                return Source(
+                    id: id, url: url, format: format, csvColumn: row["csvColumn"], names: names, etag: row["etag"],
+                    changedAt: row["changedAt"], checkedAt: row["checkedAt"])
+            }
         }
+        return sources ?? []
     }
 
-    /// Replaces the list from `url` and all its names in one transaction.
-    func save(_ list: ListCache, url: URL) {
+    /// Adds a list and returns its ID, or nil when a list with `url` exists.
+    func addSource(url: URL, format: SourceFormat, csvColumn: String?) -> Int64? {
         write { db in
-            let id = try Int64.fetchOne(
+            try Int64.fetchOne(
                 db,
                 sql: """
-                    INSERT INTO source (url, etag, changedAt, checkedAt) VALUES (?, ?, ?, ?)
-                    ON CONFLICT (url) DO UPDATE SET
-                      etag = excluded.etag, changedAt = excluded.changedAt, checkedAt = excluded.checkedAt
-                    RETURNING id
-                    """, arguments: [url.absoluteString, list.etag, list.changedAt, list.checkedAt])
+                    INSERT INTO source (url, format, csvColumn) VALUES (?, ?, ?)
+                    ON CONFLICT (url) DO NOTHING RETURNING id
+                    """, arguments: [url.absoluteString, format.rawValue, csvColumn])
+        } ?? nil
+    }
+
+    /// Changes the list with `id` and drops its names and download state, in one transaction.
+    ///
+    /// Returns false when another list has `url`.
+    func updateSource(id: Int64, url: URL, format: SourceFormat, csvColumn: String?) -> Bool {
+        write { db in
+            try db.execute(
+                sql: """
+                    UPDATE OR IGNORE source SET url = ?, format = ?, csvColumn = ?, etag = NULL, changedAt = NULL,
+                      checkedAt = NULL
+                    WHERE id = ?
+                    """, arguments: [url.absoluteString, format.rawValue, csvColumn, id])
+            guard db.changesCount > 0 else { return false }
             try db.execute(sql: "DELETE FROM listedArtist WHERE sourceId = ?", arguments: [id])
+            return true
+        } ?? false
+    }
+
+    /// Removes the list with `id` and its names.
+    func removeSource(id: Int64) {
+        write { try $0.execute(sql: "DELETE FROM source WHERE id = ?", arguments: [id]) }
+    }
+
+    /// Stores a download of `source`: its names and download state, in one transaction.
+    func save(_ source: Source) {
+        write { db in
+            try db.execute(
+                sql: "UPDATE source SET etag = ?, changedAt = ?, checkedAt = ? WHERE id = ?",
+                arguments: [source.etag, source.changedAt, source.checkedAt, source.id])
+            try db.execute(sql: "DELETE FROM listedArtist WHERE sourceId = ?", arguments: [source.id])
             let insert = try db.makeStatement(sql: "INSERT INTO listedArtist (sourceId, name) VALUES (?, ?)")
-            for name in list.names { try insert.execute(arguments: [id, name]) }
+            for name in source.names { try insert.execute(arguments: [source.id, name]) }
         }
     }
 
-    /// Records that the host of `url` answered without changes.
-    func markChecked(url: URL, at date: Date) {
-        write {
-            try $0.execute(sql: "UPDATE source SET checkedAt = ? WHERE url = ?", arguments: [date, url.absoluteString])
-        }
+    /// Records that the host of the list with `id` answered without changes.
+    func markChecked(id: Int64, at date: Date) {
+        write { try $0.execute(sql: "UPDATE source SET checkedAt = ? WHERE id = ?", arguments: [date, id]) }
     }
 
     /// Records that `track` started playing, and returns the new row's ID.
@@ -133,7 +163,7 @@ public final class Store {
     }
 
     // A shipped migration never changes. Schema changes add a new one.
-    private static let migrator = {
+    static let migrator = {
         var migrator = DatabaseMigrator()
         migrator.registerMigration("v1") { db in
             try db.execute(
@@ -176,6 +206,18 @@ public final class Store {
                     ) STRICT;
 
                     CREATE INDEX playOnTrackKeyAndNotifiedAt ON play (trackKey, notifiedAt);
+                    """)
+        }
+        migrator.registerMigration("v3") { db in
+            // Existing lists are the default CSV list. A fresh install gets the default list once.
+            try db.execute(
+                sql: """
+                    ALTER TABLE source ADD COLUMN format TEXT NOT NULL DEFAULT 'csv' CHECK (format IN ('csv', 'lines'));
+                    ALTER TABLE source ADD COLUMN csvColumn TEXT;
+                    UPDATE source SET csvColumn = 'artist';
+                    INSERT INTO source (url, csvColumn)
+                      SELECT 'https://raw.githubusercontent.com/CennoxX/spotify-ai-blocker/main/SpotifyAiArtists.csv', 'artist'
+                      WHERE NOT EXISTS (SELECT 1 FROM source);
                     """)
         }
         return migrator

@@ -20,7 +20,6 @@ Only the maintainer sees the report. One person maintains this project, so respo
 These areas matter most:
 
 - Parsing downloaded AI-artist lists.
-- Transform commands: downloaded data must never become part of a shell command.
 - Apple Events sent to the Music app.
 - Release signing and the published downloads.
 
