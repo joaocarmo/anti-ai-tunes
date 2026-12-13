@@ -252,6 +252,27 @@ struct MatchCoordinatorTests {
         #expect(log.events == ["dislike", "nextTrack", markedSkip])
     }
 
+    @Test func doesNothingWhenMusicAlreadyPlaysAnotherSong() throws {
+        let store = temporaryStore()
+        let match = coordinator(listed: [], music: FakeMusic(log: log, readBack: "other song"), store: store)
+        match.handle(.track(unlisted, .playing))
+        match.markAI(unlisted)
+        #expect(log.events == ["dislike"])
+        #expect(match.lastSkip == nil)
+        let action = try #require(store.queue).read { try String?.fetchOne($0, sql: "SELECT action FROM play") }
+        #expect(action == .some(nil))
+    }
+
+    @Test func marksAfterNotAIAndActsAgainOnTheSamePlay() async throws {
+        let match = coordinator(settings: settings(.pause))
+        match.handle(.track(ai, .playing))
+        match.handle(.state(.paused))
+        await match.notAI(try #require(match.lastSkip))
+        match.handle(.state(.playing))
+        match.markAI(ai)
+        #expect(log.events == ["pause", "post Paused The Velvet Sundown (AI) | Dust on the Wind", "play", "pause"])
+    }
+
     @Test func leavesASongWithoutAnArtistUnmarked() {
         let match = coordinator()
         match.markAI(Track(name: "Live stream", artist: " ", album: ""))

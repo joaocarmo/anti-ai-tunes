@@ -50,13 +50,13 @@ extension Skip {
     /// Creates a skip from a notification response.
     ///
     /// Returns nil unless the response is the **Not AI** action with a skip payload. A payload without `disliked`
-    /// parses as not disliked, and one without `action` as a skip. A payload without 1 label per part uses the parts,
-    /// as older versions posted none.
+    /// parses as not disliked, and one without `action` as a skip. A payload without `labels` uses its `artists` text
+    /// for 1 part, and otherwise the parts.
     public init?(action: String, userInfo: [AnyHashable: Any]) {
         guard action == Self.notAIAction, let key = userInfo["key"] as? String,
             let parts = userInfo["parts"] as? [String]
         else { return nil }
-        let labels = userInfo["labels"] as? [String] ?? []
+        let labels = userInfo["labels"] as? [String] ?? (userInfo["artists"] as? String).map { [$0] } ?? []
         self.init(
             key: key, parts: parts, labels: labels.count == parts.count ? labels : parts,
             disliked: userInfo["disliked"] as? Bool ?? false,

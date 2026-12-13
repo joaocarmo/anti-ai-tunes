@@ -19,6 +19,7 @@ The format is based on Keep a Changelog 1.1.0.[^1] This project follows Semantic
 ### Fixed
 
 - Removing the last list during the wait no longer lets the waiting action run.
+- The app no longer skips a song that started just before it acted.
 
 ## [0.7.0] - 2026-12-13
 

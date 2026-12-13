@@ -113,11 +113,13 @@ public final class MatchCoordinator {
 
     /// Marks the artist of `track`, as one name, as AI, then checks the current song again.
     ///
-    /// The current song gets the action, after the delay. A song with a blank artist is left alone.
+    /// The current song gets the action, after the delay, even when **Not AI** undid an action on this play. A song
+    /// with a blank artist is left alone.
     public func markAI(_ track: Track) {
         let name = Normalizer.normalize(track.artist)
         guard !name.isEmpty else { return }
         decide([name], labels: [track.artist], isAI: true)
+        if track.key == play?.key { play?.acted = false }
         recheck()
     }
 
@@ -173,8 +175,8 @@ public final class MatchCoordinator {
         let match = Skip(
             key: track.key, parts: verdict.matched, labels: names, action: settings.matchAction)
         let delay = settings.actionDelay
-        // Without a delay, this runs in the same main-actor turn as the `playerInfo` that matched, so the key is
-        // still the latest.
+        // `nowPlaying` holds the latest `playerInfo`. After a click or a list change, a newer one may still be queued,
+        // so a skip relies on the dislike script to find another song.
         guard delay > 0 else { return act(match, track) }
         pending = match
         pendingTask = Task { [clock] in
@@ -206,10 +208,11 @@ public final class MatchCoordinator {
         switch match.action {
         case .skip:
             // A dislike after `next track` would land on the next song.
-            dislike = Dislike(
-                readBack: music.dislikeCurrentTrack(
-                    name: track.name, artist: track.artist, album: track.album,
-                    includeRated: settings.dislikesRatedSongs))
+            let readBack = music.dislikeCurrentTrack(
+                name: track.name, artist: track.artist, album: track.album, includeRated: settings.dislikesRatedSongs)
+            // Music already plays another song, whose `playerInfo` gets its own check.
+            guard readBack != "other song" else { return }
+            dislike = Dislike(readBack: readBack)
             music.nextTrack()
             match.disliked = dislike == .accepted
         case .pause:

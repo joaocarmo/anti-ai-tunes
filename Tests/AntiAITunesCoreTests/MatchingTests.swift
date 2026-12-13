@@ -123,7 +123,13 @@ struct MatchingTests {
         let skip = Skip(action: Skip.notAIAction, userInfo: userInfo)
         #expect(skip?.disliked == false)
         #expect(skip?.action == .skip)
-        #expect(skip?.artists == "the velvet sundown")
+        #expect(skip?.artists == "The Velvet Sundown")
+        let twoParts: [AnyHashable: Any] = [
+            "key": "k", "parts": ["the velvet sundown", "atomship"], "artists": "The Velvet Sundown, Atomship",
+        ]
+        #expect(Skip(action: Skip.notAIAction, userInfo: twoParts)?.labels == ["the velvet sundown", "atomship"])
+        let noNames: [AnyHashable: Any] = ["key": "k", "parts": ["the velvet sundown"]]
+        #expect(Skip(action: Skip.notAIAction, userInfo: noNames)?.labels == ["the velvet sundown"])
         let wrongCount: [AnyHashable: Any] = [
             "key": "k", "parts": ["the velvet sundown"], "labels": ["The Velvet Sundown", "Atomship"],
         ]
