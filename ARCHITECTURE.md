@@ -101,7 +101,7 @@ MUST and MUST NOT have the meaning given in BCP 14 (RFC 2119 and RFC 8174).[^3][
 
 ### Errors
 
-Apple Event failures are best-effort, and the flow continues. A failed dislike is recorded as `failed` in its `play` row and still skips. A rated song that the settings leave alone gets a null `dislike`. The other Apple Events report no error. Refresh failures keep the previous rows and show the error on the source. Archive failures roll back and show the error in Settings.
+Apple Event failures are best-effort, and the flow continues. A failed dislike is recorded as `failed` in its `play` row and still skips. When the dislike script finds another song, the app neither skips nor records an action. A rated song that the settings leave alone gets a null `dislike`. The other Apple Events report no error. Refresh failures keep the previous rows and show the error on the source. Archive failures roll back and show the error in Settings.
 
 ### Time
 
