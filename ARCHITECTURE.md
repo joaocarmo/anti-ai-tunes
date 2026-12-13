@@ -2,7 +2,7 @@
 
 This file describes how Anti-AI Tunes is built and the rules the code must follow. It follows the ARCHITECTURE.md format: a short map of the code plus the rules that rarely change.[^1] Find code with symbol search. This file names types but does not link to them, because links go stale.
 
-Status: v0.8.0 released. v0.9.0 is next. Types marked *(planned)* do not exist yet. The rest is in the code. Update this file when an invariant or a boundary changes.
+Status: v0.9.0 in progress. Types marked *(planned)* do not exist yet. The rest is in the code. Update this file when an invariant or a boundary changes.
 
 ## Bird's-eye view
 
@@ -61,7 +61,7 @@ Thin adapters and views. The folder is excluded from coverage as a whole. `Packa
 
 All files live in `~/Library/Application Support/AntiAITunes/`. Versions before 0.3.0 kept the default list in `default-list.json`. `Store` deletes that file.
 
-Migration `v3` adds `format` and `csvColumn` to `source`. Existing lists get the column `artist`. A new database gets the default list once, so a list the user removed stays removed.
+Migration `v3` adds `format` and `csvColumn` to `source`. Existing lists get the column `artist`. A new database gets the default list once, so a list the user removed stays removed. Migration `v5` rebuilds `source` with `field` in place of `csvColumn`, so versions before 0.9.0 cannot read the lists afterwards.
 
 Schema conventions:
 
