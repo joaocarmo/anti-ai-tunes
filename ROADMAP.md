@@ -91,6 +91,6 @@ The spike ran on 18 November 2026 with streamed songs only.
 
 - A History window: one row per song with the action taken, and buttons for **Not AI**, **Mark as AI** and **Report upstream**. It reads the main database and, on demand, the archive.
 - A REST API on top of the core package. The package has no UI imports so that a server can use it.
-- Other ways to reach the app. Today the app is only a menu bar extra, with no Dock icon and no other window. Apple's guidelines say to "let people — not your app — decide whether to put your menu bar extra in the menu bar". They also say to consider "exposing app-specific functionality in other ways, too", such as a Dock menu.[^1] The app follows neither yet.
+- Other ways to reach the app. Today the app is only a menu bar extra, with no Dock icon and no other window. Apple's guidelines say that people, not the app, should decide whether the menu bar extra shows. They also suggest a second way to reach the app's functions, such as a Dock menu.[^1] The app follows neither yet.
 
 [^1]: Apple, Human Interface Guidelines, "The menu bar", section "Menu bar extras". <https://developer.apple.com/design/human-interface-guidelines/the-menu-bar>
