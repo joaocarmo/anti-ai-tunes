@@ -430,7 +430,8 @@ struct SourceRefresherTests {
         }
         #expect(
             errors == [
-                "The list has more than 100,000 entries.", "The address returned a web page, not a list.",
+                "The list has more than \(SourceRefresher.maxEntries.formatted()) entries.",
+                "The address returned a web page, not a list.",
                 "The list has no \"artists[].name\" field.", "The list isn't valid JSON.",
             ])
         #expect(lists.names == ["atomship"])
