@@ -263,7 +263,7 @@ struct SourceRefresherTests {
         let rows = refresher([]).0.rows
         #expect(rows[1].title == "example.com")
         #expect(rows[2].title == "ai.txt")
-        #expect(rows[2].detail.hasPrefix(" · 0 artists"))
+        #expect(rows[2].detail == "0 artists · Not checked yet")
     }
 
     @Test func saysWhenACSVListHasNoColumn() async throws {

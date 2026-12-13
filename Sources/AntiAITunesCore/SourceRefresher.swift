@@ -137,13 +137,13 @@ public final class SourceRefresher {
     /// The lists as the Settings window shows them.
     public var rows: [SourceRow] {
         sources.map { source in
-            let host = source.url.host ?? ""
+            let host = source.url.host.map { [$0] } ?? []
             let file = source.url.lastPathComponent
             let changed = source.changedAt.map { ["Changed \(MenuState.text($0))"] } ?? []
             let checked = source.checkedAt.map { "Checked \(MenuState.text($0))" } ?? "Not checked yet"
             return SourceRow(
-                id: source.id, title: file == "/" || file.isEmpty ? host : file,
-                detail: ([host, MenuState.count(source.names.count, "artist")] + changed + [checked]).joined(
+                id: source.id, title: file == "/" || file.isEmpty ? host.joined() : file,
+                detail: (host + [MenuState.count(source.names.count, "artist")] + changed + [checked]).joined(
                     separator: " · "),
                 error: errors[source.id])
         }

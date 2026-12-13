@@ -95,6 +95,7 @@ struct ListsPane: View {
         .confirmationDialog("Remove this list?", isPresented: $confirmsRemoval) {
             Button("Remove", role: .destructive) {
                 if let selection { refresher.remove(id: selection) }
+                selection = nil
             }
         } message: {
             Text("The app stops skipping the artists that only this list names.")
