@@ -23,7 +23,7 @@ This file lists what comes next and in which order. It also records the product 
 | 8 | v0.4.1 | **Not AI** goes back only from the song after the skip. | Done |
 | 9 | v0.5.0 | Settings: launch at login, notification cap, dislike of songs the user rated. Notification-style warning. macOS 26 or later. The new views are checked with VoiceOver. | Done |
 | 10 | v0.6.0 | Action on match (skip, pause or nothing), after a delay of 0 to 60 seconds. | Done |
-| 11 | v0.7.0 | Subscribed lists: add and edit lists, `lines` format, transform command. | Planned |
+| 11 | v0.7.0 | Subscribed lists: add and edit lists, `lines` format, transform command. | Next |
 | 12 | v0.8.0 | Manual control: mark as AI, report upstream, list of decisions. | Planned |
 | 13 | v0.9.0 | History archive. | Planned |
 | 14 | v0.10.0 | Polish: app icon, menu-bar icon, About panel with the version. Check for a newer release, with an off switch (no auto-update). Check whether a download made by the app skips the Gatekeeper prompt on each update. Localisation in British English (`en-GB`) and European Portuguese (`pt-PT`). | Planned |
@@ -91,3 +91,6 @@ The spike ran on 18 November 2026 with streamed songs only.
 
 - A History window: one row per song with the action taken, and buttons for **Not AI**, **Mark as AI** and **Report upstream**. It reads the main database and, on demand, the archive.
 - A REST API on top of the core package. The package has no UI imports so that a server can use it.
+- Other ways to reach the app. Today the app is only a menu bar extra, with no Dock icon and no other window. Apple's guidelines say that people, not the app, should decide whether the menu bar extra shows. They also suggest a second way to reach the app's functions, such as a Dock menu.[^1] The app follows neither yet.
+
+[^1]: Apple, Human Interface Guidelines, "The menu bar", section "Menu bar extras". <https://developer.apple.com/design/human-interface-guidelines/the-menu-bar>
