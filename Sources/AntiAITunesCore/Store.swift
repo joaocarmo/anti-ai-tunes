@@ -30,21 +30,37 @@ public final class Store {
         }
     }
 
-    /// Returns the names the user allowed with **Not AI**.
-    func allowed() -> Set<String> {
-        (try? queue?.read { try String.fetchSet($0, sql: "SELECT name FROM decision WHERE verdict = 'allow'") }) ?? []
+    /// Returns the user's decisions, newest first.
+    func decisions() -> [Decision] {
+        let decisions = try? queue?.read { db in
+            try Row.fetchAll(db, sql: "SELECT * FROM decision ORDER BY decidedAt DESC, id").map { row in
+                Decision(
+                    name: row["name"], label: row["label"], isAI: row["verdict"] as String == "skip",
+                    decidedAt: row["decidedAt"])
+            }
+        }
+        return decisions ?? []
     }
 
-    /// Records an `allow` decision for each name.
-    func allow(_ names: [String], at date: Date) {
+    /// Records each decision, in place of any earlier one for the same name.
+    func decide(_ decisions: [Decision]) {
         write { db in
             let upsert = try db.makeStatement(
                 sql: """
-                    INSERT INTO decision (name, verdict, decidedAt) VALUES (?, 'allow', ?)
-                    ON CONFLICT (name) DO UPDATE SET verdict = 'allow', decidedAt = excluded.decidedAt
+                    INSERT INTO decision (name, label, verdict, decidedAt) VALUES (?, ?, ?, ?)
+                    ON CONFLICT (name) DO UPDATE
+                      SET label = excluded.label, verdict = excluded.verdict, decidedAt = excluded.decidedAt
                     """)
-            for name in names { try upsert.execute(arguments: [name, date]) }
+            for decision in decisions {
+                try upsert.execute(
+                    arguments: [decision.name, decision.label, decision.isAI ? "skip" : "allow", decision.decidedAt])
+            }
         }
+    }
+
+    /// Removes the decision for `name`.
+    func removeDecision(name: String) {
+        write { try $0.execute(sql: "DELETE FROM decision WHERE name = ?", arguments: [name]) }
     }
 
     /// Returns every list with its names, in the order the user added them.
@@ -219,6 +235,10 @@ public final class Store {
                       SELECT 'https://raw.githubusercontent.com/CennoxX/spotify-ai-blocker/main/SpotifyAiArtists.csv', 'artist'
                       WHERE NOT EXISTS (SELECT 1 FROM source);
                     """)
+        }
+        migrator.registerMigration("v4") { db in
+            // The name as Music shows it. Older decisions have none.
+            try db.execute(sql: "ALTER TABLE decision ADD COLUMN label TEXT;")
         }
         return migrator
     }()

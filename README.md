@@ -2,7 +2,7 @@
 
 Anti-AI Tunes is a small menu-bar app for the Mac. It watches what plays in the Music app. If the artist is on a list of AI-generated artists, it skips the song. It also asks Apple Music to suggest less like it, where macOS allows this.
 
-> **Status: early.** Version 0.6.0 skips or pauses songs by artists on the default AI list, or only tells you about them, after an optional wait. It records each song in a history. **Not AI**, in the notification or the menu, allows the artist and undoes the action. A Settings window sets the action, the wait, launch at login, the daily notification limit and whether songs you rated are disliked. Items marked *(planned)* are not built yet. [ROADMAP.md](ROADMAP.md) lists what is done and what comes next.
+> **Status: early.** Version 0.7.0 skips or pauses songs by artists on the AI lists you subscribe to, or only tells you about them, after an optional wait. It records each song in a history. **Not AI**, in the notification or the menu, allows the artist and undoes the action. A Settings window sets the action, the wait, launch at login, the daily notification limit and whether songs you rated are disliked. Items marked *(planned)* are not built yet. [ROADMAP.md](ROADMAP.md) lists what is done and what comes next.
 
 ## Why
 
@@ -36,11 +36,13 @@ xattr -dr com.apple.quarantine /Applications/AntiAITunes.app
 - On a match, it skips the song by default. Before a skip, it also tries to mark the song as "Suggest Less". In Settings, you can leave songs you favourited or disliked unmarked.
 - In Settings, you can choose to pause the song or do nothing in place of a skip. You can also make the app wait up to 60 seconds before it acts.
 - A notification tells you what happened. Click **Not AI** to undo it and allow the artist from then on. The menu offers **Not AI** for the last action too, and during the wait.
+- **Mark as AI**, in the menu, marks the artist of the current song as AI. The app then acts on that song and on later songs by the artist, as it does for listed artists. It marks the artist as Music shows it, so marking "A & B" does not cover A alone.
+- Settings › Artists lists the artists you marked as AI or Not AI. Remove a decision there to undo it. For an artist you marked as AI, **Report…** opens a form to suggest the artist for the CennoxX list, which the default list comes from. The form also asks for links to the artist and a song on Spotify, which you add yourself.
 - Settings can open the app at login and limit how many notifications a song gets each day.
 
 ## Privacy
 
-Everything stays on your Mac. The app goes online only to download the AI lists. It keeps a history of the songs it sees in a local database.
+Everything stays on your Mac. The app goes online only to download the AI lists. **Report…** opens a form in your browser, and you choose whether to submit it. It keeps a history of the songs it sees in a local database.
 
 To read the last 20 songs:
 

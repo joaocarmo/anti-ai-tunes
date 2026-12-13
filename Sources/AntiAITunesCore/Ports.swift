@@ -20,7 +20,8 @@ public protocol MusicControlling {
     /// Dislikes the current song if it still has this name, artist and album, and returns the read-back as text.
     ///
     /// The read-back is "true" or "false". Without `includeRated`, a song the user favourited or disliked is left
-    /// alone and the result is "rated". Any other text, or nil, means the dislike did not run.
+    /// alone and the result is "rated". When another song plays, the result is "other song" and nothing changes. Any
+    /// other text, or nil, means the dislike did not run.
     func dislikeCurrentTrack(name: String, artist: String, album: String, includeRated: Bool) -> String?
     /// Removes the dislike from the current song.
     func clearDislike()

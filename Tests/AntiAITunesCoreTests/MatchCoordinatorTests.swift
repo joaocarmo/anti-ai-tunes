@@ -116,7 +116,7 @@ struct MatchCoordinatorTests {
         let store = temporaryStore()
         let match = coordinator(store: store, clock: clock)
         let skip = try skipThenFollow(match)
-        #expect(skip == Skip(key: ai.key, parts: ["the velvet sundown"], artists: "The Velvet Sundown"))
+        #expect(skip == Skip(key: ai.key, parts: ["the velvet sundown"], labels: ["The Velvet Sundown"]))
         await match.notAI(skip)
         #expect(log.events == ["previousTrack", "sleep 1", "previousTrack"])
         #expect(match.lastSkip == nil)
@@ -180,7 +180,7 @@ struct MatchCoordinatorTests {
         match.handle(.track(ai, .playing))
         let older = try #require(match.lastSkip)
         match.handle(.track(newer, .playing))
-        #expect(match.lastSkip == Skip(key: newer.key, parts: ["the velvet sundown"], artists: "The Velvet Sundown"))
+        #expect(match.lastSkip == Skip(key: newer.key, parts: ["the velvet sundown"], labels: ["The Velvet Sundown"]))
         log.events.removeAll()
         await match.notAI(older)
         #expect(log.events.isEmpty)
@@ -212,6 +212,124 @@ struct MatchCoordinatorTests {
         music.isRunning = false
         await match.notAI(skip)
         #expect(log.events.isEmpty)
+    }
+
+    // A clearly fictional artist that the user marks, because a test never lists a real unlisted artist as AI.
+    let unlisted = Track(name: "Example Song", artist: "Example Artist", album: "Example Album")
+    var markedSkip: String { "post Skipped Example Artist (AI) | Example Song" }
+
+    @Test func marksTheCurrentSongAsAIAndActsOnce() {
+        let store = temporaryStore()
+        let match = coordinator(listed: [], store: store)
+        match.handle(.track(unlisted, .playing))
+        #expect(log.events.isEmpty)
+        match.markAI(unlisted)
+        #expect(log.events == ["dislike", "nextTrack", markedSkip])
+        match.recheck()
+        #expect(log.events.count == 3)
+        #expect(store.decisions().map(\.title) == ["Example Artist"])
+        #expect(match.decisions == store.decisions())
+        #expect(match.reportURL(for: "example artist") != nil)
+        #expect(match.reportURL(for: nil) == nil)
+    }
+
+    @Test func marksAPausedSongAndActsWhenItPlays() {
+        let match = coordinator(listed: [])
+        match.handle(.track(unlisted, .paused))
+        match.markAI(unlisted)
+        #expect(log.events.isEmpty)
+        match.handle(.state(.playing))
+        #expect(log.events == ["dislike", "nextTrack", markedSkip])
+    }
+
+    @Test func onlyMarksASongThatNoLongerPlays() {
+        let match = coordinator(listed: [])
+        match.handle(.track(ai, .playing))
+        match.markAI(unlisted)
+        #expect(log.events.isEmpty)
+        #expect(match.decisions.map(\.title) == ["Example Artist"])
+        match.handle(.track(unlisted, .playing))
+        #expect(log.events == ["dislike", "nextTrack", markedSkip])
+    }
+
+    @Test func doesNothingWhenMusicAlreadyPlaysAnotherSong() throws {
+        let store = temporaryStore()
+        let match = coordinator(listed: [], music: FakeMusic(log: log, readBack: "other song"), store: store)
+        match.handle(.track(unlisted, .playing))
+        match.markAI(unlisted)
+        #expect(log.events == ["dislike"])
+        #expect(match.lastSkip == nil)
+        let action = try #require(store.queue).read { try String?.fetchOne($0, sql: "SELECT action FROM play") }
+        #expect(action == .some(nil))
+    }
+
+    @Test func marksAfterNotAIAndActsAgainOnTheSamePlay() async throws {
+        let match = coordinator(settings: settings(.pause))
+        match.handle(.track(ai, .playing))
+        match.handle(.state(.paused))
+        await match.notAI(try #require(match.lastSkip))
+        match.handle(.state(.playing))
+        match.markAI(ai)
+        #expect(log.events == ["pause", "post Paused The Velvet Sundown (AI) | Dust on the Wind", "play", "pause"])
+    }
+
+    @Test func leavesASongWithoutAnArtistUnmarked() {
+        let match = coordinator()
+        match.markAI(Track(name: "Live stream", artist: " ", album: ""))
+        #expect(match.decisions.isEmpty)
+    }
+
+    @Test func notAIAfterMarkAsAIAllowsTheArtist() async throws {
+        let store = temporaryStore()
+        let match = coordinator(listed: [], store: store)
+        match.handle(.track(unlisted, .playing))
+        match.markAI(unlisted)
+        let skip = try #require(match.lastSkip)
+        #expect(skip.labels == ["Example Artist"])
+        await match.notAI(skip)
+        #expect(match.decisions.map(\.isAI) == [false])
+        #expect(store.decisions() == match.decisions)
+        #expect(store.decisions().map(\.title) == ["Example Artist"])
+    }
+
+    @Test func removingANotAIDecisionActsOnTheSongThatPlays() {
+        let store = temporaryStore()
+        store.allow(["the velvet sundown"], at: .now)
+        let match = coordinator(store: store)
+        match.handle(.track(ai, .playing))
+        #expect(log.events.isEmpty)
+        match.removeDecision(nil)
+        #expect(match.decisions.count == 1)
+        match.removeDecision("the velvet sundown")
+        #expect(log.events == ["dislike", "nextTrack", skipped])
+        #expect(store.decisions().isEmpty)
+    }
+
+    @Test func removingAnAIDecisionCancelsTheActionThatWaits() {
+        let match = coordinator(listed: [], clock: clock(), settings: settings(delay: 10))
+        match.handle(.track(unlisted, .playing))
+        match.markAI(unlisted)
+        #expect(match.pending != nil)
+        match.removeDecision("example artist")
+        #expect(match.pending == nil)
+        #expect(match.decisions.isEmpty)
+    }
+
+    @Test func startsTheNotificationCapAgainAfterAMark() {
+        let clock = FakeClock(log: log)
+        let settings = temporarySettings()
+        settings.notificationCap = 1
+        let match = coordinator(clock: clock, settings: settings)
+        func playAI() {
+            match.handle(.track(ai, .playing))
+            match.handle(.track(human, .playing))
+        }
+        for _ in 1...2 { playAI() }
+        #expect(log.events.filter { $0.hasPrefix("post") }.count == 1)
+        clock.now += 60
+        match.markAI(ai)
+        for _ in 1...2 { playAI() }
+        #expect(log.events.filter { $0.hasPrefix("post") }.count == 2)
     }
 
     @Test func remembersAllowedArtistsAcrossLaunches() {
@@ -436,7 +554,7 @@ struct MatchCoordinatorTests {
         let match = coordinator(clock: clock(), settings: settings(delay: 10))
         match.handle(.track(ai, .playing))
         #expect(log.events.isEmpty)
-        #expect(match.undoable == Skip(key: ai.key, parts: ["the velvet sundown"], artists: "The Velvet Sundown"))
+        #expect(match.undoable == Skip(key: ai.key, parts: ["the velvet sundown"], labels: ["The Velvet Sundown"]))
         await match.pendingTask?.value
         #expect(log.events == ["sleep 10", "dislike", "nextTrack", skipped])
         #expect(match.pending == nil)

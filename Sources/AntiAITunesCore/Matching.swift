@@ -59,13 +59,13 @@ extension Track {
     }
 }
 
-/// The parts of an artist credit that are on the list and not allowed.
+/// The parts of an artist credit that are on the list or marked as AI, and not allowed.
 struct Verdict: Equatable, Sendable {
     let matched: [String]
 
     var isMatch: Bool { !matched.isEmpty }
 
-    init(parts: [String], listed: Set<String>, allowed: Set<String> = []) {
-        matched = parts.filter { listed.contains($0) && !allowed.contains($0) }
+    init(parts: [String], listed: Set<String>, allowed: Set<String> = [], marked: Set<String> = []) {
+        matched = parts.filter { (listed.contains($0) || marked.contains($0)) && !allowed.contains($0) }
     }
 }

@@ -91,6 +91,12 @@ struct MatchingTests {
         #expect(!Verdict(parts: ["system of a down"], listed: ["the velvet sundown"]).isMatch)
     }
 
+    @Test func matchesPartsMarkedAsAI() {
+        let marked: Set = ["the velvet sundown"]
+        #expect(Verdict(parts: ["the velvet sundown"], listed: [], marked: marked).matched == ["the velvet sundown"])
+        #expect(Verdict(parts: ["the velvet sundown"], listed: [], allowed: [], marked: []).matched.isEmpty)
+    }
+
     @Test func leavesOutAllowedParts() {
         let listed: Set = ["the velvet sundown"]
         #expect(Verdict(parts: ["the velvet sundown"], listed: listed, allowed: listed).matched.isEmpty)
@@ -98,15 +104,15 @@ struct MatchingTests {
 
     @Test func readsBackASkipFromItsNotification() {
         let track = Track(name: "Dust on the Wind", artist: "The Velvet Sundown", album: "Floating on Echoes")
-        let skip = Skip(key: track.key, parts: ["the velvet sundown"], artists: "The Velvet Sundown")
+        let skip = Skip(key: track.key, parts: ["the velvet sundown"], labels: ["The Velvet Sundown"])
         #expect(Skip(action: Skip.notAIAction, userInfo: skip.userInfo) == skip)
         #expect(Skip(action: "other", userInfo: skip.userInfo) == nil)
         #expect(Skip(action: Skip.notAIAction, userInfo: ["key": track.key]) == nil)
         let disliked = Skip(
-            key: track.key, parts: ["the velvet sundown"], artists: "The Velvet Sundown", disliked: true)
+            key: track.key, parts: ["the velvet sundown"], labels: ["The Velvet Sundown"], disliked: true)
         #expect(Skip(action: Skip.notAIAction, userInfo: disliked.userInfo) == disliked)
         let paused = Skip(
-            key: track.key, parts: ["the velvet sundown"], artists: "The Velvet Sundown", action: .pause)
+            key: track.key, parts: ["the velvet sundown"], labels: ["The Velvet Sundown"], action: .pause)
         #expect(Skip(action: Skip.notAIAction, userInfo: paused.userInfo) == paused)
     }
 
@@ -117,6 +123,17 @@ struct MatchingTests {
         let skip = Skip(action: Skip.notAIAction, userInfo: userInfo)
         #expect(skip?.disliked == false)
         #expect(skip?.action == .skip)
+        #expect(skip?.artists == "The Velvet Sundown")
+        let twoParts: [AnyHashable: Any] = [
+            "key": "k", "parts": ["the velvet sundown", "atomship"], "artists": "The Velvet Sundown, Atomship",
+        ]
+        #expect(Skip(action: Skip.notAIAction, userInfo: twoParts)?.labels == ["the velvet sundown", "atomship"])
+        let noNames: [AnyHashable: Any] = ["key": "k", "parts": ["the velvet sundown"]]
+        #expect(Skip(action: Skip.notAIAction, userInfo: noNames)?.labels == ["the velvet sundown"])
+        let wrongCount: [AnyHashable: Any] = [
+            "key": "k", "parts": ["the velvet sundown"], "labels": ["The Velvet Sundown", "Atomship"],
+        ]
+        #expect(Skip(action: Skip.notAIAction, userInfo: wrongCount)?.labels == ["the velvet sundown"])
     }
 
     @Test func namesEachAction() {

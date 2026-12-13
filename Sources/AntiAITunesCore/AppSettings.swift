@@ -13,7 +13,7 @@ extension UserDefaults: SettingsStorage {}
 
 /// A pane of the Settings window.
 public enum SettingsPane: String, Sendable {
-    case general, lists
+    case general, lists, artists
 }
 
 /// The user's settings, saved in `SettingsStorage`.

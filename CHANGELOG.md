@@ -6,6 +6,21 @@ The format is based on Keep a Changelog 1.1.0.[^1] This project follows Semantic
 
 ## [Unreleased]
 
+### Added
+
+- **Mark as AI** in the menu marks the current song's artist as AI. The app then acts on their songs like listed ones.
+- An **Artists** pane in Settings lists the artists you marked as AI or Not AI. You can remove a decision there.
+- **Report…** in the Artists pane opens the CennoxX form to add an AI artist to the community list.
+
+### Changed
+
+- A song's daily notification limit starts again when you mark its artist as AI.
+
+### Fixed
+
+- Removing the last list during the wait no longer lets the waiting action run.
+- The app no longer skips a song that started just before it acted.
+
 ## [0.7.0] - 2026-12-13
 
 ### Added
