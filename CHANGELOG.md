@@ -11,7 +11,7 @@ The format is based on Keep a Changelog 1.1.0.[^1] This project follows Semantic
 - Settings has a Lists tab. Add, edit and remove AI-artist lists by URL.
 - A list can be a CSV file with a named column, or a text file with 1 name per line.
 - **Refresh Now**, in the menu and in Settings, checks every list at once.
-- A list that fails to download or read shows why, in Settings and in the menu. The app keeps its last good names.
+- A list that fails to download or read shows why, in Settings and in the menu. The app keeps its last good names. A list that loses more than half its names at once is treated the same, until you save it again in Settings.
 
 ### Changed
 
