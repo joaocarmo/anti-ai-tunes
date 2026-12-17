@@ -2,7 +2,7 @@
 
 Anti-AI Tunes is a macOS menu-bar app. It skips AI-generated artists in the Music app (Apple Music). Stack: Swift, SwiftUI, SQLite through GRDB.
 
-Status: v0.9.0 released. v0.10.0 is next. The menu-bar app shows the current song, skips or pauses songs by artists on the subscribed AI lists or marked as AI, after an optional delay, and undoes the action with **Not AI**. It records each song in a history. ARCHITECTURE.md marks planned types.
+Status: v0.10.0 in progress. The menu-bar app shows the current song, skips or pauses songs by artists on the subscribed AI lists or marked as AI, after an optional delay, and undoes the action with **Not AI**. It records each song in a history. ARCHITECTURE.md marks planned types.
 
 This file follows the AGENTS.md convention.[^1] Claude Code reads it directly, so the repo has no `CLAUDE.md`.[^2]
 
@@ -29,6 +29,7 @@ When the increment closes, plan the next one and open its issue. [CONTRIBUTING.m
 - `Tests/AntiAITunesCoreTests/`: unit tests and hand-written fakes.
 - `App/`: the app's SwiftPM executable target. Thin adapters and SwiftUI views only. No Xcode project.
 - `Support/`: `Info.plist` and entitlements for the app bundle.
+- `lists/`: `registry.json`, the default registry, and `registry.schema.json`, its JSON Schema.
 - `scripts/`: `coverage.sh` (coverage gate), `bundle.sh` (build and sign the `.app`), `run.sh` (bundle and open locally), `release-notes.sh` (CHANGELOG section for a release).
 - `.github/`: CI, release workflow, issue and PR templates.
 
@@ -41,6 +42,7 @@ scripts/coverage.sh                                             # 100% line cove
 swift test --sanitize=thread                                    # data races
 swift test --sanitize=address                                   # memory errors
 scripts/bundle.sh                                               # build and sign the app (macOS only)
+pipx run check-jsonschema==0.40.0 --schemafile lists/registry.schema.json lists/registry.json  # registry schema
 ```
 
 All but `bundle.sh` run on macOS and on Linux, where `Package.swift` leaves out the app target. The app itself builds only on macOS, so CI (`.github/workflows/ci.yml`) is the final check. CI pins the newest toolchain: the `xcode-27` runner with Xcode 27.2. Change both workflows together. Run the same steps before you finish.

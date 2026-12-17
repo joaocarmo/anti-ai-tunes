@@ -42,6 +42,21 @@ jobs:
       - name: Build the universal app, as a release does
         run: ARCHS="arm64 x86_64" scripts/bundle.sh
 
+  registry:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check the registry schema
+        run: pipx run check-jsonschema==0.40.0 --check-metaschema lists/registry.schema.json
+
+      - name: Check the registry against its schema
+        run: pipx run check-jsonschema==0.40.0 --schemafile lists/registry.schema.json lists/registry.json
+
   lockfile:
     runs-on: ubuntu-24.04
     permissions:

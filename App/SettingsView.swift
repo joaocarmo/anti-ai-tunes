@@ -19,7 +19,7 @@ struct SettingsView: View {
                 .tabItem { Label("Artists", systemImage: "person.2") }
                 .tag(SettingsPane.artists)
         }
-        .frame(width: 480)
+        .frame(width: 560)
     }
 }
 
@@ -58,45 +58,54 @@ struct GeneralPane: View {
     }
 }
 
-/// The subscribed lists, with buttons to add, edit, remove and refresh them.
+/// The registries with their lists, and the lists the user added, with buttons to add, edit, remove and refresh them.
 struct ListsPane: View {
     let refresher: SourceRefresher
-    @State private var selection: Int64?
+    @State private var selection: ListRowID?
     @State private var form: SourceForm?
+    @State private var registryForm: RegistryForm?
     @State private var confirmsRemoval = false
 
     var body: some View {
+        let removal = refresher.removal(for: selection)
         VStack(alignment: .leading) {
-            List(refresher.rows, selection: $selection) { row in
-                VStack(alignment: .leading) {
-                    Text(row.title)
-                    Text(row.detail).foregroundStyle(.secondary)
-                    if let error = row.error {
-                        Text(error).foregroundStyle(.red)
+            List(selection: $selection) {
+                ForEach(refresher.sections) { section in
+                    Section {
+                        if let registry = section.registry {
+                            RegistryGroup(registry: registry, lists: section.lists, refresher: refresher)
+                        } else {
+                            ForEach(section.lists) { row in ListRowView(row: row, refresher: refresher) }
+                        }
+                    } header: {
+                        if let title = section.title { Text(title) }
                     }
                 }
-                .accessibilityElement(children: .combine)
             }
-            .contextMenu(forSelectionType: Int64.self) { _ in
+            .contextMenu(forSelectionType: ListRowID.self) { _ in
             } primaryAction: { ids in
-                form = refresher.form(for: ids.first)
+                edit(ids.first)
             }
-            .frame(minHeight: 180)
+            .frame(minHeight: 420)
             HStack {
-                Button {
-                    form = SourceForm()
+                Menu {
+                    Button("Add List…") { form = SourceForm() }
+                    Button("Add Registry…") { registryForm = RegistryForm() }
                 } label: {
-                    IconLabel(title: "Add List", systemImage: "plus")
+                    IconLabel(title: "Add", systemImage: "plus")
                 }
+                .menuIndicator(.hidden)
+                .fixedSize()
                 Button {
                     confirmsRemoval = true
                 } label: {
-                    IconLabel(title: "Remove List", systemImage: "minus")
+                    IconLabel(title: "Remove", systemImage: "minus")
                 }
-                .disabled(selection == nil)
-                Button("Edit List…") { form = refresher.form(for: selection) }
-                    .disabled(selection == nil)
+                .disabled(!removal.canChange)
+                Button("Edit…") { edit(selection) }
+                    .disabled(!removal.canChange)
                 Spacer()
+                Button("Use All Lists") { Task { await refresher.useAllLists() } }
                 Button("Refresh Now") { Task { await refresher.refreshAll() } }
                     .disabled(refresher.isRefreshing)
             }
@@ -104,13 +113,73 @@ struct ListsPane: View {
         }
         .padding()
         .sheet(item: $form) { form in SourceSheet(form: form, refresher: refresher) }
-        .confirmationDialog("Remove this list?", isPresented: $confirmsRemoval) {
+        .sheet(item: $registryForm) { form in RegistrySheet(form: form, refresher: refresher) }
+        .confirmationDialog(removal.title, isPresented: $confirmsRemoval) {
             Button("Remove", role: .destructive) {
-                refresher.remove(id: selection)
+                let removed = selection
                 selection = nil
+                Task { await refresher.remove(removed) }
             }
         } message: {
-            Text("The app stops skipping the artists that only this list names.")
+            Text(removal.message)
+        }
+    }
+
+    /// Opens the sheet for the list or registry in the row with `id`.
+    ///
+    /// A registry's list has no sheet.
+    private func edit(_ id: ListRowID?) {
+        form = refresher.form(for: id)
+        registryForm = refresher.registryForm(for: id)
+    }
+}
+
+/// A registry's row, which expands to show its lists.
+struct RegistryGroup: View {
+    let registry: ListRow
+    let lists: [ListRow]
+    let refresher: SourceRefresher
+    @State private var isExpanded = true
+
+    var body: some View {
+        DisclosureGroup(isExpanded: $isExpanded) {
+            ForEach(lists) { row in ListRowView(row: row, refresher: refresher) }
+        } label: {
+            ListRowView(row: registry, refresher: refresher).tag(registry.id)
+        }
+    }
+}
+
+/// A row of the Lists pane, with a switch for a registry's list.
+struct ListRowView: View {
+    let row: ListRow
+    let refresher: SourceRefresher
+
+    var body: some View {
+        HStack {
+            VStack(alignment: .leading) {
+                Text(row.title)
+                Text(row.detail).foregroundStyle(.secondary)
+                if let note = row.note {
+                    Text(note).foregroundStyle(.secondary)
+                }
+                if let error = row.error {
+                    Text(error).foregroundStyle(.red)
+                }
+            }
+            .accessibilityElement(children: .combine)
+            Spacer()
+            if let homepage = row.homepage {
+                Link("Website", destination: homepage)
+            }
+            if let isOn = row.isOn {
+                Toggle(
+                    row.title,
+                    isOn: Binding(get: { isOn }, set: { on in Task { await refresher.setOn(row.id, isOn: on) } })
+                )
+                .toggleStyle(.switch)
+                .labelsHidden()
+            }
         }
     }
 }
@@ -191,6 +260,39 @@ struct SourceSheet: View {
                 if form.needsField {
                     TextField(form.fieldLabel, text: $form.field)
                 }
+                if let problem = refresher.problem(form) {
+                    Text(problem).foregroundStyle(.secondary)
+                }
+            }
+            HStack {
+                Spacer()
+                Button("Cancel", role: .cancel) { dismiss() }
+                    .keyboardShortcut(.cancelAction)
+                Button("Save") {
+                    let form = form
+                    Task { await refresher.save(form) }
+                    dismiss()
+                }
+                .keyboardShortcut(.defaultAction)
+                .disabled(refresher.problem(form) != nil)
+            }
+        }
+        .padding()
+        .frame(width: 420)
+    }
+}
+
+/// The sheet that adds a registry or edits its address.
+struct RegistrySheet: View {
+    @State var form: RegistryForm
+    let refresher: SourceRefresher
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        VStack(alignment: .leading) {
+            Text(form.title).font(.headline)
+            Form {
+                TextField("Address", text: $form.url, prompt: Text("https://"))
                 if let problem = refresher.problem(form) {
                     Text(problem).foregroundStyle(.secondary)
                 }

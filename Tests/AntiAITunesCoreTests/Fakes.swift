@@ -84,25 +84,38 @@ final class FakeClock: TimeSource {
     }
 }
 
-/// Answers with `responses` in order.
+/// The default registry's address, which migration `v6` adds.
+let defaultRegistryURL = "https://raw.githubusercontent.com/joaocarmo/anti-ai-tunes/main/lists/registry.json"
+
+/// Answers with `answers` for their addresses, and with `responses` in order for any other address.
+///
+/// The default registry answers 304 without a log entry once its answers run out, so tests of lists see only list
+/// downloads.
 @MainActor
 final class FakeHTTP: HTTPClient {
     let log: EventLog
     var responses: [Result<HTTPResponse, any Error>]
+    /// Answers by address, in order.
+    var answers: [String: [Result<HTTPResponse, any Error>]] = [:]
 
     init(log: EventLog, responses: [Result<HTTPResponse, any Error>]) {
         self.log = log
         self.responses = responses
     }
 
-    /// Runs once, during the next download, to simulate what the user does meanwhile.
+    /// Runs once, during the next logged download, to simulate what the user does meanwhile.
     var onGet: @MainActor () async -> Void = {}
 
     func get(_ url: URL, etag: String?, maxBytes: Int) async throws -> HTTPResponse {
+        let address = url.absoluteString
+        if answers[address]?.isEmpty != false, address == defaultRegistryURL {
+            return HTTPResponse(status: 304, etag: etag, body: Data())
+        }
         log.events.append("get etag=\(etag ?? "none") max=\(maxBytes)")
         let during = onGet
         onGet = {}
         await during()
+        if answers[address]?.isEmpty == false { return try answers[address]!.removeFirst().get() }
         return try responses.removeFirst().get()
     }
 }
