@@ -210,7 +210,7 @@ struct SourceRefresherTests {
             lists.removal(for: .source(1))
                 == Removal(
                     title: "Remove this list?",
-                    message: "The app stops skipping the artists that only this list names.", isPossible: true))
+                    message: "The app stops skipping the artists that only this list names.", canChange: true))
         await lists.remove(.source(1))
         #expect(lists.sources.isEmpty)
         #expect(changes == 1)

@@ -101,9 +101,9 @@ struct ListsPane: View {
                 } label: {
                     IconLabel(title: "Remove", systemImage: "minus")
                 }
-                .disabled(!removal.isPossible)
+                .disabled(!removal.canChange)
                 Button("Edit…") { edit(selection) }
-                    .disabled(!removal.isPossible)
+                    .disabled(!removal.canChange)
                 Spacer()
                 Button("Use All Lists") { Task { await refresher.useAllLists() } }
                 Button("Refresh Now") { Task { await refresher.refreshAll() } }

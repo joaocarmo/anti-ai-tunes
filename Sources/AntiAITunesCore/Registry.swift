@@ -57,13 +57,21 @@ enum RegistryFile {
         let message: String
     }
 
-    /// Returns the registry's name, or nil, its valid lists, and the IDs of the entries it can't read.
+    /// What a registry file holds.
+    struct Contents {
+        /// The registry's name, or nil.
+        let name: String?
+        /// The valid lists.
+        let lists: [RegistryList]
+        /// The IDs of the entries the app can't read.
+        let unreadable: Set<String>
+    }
+
+    /// Returns what the registry file in `data` holds.
     ///
     /// An invalid entry is skipped, so 1 bad entry never fails the registry. Of 2 entries with the same ID or
     /// address, the first counts.
-    static func parse(_ data: Data) throws(Problem) -> (
-        name: String?, lists: [RegistryList], unreadable: Set<String>
-    ) {
+    static func parse(_ data: Data) throws(Problem) -> Contents {
         let decoder = JSONDecoder()
         guard let header = try? decoder.decode(Header.self, from: data) else {
             throw Problem(message: "The file isn't a valid registry.")
@@ -81,7 +89,7 @@ enum RegistryFile {
         }
         guard !lists.isEmpty else { throw Problem(message: "The registry has no valid lists.") }
         let unreadable = file.lists.filter { $0.list == nil }.compactMap(\.id)
-        return (file.name.flatMap(nonBlank), lists, Set(unreadable))
+        return Contents(name: file.name.flatMap(nonBlank), lists: lists, unreadable: Set(unreadable))
     }
 
     private struct Header: Decodable {

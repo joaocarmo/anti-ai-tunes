@@ -175,7 +175,7 @@ public struct Removal: Equatable, Sendable {
     /// What removing does.
     public let message: String
     /// Whether the selected row can be removed and edited.
-    public let isPossible: Bool
+    public let canChange: Bool
 }
 
 /// Keeps the subscribed AI-artist lists fresh.
@@ -315,20 +315,20 @@ public final class SourceRefresher {
             return Removal(
                 title: "Remove this list?",
                 message: "A registry's list that is on has the same address, so the list moves to that registry.",
-                isPossible: true)
+                canChange: true)
         }
         if form(for: id) != nil {
             return Removal(
                 title: "Remove this list?", message: "The app stops skipping the artists that only this list names.",
-                isPossible: true)
+                canChange: true)
         }
         if registryForm(for: id) != nil {
             return Removal(
                 title: "Remove this registry?",
                 message: "Its lists and your switches for them go. To get them back, add the registry again.",
-                isPossible: true)
+                canChange: true)
         }
-        return Removal(title: "Remove", message: "", isPossible: false)
+        return Removal(title: "Remove", message: "", canChange: false)
     }
 
     /// Why the form cannot be saved, or nil when it can.
@@ -477,7 +477,7 @@ public final class SourceRefresher {
         guard !isRefreshing else { return }
         isRefreshing = true
         for registry in registries { await refresh(registry) }
-        _ = sync()
+        sync()
         for source in sources { await refresh(source) }
         isRefreshing = false
     }
@@ -491,6 +491,7 @@ public final class SourceRefresher {
     /// Each address that is on gets 1 list, with the format and field of the first registry that names it. A list
     /// the user added counts for its address. A registry's change to the format or field acts as an edit. Lists
     /// that a switch added and that no registry turns on any more go.
+    @discardableResult
     func sync() -> [Source] {
         let wanted = registries.flatMap(\.lists).filter(\.isOn)
         var downloads: [Source] = []
@@ -545,7 +546,7 @@ public final class SourceRefresher {
         case .success(let response):
             registryErrors[registry.id] = apply(response, toRegistryAt: index)
         case .failure(let error) where error is HTTPBody.TooLargeError:
-            registryErrors[registry.id] = "The registry is larger than 1 MB."
+            registryErrors[registry.id] = "The registry is larger than \(Self.maxRegistryBytes / 1_000_000) MB."
         case .failure(let error):
             registryErrors[registry.id] = "Couldn't download the registry: \(error.localizedDescription)"
         }
@@ -561,7 +562,7 @@ public final class SourceRefresher {
             store.markRegistryChecked(id: registries[index].id, at: clock.now)
             return nil
         case 200:
-            let file: (name: String?, lists: [RegistryList], unreadable: Set<String>)
+            let file: RegistryFile.Contents
             do {
                 file = try RegistryFile.parse(response.body)
             } catch {

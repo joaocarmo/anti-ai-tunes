@@ -135,9 +135,9 @@ struct RegistryTests {
                     ])
             ])
         #expect(lists.form(for: .source(1)) == nil)
-        #expect(lists.removal(for: .source(1)).isPossible == false)
-        #expect(lists.removal(for: .entry(registry: 1, list: "cennoxx")).isPossible == false)
-        #expect(lists.removal(for: nil) == Removal(title: "Remove", message: "", isPossible: false))
+        #expect(lists.removal(for: .source(1)).canChange == false)
+        #expect(lists.removal(for: .entry(registry: 1, list: "cennoxx")).canChange == false)
+        #expect(lists.removal(for: nil) == Removal(title: "Remove", message: "", canChange: false))
         #expect(lists.registryForm(for: .source(1)) == nil)
     }
 
