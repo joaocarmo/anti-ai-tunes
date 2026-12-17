@@ -37,7 +37,7 @@
       "license": "GPL-3.0",
       "attribution": "CappyT",
       "homepage": "https://github.com/CappyT/ammit",
-      "tier": "curated",
+      "tier": "heuristic",
       "includes": [],
       "isEnabledByDefault": false
     },

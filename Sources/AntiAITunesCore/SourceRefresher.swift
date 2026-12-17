@@ -162,8 +162,10 @@ public struct ListSection: Equatable, Identifiable, Sendable {
     public let id: Int64?
     /// The section header, or nil.
     public let title: String?
-    /// The rows, a registry first.
-    public let rows: [ListRow]
+    /// The registry's row, or nil for the lists the user added.
+    public let registry: ListRow?
+    /// The rows of the lists.
+    public let lists: [ListRow]
 }
 
 /// What removing the selected row asks.
@@ -182,11 +184,12 @@ public struct Removal: Equatable, Sendable {
 @MainActor
 @Observable
 public final class SourceRefresher {
-    static let maxBytes = 10_000_000
+    /// The largest list download, in bytes.
+    static let maxBytes = 32_000_000
     static let maxRegistryBytes = 1_000_000
-    /// The most entries a list may have.
+    /// The most names a list may have.
     ///
-    /// A larger list fails, because cutting it short would drop names at random.
+    /// Entries without a name don't count. A larger list fails, because cutting it short would drop names at random.
     static let maxEntries = 100_000
     /// The default list, CennoxX `SpotifyAiArtists.csv`, which migration `v3` adds to a new database.
     static let defaultURL = URL(
@@ -233,11 +236,12 @@ public final class SourceRefresher {
     public var sections: [ListSection] {
         let registrySections = registries.map { registry in
             ListSection(
-                id: registry.id, title: nil,
-                rows: [row(registry)] + registry.lists.map { row($0, of: registry) })
+                id: registry.id, title: nil, registry: row(registry),
+                lists: registry.lists.map { row($0, of: registry) })
         }
-        let added = ListSection(id: nil, title: "Your Lists", rows: sources.filter(\.isAddedByUser).map(row))
-        return (registrySections + [added]).filter { !$0.rows.isEmpty }
+        let added = ListSection(
+            id: nil, title: "Your Lists", registry: nil, lists: sources.filter(\.isAddedByUser).map(row))
+        return registrySections + (added.lists.isEmpty ? [] : [added])
     }
 
     private func row(_ source: Source) -> ListRow {
@@ -613,7 +617,7 @@ public final class SourceRefresher {
         case .success(let response):
             errors[source.id] = apply(response, at: index, acceptsFewer: acceptsFewer)
         case .failure(let error) where error is HTTPBody.TooLargeError:
-            errors[source.id] = "The list is larger than 10 MB."
+            errors[source.id] = "The list is larger than \(Self.maxBytes / 1_000_000) MB."
         case .failure(let error):
             errors[source.id] = "Couldn't download the list: \(error.localizedDescription)"
         }
@@ -643,8 +647,8 @@ public final class SourceRefresher {
             guard let list = parsed else {
                 return "The list has no \"\(old.field ?? "")\" \(old.format == .json ? "field" : "column")."
             }
-            guard list.names.count + list.skipped <= Self.maxEntries else {
-                return "The list has more than \(Self.maxEntries.formatted()) entries."
+            guard list.names.count <= Self.maxEntries else {
+                return "The list has more than \(Self.maxEntries.formatted()) names."
             }
             let names = Set(list.names)
             guard !names.isEmpty else { return "The list is empty." }

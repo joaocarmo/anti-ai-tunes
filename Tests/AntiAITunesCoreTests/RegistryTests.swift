@@ -124,14 +124,14 @@ struct RegistryTests {
             lists.sections == [
                 ListSection(
                     id: 1, title: nil,
-                    rows: [
-                        ListRow(
-                            id: .registry(1), title: "Anti-AI Tunes",
-                            detail: "raw.githubusercontent.com · 1 list · Not checked yet", error: nil),
+                    registry: ListRow(
+                        id: .registry(1), title: "Anti-AI Tunes",
+                        detail: "raw.githubusercontent.com · 1 list · Not checked yet", error: nil),
+                    lists: [
                         ListRow(
                             id: .entry(registry: 1, list: "cennoxx"), title: "CennoxX",
                             detail: "raw.githubusercontent.com · 0 artists · MIT · CennoxX", error: nil, isOn: true,
-                            homepage: URL(string: "https://github.com/CennoxX/spotify-ai-blocker")),
+                            homepage: URL(string: "https://github.com/CennoxX/spotify-ai-blocker"))
                     ])
             ])
         #expect(lists.form(for: .source(1)) == nil)

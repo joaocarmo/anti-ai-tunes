@@ -19,7 +19,7 @@ struct SettingsView: View {
                 .tabItem { Label("Artists", systemImage: "person.2") }
                 .tag(SettingsPane.artists)
         }
-        .frame(width: 480)
+        .frame(width: 560)
     }
 }
 
@@ -65,6 +65,8 @@ struct ListsPane: View {
     @State private var form: SourceForm?
     @State private var registryForm: RegistryForm?
     @State private var confirmsRemoval = false
+    /// Whether each registry shows its lists.
+    @State private var isExpanded: [ListRowID: Bool] = [:]
 
     var body: some View {
         let removal = refresher.removal(for: selection)
@@ -72,7 +74,15 @@ struct ListsPane: View {
             List(selection: $selection) {
                 ForEach(refresher.sections) { section in
                     Section {
-                        ForEach(section.rows) { row in ListRowView(row: row, refresher: refresher) }
+                        if let registry = section.registry {
+                            DisclosureGroup(isExpanded: $isExpanded[registry.id, default: true]) {
+                                ForEach(section.lists) { row in ListRowView(row: row, refresher: refresher) }
+                            } label: {
+                                ListRowView(row: registry, refresher: refresher).tag(registry.id)
+                            }
+                        } else {
+                            ForEach(section.lists) { row in ListRowView(row: row, refresher: refresher) }
+                        }
                     } header: {
                         if let title = section.title { Text(title) }
                     }
@@ -82,7 +92,7 @@ struct ListsPane: View {
             } primaryAction: { ids in
                 edit(ids.first)
             }
-            .frame(minHeight: 300)
+            .frame(minHeight: 420)
             HStack {
                 Menu {
                     Button("Add List…") { form = SourceForm() }
