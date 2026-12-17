@@ -65,8 +65,6 @@ struct ListsPane: View {
     @State private var form: SourceForm?
     @State private var registryForm: RegistryForm?
     @State private var confirmsRemoval = false
-    /// Whether each registry shows its lists.
-    @State private var isExpanded: [ListRowID: Bool] = [:]
 
     var body: some View {
         let removal = refresher.removal(for: selection)
@@ -75,11 +73,7 @@ struct ListsPane: View {
                 ForEach(refresher.sections) { section in
                     Section {
                         if let registry = section.registry {
-                            DisclosureGroup(isExpanded: $isExpanded[registry.id, default: true]) {
-                                ForEach(section.lists) { row in ListRowView(row: row, refresher: refresher) }
-                            } label: {
-                                ListRowView(row: registry, refresher: refresher).tag(registry.id)
-                            }
+                            RegistryGroup(registry: registry, lists: section.lists, refresher: refresher)
                         } else {
                             ForEach(section.lists) { row in ListRowView(row: row, refresher: refresher) }
                         }
@@ -137,6 +131,22 @@ struct ListsPane: View {
     private func edit(_ id: ListRowID?) {
         form = refresher.form(for: id)
         registryForm = refresher.registryForm(for: id)
+    }
+}
+
+/// A registry's row, which expands to show its lists.
+struct RegistryGroup: View {
+    let registry: ListRow
+    let lists: [ListRow]
+    let refresher: SourceRefresher
+    @State private var isExpanded = true
+
+    var body: some View {
+        DisclosureGroup(isExpanded: $isExpanded) {
+            ForEach(lists) { row in ListRowView(row: row, refresher: refresher) }
+        } label: {
+            ListRowView(row: registry, refresher: refresher).tag(registry.id)
+        }
     }
 }
 
