@@ -6,6 +6,8 @@ The format is based on Keep a Changelog 1.1.0.[^1] This project follows Semantic
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-17
+
 ### Added
 
 - List registries. Settings › Lists shows this project's registry, which expands to show its lists, each with a switch. CennoxX is on from the start. Add, edit or remove other registries with **+** and **−**.
@@ -19,6 +21,7 @@ The format is based on Keep a Changelog 1.1.0.[^1] This project follows Semantic
 - The default CennoxX list now belongs to the registry. It has a switch in place of **Edit…** and **−**. If you removed it, it stays off.
 - A list can now be up to 32 MB. Its cap of 100,000 counts only names, so entries without a name no longer count.
 - The Settings window is wider and taller.
+- In Settings › Lists, **Edit List…** is now **Edit…**, because it also edits registries. **+** opens a menu with **Add List…** and **Add Registry…**.
 
 ## [0.9.0] - 2026-12-13
 
@@ -155,7 +158,8 @@ The format is based on Keep a Changelog 1.1.0.[^1] This project follows Semantic
 - Project documentation, community files and issue and pull request templates.
 - A roadmap and an increment-based workflow for contributors.
 
-[unreleased]: https://github.com/joaocarmo/anti-ai-tunes/compare/v0.9.0...HEAD
+[unreleased]: https://github.com/joaocarmo/anti-ai-tunes/compare/v0.10.0...HEAD
+[0.10.0]: https://github.com/joaocarmo/anti-ai-tunes/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/joaocarmo/anti-ai-tunes/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/joaocarmo/anti-ai-tunes/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/joaocarmo/anti-ai-tunes/compare/v0.6.0...v0.7.0
