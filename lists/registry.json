@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "name": "Anti-AI Tunes",
+  "lists": [
+    {
+      "id": "cennoxx",
+      "name": "CennoxX",
+      "url": "https://raw.githubusercontent.com/CennoxX/spotify-ai-blocker/main/SpotifyAiArtists.csv",
+      "format": "csv",
+      "field": "artist",
+      "license": "MIT",
+      "attribution": "CennoxX",
+      "homepage": "https://github.com/CennoxX/spotify-ai-blocker",
+      "tier": "curated",
+      "includes": ["loved-music"],
+      "isEnabledByDefault": true
+    },
+    {
+      "id": "loved-music",
+      "name": "loved.music",
+      "url": "https://raw.githubusercontent.com/gounetmusic/loved-music-ai-artists/main/ai-artists.csv",
+      "format": "csv",
+      "field": "artist",
+      "license": "CC-BY-4.0",
+      "attribution": "loved.music, https://loved.music",
+      "homepage": "https://loved.music",
+      "tier": "curated",
+      "includes": [],
+      "isEnabledByDefault": false
+    },
+    {
+      "id": "ammit",
+      "name": "Ammit",
+      "url": "https://raw.githubusercontent.com/CappyT/ammit/main/extension/data/blocklist.json",
+      "format": "json",
+      "field": "artists[].name",
+      "license": "GPL-3.0",
+      "attribution": "CappyT",
+      "homepage": "https://github.com/CappyT/ammit",
+      "tier": "curated",
+      "includes": [],
+      "isEnabledByDefault": false
+    },
+    {
+      "id": "mankidev",
+      "name": "mankidev",
+      "url": "https://raw.githubusercontent.com/mankidev/aimusic-blocklist/main/data/blocklist.json",
+      "format": "json",
+      "field": "artists[].name",
+      "license": "MIT",
+      "attribution": "mankidev",
+      "homepage": "https://github.com/mankidev/aimusic-blocklist",
+      "tier": "heuristic",
+      "includes": [],
+      "isEnabledByDefault": false
+    }
+  ]
+}
