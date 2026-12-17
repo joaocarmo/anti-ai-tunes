@@ -32,7 +32,7 @@ xattr -dr com.apple.quarantine /Applications/AntiAITunes.app
 ## How it works
 
 - The Music app announces every new song. Anti-AI Tunes reads the artist from that announcement.
-- It checks the artist against AI-artist lists. The default list is already there. In Settings › Lists, you can add more by address, edit them or remove them. A list is a CSV file with a column of names, a text file with 1 name per line, or a JSON file with a path to the names, such as `artists[].name`. The app checks every list once a day, and **Refresh Now**, in the menu or in Settings, checks them at once. If a list fails, the app keeps its last names, and Settings says why. A list that loses more than half its names at once counts as failed, until you save it again in Settings.
+- It checks the artist against AI-artist lists. Settings › Lists shows the lists that a registry names, each with a switch. The CennoxX list is on from the start. Turn the others on, or click **Use All Lists** to turn them all on. You can also add your own lists by address, edit them or remove them. A list is a CSV file with a column of names, a text file with 1 name per line, or a JSON file with a path to the names, such as `artists[].name`. The app checks every registry and list once a day, and **Refresh Now**, in the menu or in Settings, checks them at once. If a list fails, the app keeps its last names, and Settings says why. A list that loses more than half its names at once counts as failed, until you save it again in Settings. For a registry's list, turn it off and on again.
 - On a match, it skips the song by default. Before a skip, it also tries to mark the song as "Suggest Less". In Settings, you can leave songs you favourited or disliked unmarked.
 - In Settings, you can choose to pause the song or do nothing in place of a skip. You can also make the app wait up to 60 seconds before it acts.
 - A notification tells you what happened. Click **Not AI** to undo it and allow the artist from then on. The menu offers **Not AI** for the last action too, and during the wait.
@@ -42,17 +42,26 @@ xattr -dr com.apple.quarantine /Applications/AntiAITunes.app
 
 ## AI lists
 
-The default list is CennoxX. You can add the others in Settings › Lists with **Add List**. The app downloads each list from its owner and keeps no copy in this project.
+A registry is a file that names AI lists. The app comes with this project's registry, [`lists/registry.json`](lists/registry.json), at this address:
 
-| List | Address | Format | Licence and attribution |
-|---|---|---|---|
-| CennoxX, [spotify-ai-blocker](https://github.com/CennoxX/spotify-ai-blocker) | `https://raw.githubusercontent.com/CennoxX/spotify-ai-blocker/main/SpotifyAiArtists.csv` | CSV, column `artist` | MIT.[^2] Community list, and it includes loved.music. |
-| [loved.music](https://loved.music), [loved-music-ai-artists](https://github.com/gounetmusic/loved-music-ai-artists) | `https://raw.githubusercontent.com/gounetmusic/loved-music-ai-artists/main/ai-artists.csv` | CSV, column `artist` | CC BY 4.0, by loved.music.[^7] Reviewed by hand. |
-| mankidev, [aimusic-blocklist](https://github.com/mankidev/aimusic-blocklist) | `https://raw.githubusercontent.com/mankidev/aimusic-blocklist/main/data/blocklist.json` | JSON, path `artists[].name` | MIT.[^8] YouTube Music channels scored by rules, not reviewed. It matches more real artists. |
+```text
+https://raw.githubusercontent.com/joaocarmo/anti-ai-tunes/main/lists/registry.json
+```
+
+The registry decides each list's address, format and licence, and whether the list starts on. Your switches stay as you set them when the registry changes. A list you never switched follows the registry. If the registry drops a list, the app drops it too, even if you turned it on, so a bad list can be withdrawn.
+
+In Settings › Lists, **+** › **Add Registry…** adds another registry, and **−** removes one. To reset a registry's lists to their defaults, remove the registry and add it again by its address. The app downloads each list from its owner and keeps no copy in this project.
+
+| List | Starts | Address | Format | Licence and attribution |
+|---|---|---|---|---|
+| CennoxX, [spotify-ai-blocker](https://github.com/CennoxX/spotify-ai-blocker) | On | `https://raw.githubusercontent.com/CennoxX/spotify-ai-blocker/main/SpotifyAiArtists.csv` | CSV, column `artist` | MIT.[^2] Community list, and it includes loved.music. |
+| [loved.music](https://loved.music), [loved-music-ai-artists](https://github.com/gounetmusic/loved-music-ai-artists) | Off | `https://raw.githubusercontent.com/gounetmusic/loved-music-ai-artists/main/ai-artists.csv` | CSV, column `artist` | CC BY 4.0, by loved.music.[^7] Reviewed by hand. |
+| CappyT, [Ammit](https://github.com/CappyT/ammit) | Off | `https://raw.githubusercontent.com/CappyT/ammit/main/extension/data/blocklist.json` | JSON, path `artists[].name` | GPL-3.0.[^9] Every entry is marked as confirmed. |
+| mankidev, [aimusic-blocklist](https://github.com/mankidev/aimusic-blocklist) | Off | `https://raw.githubusercontent.com/mankidev/aimusic-blocklist/main/data/blocklist.json` | JSON, path `artists[].name` | MIT.[^8] YouTube Music channels scored by rules, not reviewed. It matches more real artists. Settings marks it as "Rule-based". |
 
 ## Privacy
 
-Everything stays on your Mac. The app goes online only to download the AI lists. **Report…** opens a form in your browser, and you choose whether to submit it. It keeps a history of the songs it sees in a local database.
+Everything stays on your Mac. The app goes online only to download the AI lists and the registries that name them. **Report…** opens a form in your browser, and you choose whether to submit it. It keeps a history of the songs it sees in a local database.
 
 To read the last 20 songs:
 
@@ -83,3 +92,4 @@ MIT. See [LICENSE](LICENSE).
 [^6]: Apple, Music User Guide for Mac, "Rate and personalize music on Mac". <https://support.apple.com/guide/music/rate-and-personalize-music-musf7da17c25/mac>
 [^7]: loved.music, "loved-music-ai-artists", `LICENSE`: data under CC BY 4.0, with the attribution "loved.music" and a link to <https://loved.music>. <https://github.com/gounetmusic/loved-music-ai-artists/blob/main/LICENSE>
 [^8]: mankidev, "aimusic-blocklist", `LICENSE` (MIT). <https://github.com/mankidev/aimusic-blocklist>
+[^9]: CappyT, "Ammit", `LICENSE` (GPL-3.0). <https://github.com/CappyT/ammit>

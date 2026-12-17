@@ -6,6 +6,17 @@ The format is based on Keep a Changelog 1.1.0.[^1] This project follows Semantic
 
 ## [Unreleased]
 
+### Added
+
+- List registries. Settings › Lists shows the lists this project's registry names, each with a switch. CennoxX is on from the start. Add, edit or remove other registries with **+** and **−**.
+- **Use All Lists** turns on every list in every registry.
+- The registry adds loved.music, Ammit and mankidev, which start off. Settings marks mankidev as "Rule-based".
+- Settings says when a list that is on already includes another list that is on.
+
+### Changed
+
+- The default CennoxX list now belongs to the registry. It has a switch in place of **Edit…** and **−**. If you removed it, it stays off.
+
 ## [0.9.0] - 2026-12-13
 
 ### Added
