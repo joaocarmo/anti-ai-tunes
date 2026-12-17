@@ -135,7 +135,7 @@ enum RegistryFile {
                 switch format {
                 case .csv: field?.isEmpty == false
                 case .lines: true
-                case .json: field.flatMap(JSONNames.steps) != nil
+                case .json: field.flatMap(JSONNames.segments) != nil
                 }
             guard validField, let id = nonBlank(id), let name = nonBlank(name), let url = URL.httpsAddress(url),
                 let license = nonBlank(license), let attribution = nonBlank(attribution),

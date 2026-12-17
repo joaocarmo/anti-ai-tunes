@@ -7,7 +7,7 @@ public enum SourceFormat: String, CaseIterable, Decodable, Sendable {
     case csv
     /// A text file with 1 name per line.
     case lines
-    /// A JSON file with the names at a path, such as `artists[].name`.
+    /// A JSON file with the names at a JSONPath, such as `$.artists[*].name`.
     case json
 
     /// The format that the file at `address` usually has, from its extension, or nil.
@@ -97,7 +97,7 @@ public struct SourceForm: Equatable, Identifiable, Sendable {
     /// The CSV column that holds the names.
     var csvColumn = "artist"
     /// The JSON path to the names.
-    var jsonPath = "artists[].name"
+    var jsonPath = "$.artists[*].name"
 
     /// A form for a new list.
     public init() { id = nil }
@@ -347,8 +347,8 @@ public final class SourceRefresher {
         if form.format == .csv, form.storedField?.isEmpty == true {
             return "Enter the column that holds the artist names."
         }
-        if form.format == .json, let path = form.storedField, JSONNames.steps(path) == nil {
-            return "Enter the path to the artist names, such as artists[].name."
+        if form.format == .json, let path = form.storedField, JSONNames.segments(path) == nil {
+            return "Enter the path to the artist names, such as $.artists[*].name."
         }
         if sources.contains(where: { $0.url == url && $0.id != form.id }) { return "This list is already added." }
         return nil

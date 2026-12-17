@@ -405,7 +405,7 @@ struct SourceRefresherTests {
         await lists.save(form("https://example.com/ai.json", .json))
         let added = try #require(lists.sources.last)
         #expect(added.format == .json)
-        #expect(added.field == "artists[].name")
+        #expect(added.field == "$.artists[*].name")
         #expect(added.skipped == 2)
         #expect(lists.names == ["the velvet sundown", "atomship"])
         #expect(lists.rows.last?.detail.hasPrefix("example.com · 2 artists · 2 entries without a name · ") == true)
@@ -443,7 +443,7 @@ struct SourceRefresherTests {
             errors == [
                 "The list has more than \(SourceRefresher.maxEntries.formatted()) names.",
                 "The address returned a web page, not a list.",
-                "The list has no \"artists[].name\" field.", "The list isn't valid JSON.",
+                "The list has no \"$.artists[*].name\" field.", "The list isn't valid JSON.",
             ])
         #expect(lists.names == ["atomship"])
     }
@@ -466,7 +466,7 @@ struct SourceRefresherTests {
         lists.remove(id: 1)
         await lists.save(form("https://example.com/ai.json", .json))
         var edit = try #require(lists.form(for: lists.sources[0].id))
-        #expect(edit.field == "artists[].name")
+        #expect(edit.field == "$.artists[*].name")
         #expect(edit.fieldLabel == "Path")
         edit.field = " list[].artist "
         await lists.save(edit)
@@ -480,7 +480,7 @@ struct SourceRefresherTests {
         #expect(form.fieldLabel == "Column")
         form.url = "https://example.com/AI.JSON"
         #expect(form.format == .json)
-        #expect(form.field == "artists[].name")
+        #expect(form.field == "$.artists[*].name")
         form.url = " https://example.com/ai.txt?raw=1 "
         #expect(form.format == .lines)
         #expect(!form.needsField)
@@ -506,7 +506,7 @@ struct SourceRefresherTests {
         #expect(lists.problem(json) == nil)
         for path in ["", " ", "artists", "artists.name", "a..b[]", "a[0]"] {
             json.field = path
-            #expect(lists.problem(json) == "Enter the path to the artist names, such as artists[].name.")
+            #expect(lists.problem(json) == "Enter the path to the artist names, such as $.artists[*].name.")
         }
     }
 

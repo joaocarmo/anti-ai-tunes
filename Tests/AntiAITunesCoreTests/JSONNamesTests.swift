@@ -19,7 +19,8 @@ struct JSONNamesTests {
         let nested = #"{"groups": [{"artists": ["Atomship"]}, {"artists": ["Smokey September"]}, {}, {"artists": 1}]}"#
         let list = try JSONNames.parse(nested, path: "groups[].artists[]")
         #expect(list?.names == ["atomship", "smokey september"])
-        #expect(list?.skipped == 2)
+        // Only the entries at the last array count: the groups without artists select none.
+        #expect(list?.skipped == 0)
         #expect(try JSONNames.parse("[[\"Atomship\"], [\"Example One\"]]", path: "[][]")?.names.count == 2)
     }
 
@@ -35,18 +36,46 @@ struct JSONNamesTests {
         #expect(throws: (any Error).self) { try JSONNames.parse("not json", path: "[]") }
         #expect(try JSONNames.parse("not json", path: "artists") == nil)
         #expect(try JSONNames.parse(#"{"names": []}"#, path: "artists[].name") == nil)
-        #expect(try JSONNames.parse(#"{"artists": {"name": "Atomship"}}"#, path: "artists[].name") == nil)
         #expect(try JSONNames.parse(#"["Atomship"]"#, path: "artists[]") == nil)
         #expect(try JSONNames.parse("[]", path: "artists") == nil)
     }
 
+    @Test func readsJSONPathQueries() throws {
+        let text = #"""
+            {"artists": [
+                {"name": "Atomship", "confidence": "confirmed"},
+                {"name": "Smokey September", "confidence": "heuristic"},
+                {"confidence": "confirmed"},
+                {"name": "Example One"}
+            ]}
+            """#
+        let all = try JSONNames.parse(text, path: "$.artists[*].name")
+        #expect(all?.names == ["atomship", "smokey september", "example one"])
+        #expect(all?.skipped == 1)
+        let confirmed = try JSONNames.parse(text, path: "$.artists[?@.confidence == 'confirmed'].name")
+        #expect(confirmed?.names == ["atomship"])
+        #expect(confirmed?.skipped == 1)
+        #expect(try JSONNames.parse(text, path: "$.artists[*]")?.skipped == 4)
+        #expect(try JSONNames.parse(text, path: "$.missing[*].name") == nil)
+    }
+
+    @Test func readsTheValuesOfAnObject() throws {
+        let list = try JSONNames.parse(#"{"artists": {"a": {"name": "Atomship"}, "b": "x"}}"#, path: "artists[].name")
+        #expect(list?.names == ["atomship"])
+        #expect(list?.skipped == 1)
+    }
+
     @Test func checksThePath() {
-        #expect(JSONNames.steps("artists[].name") == [.key("artists"), .each, .key("name")])
-        #expect(JSONNames.steps("[]") == [.each])
-        #expect(JSONNames.steps("a[][].b") == [.key("a"), .each, .each, .key("b")])
-        #expect(JSONNames.steps("artist name[]") == [.key("artist name"), .each])
-        for path in ["", "artists", "artists.name", ".[]", "a..b[]", "a[0]", "a[]]", "a[].", "[[]"] {
-            #expect(JSONNames.steps(path) == nil, "\(path)")
+        #expect(JSONNames.segments("artists[].name") == [.name("artists"), .wildcard, .name("name")])
+        #expect(JSONNames.segments("[]") == [.wildcard])
+        #expect(JSONNames.segments("a[][].b") == [.name("a"), .wildcard, .wildcard, .name("b")])
+        #expect(JSONNames.segments("artist name[]") == [.name("artist name"), .wildcard])
+        #expect(JSONNames.segments("$.artists[*].name") == [.name("artists"), .wildcard, .name("name")])
+        #expect(JSONNames.segments("$[?@.a == 'b']") == [.filter(key: "a", text: "b")])
+        for path in [
+            "", "artists", "artists.name", ".[]", "a..b[]", "a[0]", "a[]]", "a[].", "[[]", "$", "$.artists", "$[]",
+        ] {
+            #expect(JSONNames.segments(path) == nil, "\(path)")
         }
     }
 }
