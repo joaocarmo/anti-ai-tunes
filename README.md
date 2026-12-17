@@ -32,7 +32,7 @@ xattr -dr com.apple.quarantine /Applications/AntiAITunes.app
 ## How it works
 
 - The Music app announces every new song. Anti-AI Tunes reads the artist from that announcement.
-- It checks the artist against AI-artist lists. Settings › Lists shows each registry, which expands to show its lists, each with a switch. The CennoxX list is on from the start. Turn the others on, or click **Use All Lists** to turn them all on. You can also add your own lists by address, edit them or remove them. A list is a CSV file with a column of names, a text file with 1 name per line, or a JSON file with a path to the names, such as `artists[].name`. The app checks every registry and list once a day, and **Refresh Now**, in the menu or in Settings, checks them at once. If a list fails, the app keeps its last names, and Settings says why. A list that loses more than half its names at once counts as failed, until you save it again in Settings. For a registry's list, turn it off and on again.
+- It checks the artist against AI-artist lists. Settings › Lists shows each registry, which expands to show its lists, each with a switch. The CennoxX list is on from the start. Turn the others on, or click **Use All Lists** to turn them all on. You can also add your own lists by address, edit them or remove them. A list is a CSV file with a column of names, a text file with 1 name per line, or a JSON file with a path to the names, such as `$.artists[*].name`. A path can keep only some entries, such as `$.artists[?@.confidence == 'confirmed'].name`. The app checks every registry and list once a day, and **Refresh Now**, in the menu or in Settings, checks them at once. If a list fails, the app keeps its last names, and Settings says why. A list that loses more than half its names at once counts as failed, until you save it again in Settings. For a registry's list, turn it off and on again.
 - On a match, it skips the song by default. Before a skip, it also tries to mark the song as "Suggest Less". In Settings, you can leave songs you favourited or disliked unmarked.
 - In Settings, you can choose to pause the song or do nothing in place of a skip. You can also make the app wait up to 60 seconds before it acts.
 - A notification tells you what happened. Click **Not AI** to undo it and allow the artist from then on. The menu offers **Not AI** for the last action too, and during the wait.
@@ -52,13 +52,22 @@ The registry decides each list's address, format and licence, and whether the li
 
 In Settings › Lists, **+** › **Add Registry…** adds another registry, and **−** removes one. To reset a registry's lists to their defaults, remove the registry and add it again by its address. The app downloads each list from its owner and keeps no copy in this project.
 
+A JSON path is a JSONPath query (RFC 9535)[^10] in this subset:
+
+- `$` starts the path.
+- `.key` or `['key']` reads a key.
+- `[*]` or `.*` reads every element of an array, or every value of an object.
+- `[?@.key == 'text']` reads the elements whose `key` is exactly `text`. Double quotes work too.
+
+A path needs at least 1 `[*]` or filter. The app rejects any other JSONPath syntax, and quotes can't contain `\` or the quote itself. Paths such as `artists[].name`, from earlier versions, still work.
+
 To write your own registry, follow [`lists/registry.schema.json`](lists/registry.schema.json), a JSON Schema. Add `"$schema": "https://raw.githubusercontent.com/joaocarmo/anti-ai-tunes/main/lists/registry.schema.json"` to your file, and editors such as VS Code check it as you type.
 
 | List | Starts | Address | Format | Licence and attribution |
 |---|---|---|---|---|
 | CennoxX, [spotify-ai-blocker](https://github.com/CennoxX/spotify-ai-blocker) | On | `https://raw.githubusercontent.com/CennoxX/spotify-ai-blocker/main/SpotifyAiArtists.csv` | CSV, column `artist` | MIT.[^2] Community list, and it includes loved.music. |
 | [loved.music](https://loved.music), [loved-music-ai-artists](https://github.com/gounetmusic/loved-music-ai-artists) | Off | `https://raw.githubusercontent.com/gounetmusic/loved-music-ai-artists/main/ai-artists.csv` | CSV, column `artist` | CC BY 4.0, by loved.music.[^7] Reviewed by hand. |
-| CappyT, [Ammit](https://github.com/CappyT/ammit) | Off | `https://raw.githubusercontent.com/CappyT/ammit/main/extension/data/blocklist.json` | JSON, path `artists[].name` | GPL-3.0.[^9] It collects other lists, including CennoxX and mankidev. About half its names are scored by rules, so Settings marks it as "Rule-based". |
+| CappyT, [Ammit](https://github.com/CappyT/ammit) | Off | `https://raw.githubusercontent.com/CappyT/ammit/main/extension/data/blocklist.json` | JSON, path `$.artists[?@.confidence == 'confirmed'].name` | GPL-3.0.[^9] It collects other lists. The path keeps only the entries it marks as confirmed, which come from lists that people review. Most are on CennoxX, and about 555 are not. |
 | mankidev, [aimusic-blocklist](https://github.com/mankidev/aimusic-blocklist) | Off | `https://raw.githubusercontent.com/mankidev/aimusic-blocklist/main/data/blocklist.json` | JSON, path `artists[].name` | MIT.[^8] YouTube Music channels scored by rules, not reviewed. It matches more real artists. Settings marks it as "Rule-based". |
 
 ## Privacy
@@ -95,3 +104,4 @@ MIT. See [LICENSE](LICENSE).
 [^7]: loved.music, "loved-music-ai-artists", `LICENSE`: data under CC BY 4.0, with the attribution "loved.music" and a link to <https://loved.music>. <https://github.com/gounetmusic/loved-music-ai-artists/blob/main/LICENSE>
 [^8]: mankidev, "aimusic-blocklist", `LICENSE` (MIT). <https://github.com/mankidev/aimusic-blocklist>
 [^9]: CappyT, "Ammit", `LICENSE` (GPL-3.0). <https://github.com/CappyT/ammit>
+[^10]: IETF, RFC 9535, "JSONPath: Query Expressions for JSON", February 2024. <https://www.rfc-editor.org/rfc/rfc9535>
