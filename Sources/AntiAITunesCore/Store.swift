@@ -74,22 +74,25 @@ public final class Store {
                 let names = try String.fetchSet(
                     db, sql: "SELECT name FROM listedArtist WHERE sourceId = ?", arguments: [id])
                 return Source(
-                    id: id, url: url, format: format, field: row["field"], names: names, skipped: row["skipped"],
-                    etag: row["etag"], changedAt: row["changedAt"], checkedAt: row["checkedAt"])
+                    id: id, url: url, format: format, field: row["field"], isAddedByUser: row["isAddedByUser"],
+                    names: names, skipped: row["skipped"], etag: row["etag"], changedAt: row["changedAt"],
+                    checkedAt: row["checkedAt"])
             }
         }
         return sources ?? []
     }
 
     /// Adds a list and returns its ID, or nil when a list with `url` exists.
-    func addSource(url: URL, format: SourceFormat, field: String?) -> Int64? {
+    ///
+    /// `isAddedByUser` is false for a list that a registry's switch added.
+    func addSource(url: URL, format: SourceFormat, field: String?, isAddedByUser: Bool = true) -> Int64? {
         write { db in
             try Int64.fetchOne(
                 db,
                 sql: """
-                    INSERT INTO source (url, format, field) VALUES (?, ?, ?)
+                    INSERT INTO source (url, format, field, isAddedByUser) VALUES (?, ?, ?, ?)
                     ON CONFLICT (url) DO NOTHING RETURNING id
-                    """, arguments: [url.absoluteString, format.rawValue, field])
+                    """, arguments: [url.absoluteString, format.rawValue, field, isAddedByUser])
         } ?? nil
     }
 
@@ -130,6 +133,110 @@ public final class Store {
     /// Records that the host of the list with `id` answered without changes.
     func markChecked(id: Int64, at date: Date) {
         write { try $0.execute(sql: "UPDATE source SET checkedAt = ? WHERE id = ?", arguments: [date, id]) }
+    }
+
+    /// Returns every registry with its lists, in the order the user added them.
+    func registries() -> [Registry] {
+        let registries = try? queue?.read { db in
+            let lists = try Row.fetchAll(db, sql: "SELECT * FROM registryList ORDER BY position")
+            return try Row.fetchAll(db, sql: "SELECT * FROM registry ORDER BY id").compactMap { row -> Registry? in
+                guard let url = URL(string: row["url"]) else { return nil }
+                let id: Int64 = row["id"]
+                return Registry(
+                    id: id, url: url, name: row["name"], etag: row["etag"], checkedAt: row["checkedAt"],
+                    lists: lists.filter { $0["registryId"] == id }.compactMap(Self.registryList))
+            }
+        }
+        return registries ?? []
+    }
+
+    private static func registryList(_ row: Row) -> RegistryList? {
+        guard let url = URL(string: row["url"]), let homepage = URL(string: row["homepage"]),
+            let format = SourceFormat(rawValue: row["format"]), let tier = ListTier(rawValue: row["tier"])
+        else { return nil }
+        let includes = try? JSONDecoder().decode([String].self, from: Data((row["includes"] as String).utf8))
+        return RegistryList(
+            id: row["id"], name: row["name"], url: url, format: format, field: row["field"], license: row["license"],
+            attribution: row["attribution"], homepage: homepage, tier: tier, includes: includes ?? [],
+            isEnabledByDefault: row["isEnabledByDefault"], isEnabledByUser: row["isEnabledByUser"])
+    }
+
+    /// Adds a registry and returns its ID, or nil when a registry with `url` exists.
+    func addRegistry(url: URL) -> Int64? {
+        write { db in
+            try Int64.fetchOne(
+                db, sql: "INSERT INTO registry (url) VALUES (?) ON CONFLICT (url) DO NOTHING RETURNING id",
+                arguments: [url.absoluteString])
+        } ?? nil
+    }
+
+    /// Changes the address of the registry with `id` and drops its download state.
+    ///
+    /// Its lists stay until the new address downloads.
+    ///
+    /// Returns false when another registry has `url`.
+    func updateRegistry(id: Int64, url: URL) -> Bool {
+        write { db in
+            try db.execute(
+                sql: "UPDATE OR IGNORE registry SET url = ?, etag = NULL, checkedAt = NULL WHERE id = ?",
+                arguments: [url.absoluteString, id])
+            return db.changesCount > 0
+        } ?? false
+    }
+
+    /// Records whether the user added the list with `id`, or a registry's switch did.
+    func setAddedByUser(_ isAddedByUser: Bool, id: Int64) {
+        write {
+            try $0.execute(sql: "UPDATE source SET isAddedByUser = ? WHERE id = ?", arguments: [isAddedByUser, id])
+        }
+    }
+
+    /// Removes the registry with `id` and its lists.
+    func removeRegistry(id: Int64) {
+        write { try $0.execute(sql: "DELETE FROM registry WHERE id = ?", arguments: [id]) }
+    }
+
+    /// Stores a download of `registry`: its name, download state and lists, in one transaction.
+    func save(_ registry: Registry) {
+        write { db in
+            try db.execute(
+                sql: "UPDATE registry SET name = ?, etag = ?, checkedAt = ? WHERE id = ?",
+                arguments: [registry.name, registry.etag, registry.checkedAt, registry.id])
+            try db.execute(sql: "DELETE FROM registryList WHERE registryId = ?", arguments: [registry.id])
+            let insert = try db.makeStatement(
+                sql: """
+                    INSERT INTO registryList (registryId, id, position, name, url, format, field, license, attribution,
+                      homepage, tier, includes, isEnabledByDefault, isEnabledByUser)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """)
+            for (position, list) in registry.lists.enumerated() {
+                let includes = String(decoding: try JSONEncoder().encode(list.includes), as: UTF8.self)
+                try insert.execute(arguments: [
+                    registry.id, list.id, position, list.name, list.url.absoluteString, list.format.rawValue,
+                    list.field, list.license, list.attribution, list.homepage.absoluteString, list.tier.rawValue,
+                    includes, list.isEnabledByDefault, list.isEnabledByUser,
+                ])
+            }
+        }
+    }
+
+    /// Records that the host of the registry with `id` answered without changes.
+    func markRegistryChecked(id: Int64, at date: Date) {
+        write { try $0.execute(sql: "UPDATE registry SET checkedAt = ? WHERE id = ?", arguments: [date, id]) }
+    }
+
+    /// Records the user's switch for the list `list` of the registry `registry`.
+    func setEnabledByUser(_ isOn: Bool, registry: Int64, list: String) {
+        write {
+            try $0.execute(
+                sql: "UPDATE registryList SET isEnabledByUser = ? WHERE registryId = ? AND id = ?",
+                arguments: [isOn, registry, list])
+        }
+    }
+
+    /// Records the user's choice to use every list of every registry.
+    func enableAllLists() {
+        write { try $0.execute(sql: "UPDATE registryList SET isEnabledByUser = 1") }
     }
 
     /// Records that `track` started playing, and returns the new row's ID.
@@ -260,6 +367,58 @@ public final class Store {
                       SELECT id, url, format, csvColumn, etag, changedAt, checkedAt FROM source;
                     DROP TABLE source;
                     ALTER TABLE newSource RENAME TO source;
+                    """)
+        }
+        migrator.registerMigration("v6") { db in
+            // Adds the default registry with the default list, so the registry owns the list. When the user removed
+            // the default list, the registry's list starts off, so it stays removed.
+            try db.execute(
+                sql: """
+                    CREATE TABLE registry (
+                      id INTEGER PRIMARY KEY,
+                      url TEXT NOT NULL UNIQUE,
+                      name TEXT,
+                      etag TEXT,
+                      checkedAt TEXT
+                    ) STRICT;
+
+                    CREATE TABLE registryList (
+                      registryId INTEGER NOT NULL REFERENCES registry(id) ON DELETE CASCADE,
+                      id TEXT NOT NULL,
+                      position INTEGER NOT NULL,
+                      name TEXT NOT NULL,
+                      url TEXT NOT NULL,
+                      format TEXT NOT NULL CHECK (format IN ('csv', 'lines', 'json')),
+                      field TEXT,
+                      license TEXT NOT NULL,
+                      attribution TEXT NOT NULL,
+                      homepage TEXT NOT NULL,
+                      tier TEXT NOT NULL CHECK (tier IN ('curated', 'heuristic')),
+                      includes TEXT NOT NULL DEFAULT '[]',
+                      isEnabledByDefault INTEGER NOT NULL CHECK (isEnabledByDefault IN (0, 1)),
+                      isEnabledByUser INTEGER CHECK (isEnabledByUser IN (0, 1)),
+                      PRIMARY KEY (registryId, id)
+                    ) STRICT;
+
+                    ALTER TABLE source ADD COLUMN isAddedByUser INTEGER NOT NULL DEFAULT 1
+                      CHECK (isAddedByUser IN (0, 1));
+
+                    INSERT INTO registry (url, name)
+                      VALUES ('https://raw.githubusercontent.com/joaocarmo/anti-ai-tunes/main/lists/registry.json',
+                        'Anti-AI Tunes');
+                    INSERT INTO registryList (registryId, id, position, name, url, format, field, license, attribution,
+                      homepage, tier, includes, isEnabledByDefault, isEnabledByUser)
+                      SELECT id, 'cennoxx', 0, 'CennoxX',
+                        'https://raw.githubusercontent.com/CennoxX/spotify-ai-blocker/main/SpotifyAiArtists.csv', 'csv',
+                        'artist', 'MIT', 'CennoxX', 'https://github.com/CennoxX/spotify-ai-blocker', 'curated',
+                        '["loved-music"]', 1,
+                        CASE WHEN EXISTS (
+                          SELECT 1 FROM source
+                          WHERE url = 'https://raw.githubusercontent.com/CennoxX/spotify-ai-blocker/main/SpotifyAiArtists.csv'
+                        ) THEN NULL ELSE 0 END
+                      FROM registry;
+                    UPDATE source SET isAddedByUser = 0
+                      WHERE url = 'https://raw.githubusercontent.com/CennoxX/spotify-ai-blocker/main/SpotifyAiArtists.csv';
                     """)
         }
         return migrator

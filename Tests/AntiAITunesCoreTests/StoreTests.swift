@@ -131,6 +131,98 @@ struct StoreTests {
         #expect(names == ["atomship"])
     }
 
+    @Test func letsTheDefaultRegistryOwnTheDefaultList() throws {
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        do {
+            let queue = try DatabaseQueue(path: directory.appendingPathComponent("db.sqlite").path)
+            try Store.migrator.migrate(queue, upTo: "v5")
+            try queue.write { try $0.execute(sql: "INSERT INTO listedArtist (sourceId, name) VALUES (1, 'atomship')") }
+        }
+        let store = Store(directory: directory)
+        #expect(store.failure == nil)
+        let source = try #require(store.sources().first)
+        #expect(!source.isAddedByUser)
+        #expect(source.names == ["atomship"])
+        let registry = try #require(store.registries().first)
+        #expect(registry.url.absoluteString == defaultRegistryURL)
+        #expect(registry.lists.map(\.url) == [source.url])
+        #expect(registry.lists.map(\.isEnabledByUser) == [nil])
+        #expect(registry.lists.map(\.isOn) == [true])
+        try store.queue?.read { try $0.checkForeignKeys() }
+    }
+
+    @Test func keepsTheDefaultListOffWhenTheUserRemovedIt() throws {
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        do {
+            let queue = try DatabaseQueue(path: directory.appendingPathComponent("db.sqlite").path)
+            try Store.migrator.migrate(queue, upTo: "v5")
+            try queue.write {
+                try $0.execute(sql: "DELETE FROM source")
+                try $0.execute(sql: "INSERT INTO source (url, format) VALUES (?, 'lines')", arguments: [url])
+            }
+        }
+        let store = Store(directory: directory)
+        #expect(store.sources().map(\.isAddedByUser) == [true])
+        #expect(store.registries().first?.lists.map(\.isEnabledByUser) == [false])
+    }
+
+    @Test func storesChangesAndRemovesRegistries() throws {
+        let store = Store(directory: directory)
+        let address = try #require(URL(string: "https://example.com/registry.json"))
+        let id = try #require(store.addRegistry(url: address))
+        #expect(store.addRegistry(url: address) == nil)
+        let list = RegistryList(
+            id: "a", name: "List A", url: url, format: .lines, field: nil, license: "MIT", attribution: "Example",
+            homepage: address, tier: .heuristic, includes: ["b"], isEnabledByDefault: false, isEnabledByUser: true)
+        let registry = Registry(id: id, url: address, name: "Example", etag: "e", checkedAt: date, lists: [list])
+        store.save(registry)
+        #expect(store.registries().last == registry)
+        store.setEnabledByUser(false, registry: id, list: "a")
+        #expect(store.registries().last?.lists.map(\.isEnabledByUser) == [false])
+        store.enableAllLists()
+        #expect(store.registries().flatMap(\.lists).map(\.isEnabledByUser) == [true, true])
+        let later = date.addingTimeInterval(60)
+        store.markRegistryChecked(id: id, at: later)
+        #expect(store.registries().last?.checkedAt == later)
+        #expect(!store.updateRegistry(id: id, url: try #require(URL(string: defaultRegistryURL))))
+        let other = try #require(URL(string: "https://example.org/registry.json"))
+        #expect(store.updateRegistry(id: id, url: other))
+        var moved = registry
+        moved.url = other
+        moved.etag = nil
+        moved.checkedAt = nil
+        moved.lists[0].isEnabledByUser = true
+        #expect(store.registries().last == moved)
+        store.save(registry)
+        store.removeRegistry(id: id)
+        #expect(store.registries().map(\.id) == [1])
+        let queue = try #require(store.queue)
+        #expect(try queue.read { try Int.fetchOne($0, sql: "SELECT count(*) FROM registryList") } == 1)
+    }
+
+    @Test func skipsRegistriesAndListsWithoutAValidAddress() throws {
+        let store = Store(directory: directory)
+        try store.queue?.write {
+            try $0.execute(sql: "INSERT INTO registry (url) VALUES ('')")
+            try $0.execute(
+                sql: """
+                    INSERT INTO registryList (registryId, id, position, name, url, format, license, attribution,
+                      homepage, tier, includes, isEnabledByDefault)
+                    VALUES (1, 'bad', 1, 'Bad', '', 'lines', 'MIT', 'Example', 'https://example.com', 'curated', '[]', 0),
+                      (1, 'odd', 2, 'Odd', 'https://example.com/odd.txt', 'lines', 'MIT', 'Example',
+                        'https://example.com', 'curated', 'not json', 0)
+                    """)
+        }
+        #expect(store.registries().map(\.id) == [1])
+        #expect(store.registries().first?.lists.map(\.id) == ["cennoxx", "odd"])
+        #expect(store.registries().first?.lists.last?.includes == [])
+        #expect(throws: DatabaseError.self) {
+            try store.queue?.write {
+                try $0.execute(sql: "UPDATE registryList SET tier = 'guess'")
+            }
+        }
+    }
+
     @Test func recordsPlaysAndCountsTheirNotifications() throws {
         let store = Store(directory: directory)
         let track = Track(name: "Dust on the Wind", artist: "The Velvet Sundown", album: "Floating on Echoes")
@@ -202,6 +294,9 @@ struct StoreTests {
         #expect(!store.updateSource(id: 1, url: url, format: .lines, field: nil))
         #expect(store.allowed().isEmpty)
         #expect(store.sources().isEmpty)
+        #expect(store.registries().isEmpty)
+        #expect(store.addRegistry(url: url) == nil)
+        #expect(!store.updateRegistry(id: 1, url: url))
         let track = Track(name: "Dust on the Wind", artist: "The Velvet Sundown", album: "Floating on Echoes")
         #expect(store.addPlay(track, at: date) == nil)
         #expect(store.notificationCount(trackKey: track.key, since: date) == 0)

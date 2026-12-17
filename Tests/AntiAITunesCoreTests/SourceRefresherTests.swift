@@ -11,12 +11,16 @@ struct SourceRefresherTests {
     let date = Date(timeIntervalSince1970: 1_800_000_000)
     let defaultURL = "https://raw.githubusercontent.com/CennoxX/spotify-ai-blocker/main/SpotifyAiArtists.csv"
 
+    /// A refresher whose store has no registry, and whose default list counts as added by the user.
+    ///
+    /// Tests of registries use `RegistryTests`.
     func refresher(
         _ responses: [Result<HTTPResponse, any Error>], clock: FakeClock? = nil, store: Store? = nil
     ) -> (SourceRefresher, FakeHTTP) {
+        let store = store ?? temporaryStore(directory)
+        try? store.queue?.write { try $0.execute(sql: "DELETE FROM registry; UPDATE source SET isAddedByUser = 1") }
         let http = FakeHTTP(log: log, responses: responses)
-        let refresher = SourceRefresher(
-            store: store ?? temporaryStore(directory), http: http, clock: clock ?? FakeClock(log: log))
+        let refresher = SourceRefresher(store: store, http: http, clock: clock ?? FakeClock(log: log))
         return (refresher, http)
     }
 
@@ -39,8 +43,8 @@ struct SourceRefresherTests {
         #expect(lists.names.isEmpty)
         #expect(
             lists.rows == [
-                SourceRow(
-                    id: 1, title: "SpotifyAiArtists.csv",
+                ListRow(
+                    id: .source(1), title: "SpotifyAiArtists.csv",
                     detail: "raw.githubusercontent.com · 0 artists · Not checked yet",
                     error: nil)
             ])
@@ -134,7 +138,7 @@ struct SourceRefresherTests {
         #expect(
             lists.rows[0].error
                 == "The list lost more than half its names, so the app kept the old ones. "
-                + "To use the smaller list, choose Edit List… and click Save.")
+                + "To use the smaller list, choose Edit… and click Save.")
         await lists.refreshAll()
         #expect(lists.names == ["atomship", "smokey september", "the velvet sundown"])
         #expect(changes == 2)
@@ -198,21 +202,26 @@ struct SourceRefresherTests {
         #expect(log.events == ["get etag=none max=10000000", "get etag=none max=10000000"])
     }
 
-    @Test func removesAList() {
+    @Test func removesAList() async {
         let (lists, _) = refresher([])
         var changes = 0
         lists.onChange = { changes += 1 }
-        lists.remove(id: 1)
+        #expect(
+            lists.removal(for: .source(1))
+                == Removal(
+                    title: "Remove this list?",
+                    message: "The app stops skipping the artists that only this list names.", isPossible: true))
+        await lists.remove(.source(1))
         #expect(lists.sources.isEmpty)
         #expect(changes == 1)
         #expect(refresher([]).0.sources.isEmpty)
     }
 
-    @Test func removesNothingWithoutASelection() {
+    @Test func removesNothingWithoutASelection() async {
         let (lists, _) = refresher([])
         var changes = 0
         lists.onChange = { changes += 1 }
-        lists.remove(id: nil)
+        await lists.remove(nil)
         #expect(lists.sources.count == 1)
         #expect(changes == 0)
     }
@@ -338,7 +347,7 @@ struct SourceRefresherTests {
         edit.format = .lines
         #expect(!edit.needsField)
         #expect(lists.problem(edit) == nil)
-        #expect(lists.form(for: nil) == nil)
+        #expect(lists.form(for: nil as ListRowID?) == nil)
     }
 
     @Test func savesNothingTheFormDoesNotAllow() async {
@@ -501,4 +510,12 @@ struct SourceRefresherTests {
         #expect(try await HTTPBody.collect(bytes(), limit: 3) == Data([1, 2, 3]))
         await #expect(throws: HTTPBody.TooLargeError.self) { try await HTTPBody.collect(bytes(), limit: 2) }
     }
+}
+
+extension SourceRefresher {
+    /// The rows of every section.
+    var rows: [ListRow] { sections.flatMap(\.rows) }
+
+    /// The form that edits the list with `id`, or nil.
+    func form(for id: Int64?) -> SourceForm? { form(for: id.map(ListRowID.source)) }
 }
