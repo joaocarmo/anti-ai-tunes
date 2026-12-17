@@ -55,7 +55,7 @@
           "enum": ["csv", "lines", "json"]
         },
         "field": {
-          "description": "The CSV column, or the JSON path such as artists[].name. Ignored for lines.",
+          "description": "The CSV column, or the JSON path: a JSONPath query (RFC 9535) such as $.artists[*].name, or the older form artists[].name. Ignored for lines.",
           "type": "string"
         },
         "license": {
@@ -92,7 +92,7 @@
         },
         {
           "if": { "properties": { "format": { "const": "json" } }, "required": ["format"] },
-          "then": { "required": ["field"], "properties": { "field": { "type": "string", "pattern": "\\[\\]" } } }
+          "then": { "required": ["field"], "properties": { "field": { "type": "string", "pattern": "\\[\\]|^\\$" } } }
         }
       ]
     }

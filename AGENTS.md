@@ -26,7 +26,9 @@ When the increment closes, plan the next one and open its issue. [CONTRIBUTING.m
 ## Layout
 
 - `Package.swift`, `Sources/AntiAITunesCore/`: all logic. A local Swift package.
+- `Sources/JSONPath/`: a JSONPath (RFC 9535) subset that `AntiAITunesCore` uses for JSON lists.
 - `Tests/AntiAITunesCoreTests/`: unit tests and hand-written fakes.
+- `Tests/JSONPathTests/`: `JSONPath` tests, with a copy of the JSONPath Compliance Test Suite in `cts/`.
 - `App/`: the app's SwiftPM executable target. Thin adapters and SwiftUI views only. No Xcode project.
 - `Support/`: `Info.plist` and entitlements for the app bundle.
 - `lists/`: `registry.json`, the default registry, and `registry.schema.json`, its JSON Schema.
@@ -64,7 +66,7 @@ Agents often run in a Linux container without Xcode.
 
 - [ ] Package line coverage stays at 100%. The package has no coverage exclusions.
 - [ ] `App/` has no logic. Move any real `if`, `guard`, `switch` or `??` into the package, with a test.
-- [ ] The package never imports AppKit, SwiftUI or UserNotifications.
+- [ ] The package's modules never import AppKit, SwiftUI or UserNotifications.
 - [ ] Never launch Music.app. Check that it is running before any Apple Event.
 - [ ] Detect song changes only from the `com.apple.Music.playerInfo` notification. Never poll Music. One read of the current song at launch is allowed.
 - [ ] Act on a track only while its key matches the latest `playerInfo`.

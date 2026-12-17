@@ -6,6 +6,16 @@ The format is based on Keep a Changelog 1.1.0.[^1] This project follows Semantic
 
 ## [Unreleased]
 
+### Added
+
+- JSON paths use JSONPath (RFC 9535), such as `$.artists[*].name`, and can keep only matching entries, such as `$.artists[?@.confidence == 'confirmed'].name`. Paths such as `artists[].name` still work.
+
+### Changed
+
+- Ammit now offers only its confirmed entries, as a curated list.
+- A path's `[*]` now also reads the values of an object, as JSONPath does.
+- The list sheet suggests `$.artists[*].name` as the JSON path.
+
 ## [0.10.0] - 2026-12-17
 
 ### Added

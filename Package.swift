@@ -2,7 +2,9 @@
 import PackageDescription
 
 var targets: [Target] = [
-    .target(name: "AntiAITunesCore", dependencies: [.product(name: "GRDB", package: "GRDB.swift")]),
+    .target(name: "JSONPath"),
+    .testTarget(name: "JSONPathTests", dependencies: ["JSONPath"], exclude: ["cts"]),
+    .target(name: "AntiAITunesCore", dependencies: ["JSONPath", .product(name: "GRDB", package: "GRDB.swift")]),
     .testTarget(
         name: "AntiAITunesCoreTests",
         dependencies: ["AntiAITunesCore", .product(name: "GRDB", package: "GRDB.swift")]),

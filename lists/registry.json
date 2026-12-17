@@ -34,11 +34,11 @@
       "name": "Ammit",
       "url": "https://raw.githubusercontent.com/CappyT/ammit/main/extension/data/blocklist.json",
       "format": "json",
-      "field": "artists[].name",
+      "field": "$.artists[?@.confidence == 'confirmed'].name",
       "license": "GPL-3.0",
       "attribution": "CappyT",
       "homepage": "https://github.com/CappyT/ammit",
-      "tier": "heuristic",
+      "tier": "curated",
       "includes": [],
       "isEnabledByDefault": false
     },
