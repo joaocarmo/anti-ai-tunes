@@ -88,7 +88,7 @@ A change is done when all of these pass:
 - [ ] The README is updated if users see a change
 - [ ] UI changes follow Apple's Human Interface Guidelines, and the PR names the guideline that applies[^13]
 
-CI runs the same checks on every pull request. The `main` ruleset requires its 2 jobs, `test` and `lockfile`, to pass. The `registry` job also checks the schema and the default registry with `check-jsonschema`. `.github/CODEOWNERS` names the maintainer as owner of every file.
+CI runs the same checks on every pull request. The `main` ruleset requires its 3 jobs, `test`, `lockfile` and `registry`, to pass. The `registry` job checks the schema and the default registry with `check-jsonschema`. `.github/CODEOWNERS` names the maintainer as owner of every file.
 
 ## Code style
 
