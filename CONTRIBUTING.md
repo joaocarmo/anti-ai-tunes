@@ -81,13 +81,14 @@ A change is done when all of these pass:
 - [ ] `swift test --sanitize=thread` and `swift test --sanitize=address` pass
 - [ ] The app builds with `scripts/bundle.sh`
 - [ ] `gh actions-lock --no-fix` passes, if a workflow changed
+- [ ] `lists/registry.json` matches `lists/registry.schema.json`, if either changed
 - [ ] Every new branch of logic has a test
 - [ ] `CHANGELOG.md` has an `Unreleased` entry for user-visible changes[^3]
 - [ ] `ARCHITECTURE.md` is updated if an invariant or a boundary changed
 - [ ] The README is updated if users see a change
 - [ ] UI changes follow Apple's Human Interface Guidelines, and the PR names the guideline that applies[^13]
 
-CI runs the same checks on every pull request. The `main` ruleset requires its 2 jobs, `test` and `lockfile`, to pass. `.github/CODEOWNERS` names the maintainer as owner of every file.
+CI runs the same checks on every pull request. The `main` ruleset requires its 2 jobs, `test` and `lockfile`, to pass. The `registry` job also checks the schema and the default registry with `check-jsonschema`. `.github/CODEOWNERS` names the maintainer as owner of every file.
 
 ## Code style
 

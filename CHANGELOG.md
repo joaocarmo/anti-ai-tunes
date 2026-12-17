@@ -12,6 +12,7 @@ The format is based on Keep a Changelog 1.1.0.[^1] This project follows Semantic
 - **Use All Lists** turns on every list in every registry.
 - The registry adds loved.music, Ammit and mankidev, which start off. Settings marks Ammit and mankidev as "Rule-based".
 - Settings says when a list that is on already includes another list that is on.
+- A JSON Schema for registry files, `lists/registry.schema.json`, so editors check a registry as you write it.
 
 ### Changed
 

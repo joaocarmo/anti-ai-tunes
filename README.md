@@ -52,6 +52,8 @@ The registry decides each list's address, format and licence, and whether the li
 
 In Settings › Lists, **+** › **Add Registry…** adds another registry, and **−** removes one. To reset a registry's lists to their defaults, remove the registry and add it again by its address. The app downloads each list from its owner and keeps no copy in this project.
 
+To write your own registry, follow [`lists/registry.schema.json`](lists/registry.schema.json), a JSON Schema. Add `"$schema": "https://raw.githubusercontent.com/joaocarmo/anti-ai-tunes/main/lists/registry.schema.json"` to your file, and editors such as VS Code check it as you type.
+
 | List | Starts | Address | Format | Licence and attribution |
 |---|---|---|---|---|
 | CennoxX, [spotify-ai-blocker](https://github.com/CennoxX/spotify-ai-blocker) | On | `https://raw.githubusercontent.com/CennoxX/spotify-ai-blocker/main/SpotifyAiArtists.csv` | CSV, column `artist` | MIT.[^2] Community list, and it includes loved.music. |

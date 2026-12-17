@@ -29,6 +29,7 @@ When the increment closes, plan the next one and open its issue. [CONTRIBUTING.m
 - `Tests/AntiAITunesCoreTests/`: unit tests and hand-written fakes.
 - `App/`: the app's SwiftPM executable target. Thin adapters and SwiftUI views only. No Xcode project.
 - `Support/`: `Info.plist` and entitlements for the app bundle.
+- `lists/`: `registry.json`, the default registry, and `registry.schema.json`, its JSON Schema.
 - `scripts/`: `coverage.sh` (coverage gate), `bundle.sh` (build and sign the `.app`), `run.sh` (bundle and open locally), `release-notes.sh` (CHANGELOG section for a release).
 - `.github/`: CI, release workflow, issue and PR templates.
 
@@ -41,6 +42,7 @@ scripts/coverage.sh                                             # 100% line cove
 swift test --sanitize=thread                                    # data races
 swift test --sanitize=address                                   # memory errors
 scripts/bundle.sh                                               # build and sign the app (macOS only)
+pipx run check-jsonschema==0.40.0 --schemafile lists/registry.schema.json lists/registry.json  # registry schema
 ```
 
 All but `bundle.sh` run on macOS and on Linux, where `Package.swift` leaves out the app target. The app itself builds only on macOS, so CI (`.github/workflows/ci.yml`) is the final check. CI pins the newest toolchain: the `xcode-27` runner with Xcode 27.2. Change both workflows together. Run the same steps before you finish.
