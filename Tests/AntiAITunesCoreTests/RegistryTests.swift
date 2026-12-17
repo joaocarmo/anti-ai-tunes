@@ -55,10 +55,38 @@ struct RegistryTests {
         }
     }
 
-    @Test func parsesTheRegistryFileInThisRepository() throws {
+    /// The file at `path` in this repository.
+    static func repositoryFile(_ path: String) throws -> Data {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .deletingLastPathComponent()
-        let data = try Data(contentsOf: root.appendingPathComponent("lists/registry.json"))
+        return try Data(contentsOf: root.appendingPathComponent(path))
+    }
+
+    @Test func matchesTheRegistrySchemaInThisRepository() throws {
+        let schema = try #require(
+            try JSONSerialization.jsonObject(with: Self.repositoryFile("lists/registry.schema.json")) as? [String: Any])
+        let version = (schema["properties"] as? [String: Any])?["version"] as? [String: Any]
+        #expect(version?["const"] as? Int == RegistryFile.version)
+        let list = try #require((schema["$defs"] as? [String: Any])?["list"] as? [String: Any])
+        let properties = try #require(list["properties"] as? [String: Any])
+        let required = try #require(list["required"] as? [String])
+        func values(_ key: String) -> [String]? { (properties[key] as? [String: Any])?["enum"] as? [String] }
+        #expect(values("format") == SourceFormat.allCases.map(\.rawValue))
+        #expect(values("tier") == ListTier.allCases.map(\.rawValue))
+        // The app reads every key the schema describes, and needs exactly the keys the schema requires. A CSV list
+        // also needs its field, as the schema's condition says.
+        let entry = Self.entry("a", format: "csv", field: "artist")
+        #expect(Set(entry.keys) == Set(properties.keys))
+        for key in entry.keys {
+            var trimmed = entry
+            trimmed[key] = nil
+            let isRead = (try? RegistryFile.parse(file([trimmed, Self.entry("b")])))?.lists.count == 2
+            #expect(isRead == !(required.contains(key) || key == "field"), "\(key)")
+        }
+    }
+
+    @Test func parsesTheRegistryFileInThisRepository() throws {
+        let data = try Self.repositoryFile("lists/registry.json")
         let parsed = try RegistryFile.parse(data)
         let raw = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
         // A skipped entry would remove that list, and the users' switches for it, from every install.

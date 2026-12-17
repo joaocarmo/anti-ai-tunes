@@ -1,0 +1,100 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/joaocarmo/anti-ai-tunes/main/lists/registry.schema.json",
+  "title": "Anti-AI Tunes registry",
+  "description": "A file that names lists of AI artists for Anti-AI Tunes. The app skips an entry it can't read and keeps the others.",
+  "type": "object",
+  "required": ["version", "lists"],
+  "properties": {
+    "$schema": {
+      "description": "The address of this schema, for editors.",
+      "type": "string"
+    },
+    "version": {
+      "description": "The file format version.",
+      "const": 1
+    },
+    "name": {
+      "description": "The registry's name, shown in Settings. Without it, Settings shows the host.",
+      "$ref": "#/$defs/text"
+    },
+    "lists": {
+      "description": "The lists, in the order Settings shows them.",
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/list" }
+    }
+  },
+  "$defs": {
+    "text": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "address": {
+      "type": "string",
+      "pattern": "^https://[^/\\s]+"
+    },
+    "list": {
+      "type": "object",
+      "required": ["id", "name", "url", "format", "license", "attribution", "homepage", "tier", "isEnabledByDefault"],
+      "properties": {
+        "id": {
+          "description": "The list's ID, unique in this registry. The user's switch follows it.",
+          "$ref": "#/$defs/text"
+        },
+        "name": {
+          "description": "The list's name, shown in Settings.",
+          "$ref": "#/$defs/text"
+        },
+        "url": {
+          "description": "The address of the list, unique in this registry.",
+          "$ref": "#/$defs/address"
+        },
+        "format": {
+          "description": "csv: a column of names. lines: 1 name per line. json: a path to the names.",
+          "enum": ["csv", "lines", "json"]
+        },
+        "field": {
+          "description": "The CSV column, or the JSON path such as artists[].name. Ignored for lines.",
+          "type": "string"
+        },
+        "license": {
+          "description": "The list's licence, such as an SPDX ID.",
+          "$ref": "#/$defs/text"
+        },
+        "attribution": {
+          "description": "Who to credit, as the licence asks.",
+          "$ref": "#/$defs/text"
+        },
+        "homepage": {
+          "description": "The page about the list.",
+          "$ref": "#/$defs/address"
+        },
+        "tier": {
+          "description": "curated: people review the names. heuristic: rules pick them, so more real artists match.",
+          "enum": ["curated", "heuristic"]
+        },
+        "includes": {
+          "description": "The IDs of lists in this registry whose names this list already holds.",
+          "type": "array",
+          "items": { "type": "string" },
+          "uniqueItems": true
+        },
+        "isEnabledByDefault": {
+          "description": "Whether the list is on until the user switches it.",
+          "type": "boolean"
+        }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "format": { "const": "csv" } }, "required": ["format"] },
+          "then": { "required": ["field"], "properties": { "field": { "$ref": "#/$defs/text" } } }
+        },
+        {
+          "if": { "properties": { "format": { "const": "json" } }, "required": ["format"] },
+          "then": { "required": ["field"], "properties": { "field": { "type": "string", "pattern": "\\[\\]" } } }
+        }
+      ]
+    }
+  }
+}

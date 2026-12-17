@@ -1,4 +1,5 @@
 {
+  "$schema": "https://raw.githubusercontent.com/joaocarmo/anti-ai-tunes/main/lists/registry.schema.json",
   "version": 1,
   "name": "Anti-AI Tunes",
   "lists": [

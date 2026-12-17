@@ -1,7 +1,7 @@
 import Foundation
 
 /// How a registry's list finds its names.
-public enum ListTier: String, Decodable, Sendable {
+public enum ListTier: String, CaseIterable, Decodable, Sendable {
     /// People review the names.
     case curated
     /// Rules pick the names, so more real artists match.
