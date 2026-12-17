@@ -2,7 +2,7 @@
 
 Thank you for helping. This guide is for people and for AI coding agents. Agents should read [AGENTS.md](AGENTS.md) first.
 
-Status: v0.10.0 in progress.
+Status: v0.10.0 released. v0.11.0 is next.
 
 ## Before you start
 
@@ -137,7 +137,7 @@ These settings live on GitHub, not in the code. Update this list when one change
 The project uses Semantic Versioning 2.0.0.[^9]
 
 1. Move the `Unreleased` entries in `CHANGELOG.md` under a new version heading with today's date (`YYYY-MM-DD`), and merge that change.
-2. Tag the merge commit on `main` and push the tag: `git tag vX.Y.Z && git push origin vX.Y.Z`.
+2. Tag the merge commit on `main` and push the tag: `git tag -s -m vX.Y.Z vX.Y.Z && git push origin vX.Y.Z`.
 3. The release workflow tests, signs and zips the app. It creates a **draft** release with the zip, its SHA-256 and notes from the CHANGELOG section.
 4. Review the draft and publish it.
 
