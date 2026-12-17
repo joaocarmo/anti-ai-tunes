@@ -455,12 +455,18 @@ struct RegistryTests {
         var newer = Self.entry("a", on: true)
         newer["format"] = "yaml"
         let (lists, _) = refresher([
-            defaultRegistryURL: [ok(file([Self.entry("a"), Self.entry("b")])), ok(file([newer, Self.entry("b")]))],
+            defaultRegistryURL: [
+                ok(file([Self.entry("a"), Self.entry("b")]), etag: "q"), ok(file([newer, Self.entry("b")]), etag: "r"),
+            ],
             "https://example.com/a.txt": [names("Atomship"), names("Atomship")],
         ])
         await lists.refreshAll()
+        #expect(lists.registries[0].etag == "q")
         await lists.setOn(.entry(registry: 1, list: "a"), isOn: true)
         await lists.refreshAll()
+        // No ETag, so a newer version of the app downloads the whole registry and reads the entry.
+        #expect(lists.registries[0].etag == nil)
+        #expect(refresher([:]).0.registries[0].etag == nil)
         #expect(lists.registries[0].lists.map(\.id) == ["b", "a"])
         #expect(lists.registries[0].lists.last?.format == .lines)
         #expect(lists.registries[0].lists.last?.isEnabledByUser == true)
@@ -487,11 +493,54 @@ struct RegistryTests {
         #expect(!lists.hasErrors)
     }
 
+    @Test func acceptsASmallerListThatAnotherRegistryAlsoTurnsOn() async {
+        let other = "https://example.com/registry.json"
+        let (lists, _) = refresher([
+            defaultRegistryURL: [ok(file([Self.entry("a", on: true)]))],
+            other: [ok(file([Self.entry("a", on: true)])), ok(file([Self.entry("a", on: true)]))],
+            "https://example.com/a.txt": [
+                names("Atomship", "Smokey September", "The Velvet Sundown"), names("Atomship"), names("Atomship"),
+            ],
+        ])
+        var form = RegistryForm()
+        form.url = other
+        await lists.save(form)
+        await lists.refreshAll()
+        #expect(lists.hasErrors)
+        // Registry 2 still turns the address on, so the list stays, and turning it on accepts the smaller list.
+        await lists.setOn(.entry(registry: 1, list: "a"), isOn: false)
+        #expect(lists.sources.count == 1)
+        await lists.setOn(.entry(registry: 1, list: "a"), isOn: true)
+        #expect(lists.names == ["atomship"])
+        #expect(!lists.hasErrors)
+    }
+
+    @Test func downloadsAgainAListTheUserRemovesWhenARegistryReadsItAnotherWay() async throws {
+        let mine = "https://example.com/a.csv"
+        let (lists, _) = refresher([
+            defaultRegistryURL: [ok(file([Self.entry("a", on: true, url: mine, format: "csv", field: "artist")]))],
+            mine: [names("Atomship"), names("Atomship"), names("name,artist", "x,Smokey September")],
+        ])
+        var form = SourceForm()
+        form.url = mine
+        form.format = .lines
+        await lists.save(form)
+        await lists.refreshAll()
+        let id = try #require(lists.sources.first?.id)
+        #expect(
+            lists.removal(for: .source(id)).message == "The app stops skipping the artists that only this list names.")
+        await lists.remove(.source(id))
+        #expect(lists.sources.map(\.isAddedByUser) == [false])
+        #expect(lists.sources.map(\.format) == [.csv])
+        #expect(lists.sources.first?.id != id)
+        #expect(lists.names == ["smokey september"])
+    }
+
     @Test func handsTheUsersListToARegistryThatTurnsItsAddressOn() async throws {
         let mine = "https://example.com/a.txt"
         let (lists, _) = refresher([
             defaultRegistryURL: [ok(file([Self.entry("a", on: true)]))],
-            mine: Array(repeating: names("Atomship"), count: 4),
+            mine: Array(repeating: names("Atomship"), count: 5),
             "https://example.com/other.txt": [names("Smokey September")],
         ])
         var form = SourceForm()

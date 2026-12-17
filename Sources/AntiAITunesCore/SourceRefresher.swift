@@ -292,8 +292,7 @@ public final class SourceRefresher {
 
     /// The form that edits the list the user added with `id`, or nil for any other row.
     public func form(for id: ListRowID?) -> SourceForm? {
-        guard case .source(let id) = id else { return nil }
-        return sources.first { $0.id == id && $0.isAddedByUser }.map(SourceForm.init)
+        userSource(for: id).map(SourceForm.init)
     }
 
     /// The form that edits the registry with `id`, or nil for any other row.
@@ -302,16 +301,26 @@ public final class SourceRefresher {
         return registries.first { $0.id == id }.map(RegistryForm.init)
     }
 
-    /// Whether a registry's list that is on has the address `url`.
-    private func isWanted(_ url: URL) -> Bool {
-        registries.contains { $0.lists.contains { $0.isOn && $0.url == url } }
+    /// Whether the registry's list that is on and serves the address of `source` reads it with the same format and
+    /// field, so it can take the list over with its names.
+    private func takesOver(_ source: Source) -> Bool {
+        guard let list = registries.flatMap(\.lists).first(where: { $0.isOn && $0.url == source.url }) else {
+            return false
+        }
+        return list.format == source.format && list.field == source.field
+    }
+
+    /// The list the user added in the row with `id`, or nil for any other row.
+    private func userSource(for id: ListRowID?) -> Source? {
+        guard case .source(let id) = id else { return nil }
+        return sources.first { $0.id == id && $0.isAddedByUser }
     }
 
     /// What removing the row with `id` asks.
     ///
     /// A registry's list has only its switch.
     public func removal(for id: ListRowID?) -> Removal {
-        if let form = form(for: id), let url = form.address, isWanted(url) {
+        if let source = userSource(for: id), takesOver(source) {
             return Removal(
                 title: "Remove this list?",
                 message: "A registry's list that is on has the same address, so the list moves to that registry.",
@@ -388,13 +397,13 @@ public final class SourceRefresher {
     /// Removes the list the user added or the registry in the row with `id`, then matches the lists to the
     /// switches that are left.
     public func remove(_ id: ListRowID?) async {
-        if form(for: id) != nil, case .source(let id) = id {
-            if let index = sources.firstIndex(where: { $0.id == id }), isWanted(sources[index].url) {
+        if let source = userSource(for: id) {
+            if takesOver(source), let index = sources.firstIndex(where: { $0.id == source.id }) {
                 // A registry's list that is on takes the list over, with its names.
                 sources[index].isAddedByUser = false
-                store.setAddedByUser(false, id: id)
+                store.setAddedByUser(false, id: source.id)
             } else {
-                remove(id: id)
+                remove(id: source.id)
             }
         } else if registryForm(for: id) != nil, case .registry(let id) = id {
             store.removeRegistry(id: id)
@@ -449,6 +458,9 @@ public final class SourceRefresher {
 
     /// Turns the registry's list in the row with `id` on or off, as the user's choice, then downloads the list or
     /// drops its names.
+    ///
+    /// Turning a list on downloads it again and accepts it if it lost more than half its names, as saving an
+    /// unchanged list does. This also holds when another registry's switch already uses its address.
     public func setOn(_ id: ListRowID, isOn: Bool) async {
         guard case .entry(let registryID, let listID) = id,
             let index = registries.firstIndex(where: { $0.id == registryID }),
@@ -456,7 +468,14 @@ public final class SourceRefresher {
         else { return }
         registries[index].lists[list].isEnabledByUser = isOn
         store.setEnabledByUser(isOn, registry: registryID, list: listID)
-        await syncAndDownload()
+        let url = registries[index].lists[list].url
+        let downloads = sync()
+        for source in downloads { await refresh(source) }
+        if isOn, let source = sources.first(where: { $0.url == url }),
+            !downloads.contains(where: { $0.id == source.id })
+        {
+            await refresh(source, acceptsFewer: true)
+        }
     }
 
     /// Turns on every list of every registry, as the user's choice, then downloads them.
@@ -580,7 +599,9 @@ public final class SourceRefresher {
                 list.isEnabledByUser = old.lists.first { $0.id == list.id }?.isEnabledByUser
                 return list
             }
-            registries[index].etag = response.etag
+            // Without an ETag the next refresh reads the whole file again, so a newer app reads the entries this one
+            // can't.
+            registries[index].etag = file.unreadable.isEmpty ? response.etag : nil
             registries[index].checkedAt = clock.now
             store.save(registries[index])
             return nil
