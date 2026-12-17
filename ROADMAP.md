@@ -28,10 +28,11 @@ This file lists what comes next and in which order. It also records the product 
 | 13 | n/a | History archive. Dropped: see "Decisions and alternatives". | Dropped |
 | 14 | v0.9.0 | JSON lists: a path to the names, an entry cap, a count of entries without a name. | Done |
 | 15 | v0.10.0 | List registries: a registry of known lists, fetched on refresh, with lists turned on or off in Settings. Ours is the default registry, and users can add or remove registries. **Use All Lists** turns on every list. | Done |
-| 16 | v0.11.0 | Polish: app icon, menu-bar icon, About panel with the version. Check for a newer release, with an off switch (no auto-update). Check whether a download made by the app skips the Gatekeeper prompt on each update. Localisation in British English (`en-GB`) and European Portuguese (`pt-PT`). | Planned |
-| 17 | v1.0.0 | Stable release, after v0.11.0 runs for a while with no open bugs. | Planned |
-| 18 | later | Experimental: "Suggest Less" through UI scripting, if macOS offers a reliable control. | Idea |
-| 19 | later | A different action when only rule-based lists match, such as notify only. | Idea |
+| 16 | v0.11.0 | JSON filter: an optional condition on another field of the same entry, such as `confidence == "confirmed"`. It is set in the list sheet and in registry entries. The registry then offers Ammit's confirmed entries as a curated list. | Planned |
+| 17 | v0.12.0 | Polish: app icon, menu-bar icon, About panel with the version. Check for a newer release, with an off switch (no auto-update). Check whether a download made by the app skips the Gatekeeper prompt on each update. Localisation in British English (`en-GB`) and European Portuguese (`pt-PT`). | Planned |
+| 18 | v1.0.0 | Stable release, after v0.12.0 runs for a while with no open bugs. | Planned |
+| 19 | later | Experimental: "Suggest Less" through UI scripting, if macOS offers a reliable control. | Idea |
+| 20 | later | A different action when only rule-based lists match, such as notify only. | Idea |
 
 Increment 3 shipped as v0.1.1. The v0.1.0 release has no build attached (see CHANGELOG.md).
 
@@ -60,7 +61,7 @@ Increment 3 shipped as v0.1.1. The v0.1.0 release has no build attached (see CHA
 | Launch at login | `SMAppService.mainApp`, off by default. The user turns it on in Settings. The app never registers it on its own, as Apple recommends. |
 | Default list storage | v0.2.x used a JSON cache file (`default-list.json`). From v0.3.0 the list lives in `db.sqlite`, and the old file is deleted. |
 | Releases | Signed with one self-signed certificate. Not notarised. |
-| Localisation (v0.11.0) | `en-GB` (the development region) and `pt-PT`. The core keeps its strings in `.lproj` folders and reads them with `NSLocalizedString(_:bundle: .module, comment:)`, because `String(localized:)` is missing on Linux. The app bundle also gets `en-GB.lproj` and `pt-PT.lproj` folders with an `InfoPlist.strings` that translates `NSAppleEventsUsageDescription`. Those folders also tell macOS which languages the app supports. Without them, macOS shows the core's strings in English only. A probe on the CI runner showed: other English variants get `en-GB`, `pt-BR` and `pt` get `pt-PT`, and other languages get `en-GB`. |
+| Localisation (v0.12.0) | `en-GB` (the development region) and `pt-PT`. The core keeps its strings in `.lproj` folders and reads them with `NSLocalizedString(_:bundle: .module, comment:)`, because `String(localized:)` is missing on Linux. The app bundle also gets `en-GB.lproj` and `pt-PT.lproj` folders with an `InfoPlist.strings` that translates `NSAppleEventsUsageDescription`. Those folders also tell macOS which languages the app supports. Without them, macOS shows the core's strings in English only. A probe on the CI runner showed: other English variants get `en-GB`, `pt-BR` and `pt` get `pt-PT`, and other languages get `en-GB`. |
 
 ## List sources
 
@@ -102,7 +103,7 @@ The spike ran on 18 November 2026 with streamed songs only.
 | Test doubles | Hand-written fakes with one shared event log | Mockable and other macro libraries | Tests can check call order, with no dependency. Revisit above about 6 ports. |
 | Persistence in v0.2.0 | JSON cache file | GRDB now | GRDB arrives with decisions in v0.3.0. GRDB on Linux is unofficial. |
 | Query layer | Raw SQL through GRDB now. GRDB's query interface (`Codable` records, `enum Columns`) for all of `Store` at once, when the first query with dynamic filters or sorting arrives (v0.8.0 or later). Migrations stay SQL. | Point-Free's StructuredQueries and SQLiteData | Every query already runs in a test, so a wrong column fails `swift test`. The query interface comes with GRDB, so it adds no dependency. StructuredQueries is pre-1.0 and needs `swift-syntax`. SQLiteData has no Linux CI, adds about 10 packages, and reads the database from views, outside `Store`. |
-| JSON filter | A path only | A condition on another field, such as `confidence == "confirmed"` | Ammit is the only list with such a field. Since 15 December 2026, half its named entries are `heuristic`, so a filter would make its `confirmed` part a curated list. Not built yet. |
+| JSON filter | A path only | A condition on another field, such as `confidence == "confirmed"` | Ammit is the only list with such a field. Since 15 December 2026, half its named entries are `heuristic`, so a filter would make its `confirmed` part a curated list. Planned for v0.11.0. |
 | Format detection | The address's file extension sets the form's format | The response's content type | GitHub serves CSV and JSON files as `text/plain` or `application/octet-stream`. |
 | mankidev address | `raw.githubusercontent.com/.../main/data/blocklist.json` | `releases/latest/download/blocklist.json` | Same file. The raw address answers with an ETag from the host the default list uses. The release address redirects twice. |
 | User switch | `isEnabledByUser`, nil until the user switches, and kept when the registry's default changes | The registry's default always wins (uBlock Origin), or the user's switch is cleared when it equals the default (Firefox prefs) | The user's choice should hold on every refresh. A list the user never switched still follows the registry. Firefox keeps the same 2 values per setting.[^8] uBlock Origin applies a changed default to every user.[^9] |
