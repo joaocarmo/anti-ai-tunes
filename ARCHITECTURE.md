@@ -2,7 +2,7 @@
 
 This file describes how Anti-AI Tunes is built and the rules the code must follow. It follows the ARCHITECTURE.md format: a short map of the code plus the rules that rarely change.[^1] Find code with symbol search. This file names types but does not link to them, because links go stale.
 
-Status: v0.10.0 released. v0.11.0 is next. Types marked *(planned)* do not exist yet. The rest is in the code. Update this file when an invariant or a boundary changes.
+Status: v0.11.0 in progress. Types marked *(planned)* do not exist yet. The rest is in the code. Update this file when an invariant or a boundary changes.
 
 ## Bird's-eye view
 

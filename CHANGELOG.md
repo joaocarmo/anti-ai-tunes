@@ -6,6 +6,8 @@ The format is based on Keep a Changelog 1.1.0.[^1] This project follows Semantic
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-17
+
 ### Added
 
 - JSON paths use JSONPath (RFC 9535), such as `$.artists[*].name`, and can keep only matching entries, such as `$.artists[?@.confidence == 'confirmed'].name`. Paths such as `artists[].name` still work.
@@ -168,7 +170,8 @@ The format is based on Keep a Changelog 1.1.0.[^1] This project follows Semantic
 - Project documentation, community files and issue and pull request templates.
 - A roadmap and an increment-based workflow for contributors.
 
-[unreleased]: https://github.com/joaocarmo/anti-ai-tunes/compare/v0.10.0...HEAD
+[unreleased]: https://github.com/joaocarmo/anti-ai-tunes/compare/v0.11.0...HEAD
+[0.11.0]: https://github.com/joaocarmo/anti-ai-tunes/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/joaocarmo/anti-ai-tunes/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/joaocarmo/anti-ai-tunes/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/joaocarmo/anti-ai-tunes/compare/v0.7.0...v0.8.0
