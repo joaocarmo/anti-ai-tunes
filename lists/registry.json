@@ -47,7 +47,7 @@
       "name": "mankidev",
       "url": "https://raw.githubusercontent.com/mankidev/aimusic-blocklist/main/data/blocklist.json",
       "format": "json",
-      "field": "artists[].name",
+      "field": "$.artists[*].name",
       "license": "MIT",
       "attribution": "mankidev",
       "homepage": "https://github.com/mankidev/aimusic-blocklist",

@@ -72,7 +72,7 @@ Checked on 13 December 2026, for the JSON format and the registry.
 | CennoxX[^2] | `SpotifyAiArtists.csv`, column `artist` | 11,465 | n/a | MIT | The default list. Its README names loved.music, Zoundhub and eye-wave as sources. |
 | loved.music[^3] | `ai-artists.csv`, column `artist` | 2,210 | 2,208 | Data CC BY 4.0, attribution "loved.music" with a link to <https://loved.music> | Reviewed by hand. |
 | Ammit[^4] | `extension/data/blocklist.json`, path `$.artists[?@.confidence == 'confirmed'].name` | 24,516 | 12,321 | GPL-3.0 | Checked again on 17 December 2026, after the build of 15 December. 16.3 MB. 108,538 entries, mostly YouTube channels without a name. Of the 25,050 entries with a name, 12,322 are `heuristic`, mostly from mankidev. Since v0.11.0 the registry keeps only the 12,728 `confirmed` entries (12,717 names, 555 not on CennoxX), as a curated list. |
-| mankidev[^5] | `data/blocklist.json`, path `artists[].name` | 13,671 | 1,936 | MIT | YouTube Music channels, scored by rules. Updated daily. |
+| mankidev[^5] | `data/blocklist.json`, path `$.artists[*].name` | 13,671 | 1,936 | MIT | YouTube Music channels, scored by rules. Updated daily. |
 | Zoundhub[^6] | none | n/a | n/a | MIT | The repository has no data file. |
 | eye-wave[^7] | `ai-list.txt` | n/a | through CennoxX | GPL-3.0 | CennoxX includes it. |
 

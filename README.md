@@ -68,7 +68,7 @@ To write your own registry, follow [`lists/registry.schema.json`](lists/registry
 | CennoxX, [spotify-ai-blocker](https://github.com/CennoxX/spotify-ai-blocker) | On | `https://raw.githubusercontent.com/CennoxX/spotify-ai-blocker/main/SpotifyAiArtists.csv` | CSV, column `artist` | MIT.[^2] Community list, and it includes loved.music. |
 | [loved.music](https://loved.music), [loved-music-ai-artists](https://github.com/gounetmusic/loved-music-ai-artists) | Off | `https://raw.githubusercontent.com/gounetmusic/loved-music-ai-artists/main/ai-artists.csv` | CSV, column `artist` | CC BY 4.0, by loved.music.[^7] Reviewed by hand. |
 | CappyT, [Ammit](https://github.com/CappyT/ammit) | Off | `https://raw.githubusercontent.com/CappyT/ammit/main/extension/data/blocklist.json` | JSON, path `$.artists[?@.confidence == 'confirmed'].name` | GPL-3.0.[^9] It collects other lists. The path keeps only the entries it marks as confirmed, which come from lists that people review. Most are on CennoxX, and about 555 are not. |
-| mankidev, [aimusic-blocklist](https://github.com/mankidev/aimusic-blocklist) | Off | `https://raw.githubusercontent.com/mankidev/aimusic-blocklist/main/data/blocklist.json` | JSON, path `artists[].name` | MIT.[^8] YouTube Music channels scored by rules, not reviewed. It matches more real artists. Settings marks it as "Rule-based". |
+| mankidev, [aimusic-blocklist](https://github.com/mankidev/aimusic-blocklist) | Off | `https://raw.githubusercontent.com/mankidev/aimusic-blocklist/main/data/blocklist.json` | JSON, path `$.artists[*].name` | MIT.[^8] YouTube Music channels scored by rules, not reviewed. It matches more real artists. Settings marks it as "Rule-based". |
 
 ## Privacy
 
