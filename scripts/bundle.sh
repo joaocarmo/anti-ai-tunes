@@ -36,6 +36,8 @@ for arch in $archs; do
 done
 
 sed -e "s/__VERSION__/$version/" -e "s/__BUILD__/$build/" Support/Info.plist > "$app/Contents/Info.plist"
+mkdir -p "$app/Contents/Resources"
+cp Support/AppIcon.icns Support/MenuBarIconTemplate*.png "$app/Contents/Resources/"
 
 # Extended attributes break the code signature.
 xattr -cr "$app"

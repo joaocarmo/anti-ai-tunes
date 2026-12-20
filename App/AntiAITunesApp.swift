@@ -6,7 +6,7 @@ struct AntiAITunesApp: App {
     @State private var model = AppModel()
 
     var body: some Scene {
-        MenuBarExtra("Anti-AI Tunes", systemImage: "music.note") {
+        MenuBarExtra {
             ForEach(Array(model.menu.lines.enumerated()), id: \.offset) { _, line in
                 Text(line)
             }
@@ -33,11 +33,20 @@ struct AntiAITunesApp: App {
                 Button(label) { NSWorkspace.shared.open(model.menu.notificationSettings) }
             }
             Divider()
+            Button("About Anti-AI Tunes") {
+                // A menu-bar app is not frontmost, so the panel would open behind other windows.
+                NSApplication.shared.activate()
+                NSApplication.shared.orderFrontStandardAboutPanel()
+            }
             SettingsMenuItem()
                 .keyboardShortcut(",")
             Divider()
             Button("Quit Anti-AI Tunes") { NSApplication.shared.terminate(nil) }
                 .keyboardShortcut("q")
+        } label: {
+            // The "Template" suffix makes AppKit tint the image for light and dark menu bars.
+            Image(nsImage: NSImage(imageLiteralResourceName: "MenuBarIconTemplate"))
+                .accessibilityLabel("Anti-AI Tunes")
         }
         Settings {
             SettingsView(settings: model.settings, refresher: model.refresher, coordinator: model.coordinator)
