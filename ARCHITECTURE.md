@@ -53,7 +53,7 @@ A JSONPath query (RFC 9535)[^18] in a subset: the root `$`, name selectors (`.ke
 
 ### `App/` (SwiftPM executable target `AntiAITunes`)
 
-Thin adapters and views. The folder is excluded from coverage as a whole. `Package.swift` adds this target only on macOS, so the core package also builds and tests on Linux. There is no Xcode project: `scripts/bundle.sh` assembles and signs `AntiAITunes.app` from the binary, `Support/Info.plist` and `Support/AntiAITunes.entitlements`.
+Thin adapters and views. The folder is excluded from coverage as a whole. `Package.swift` adds this target only on macOS, so the core package also builds and tests on Linux. There is no Xcode project: `scripts/bundle.sh` assembles and signs `AntiAITunes.app` from the binary, `Support/Info.plist`, `Support/AntiAITunes.entitlements` and the images in `Support/`.
 
 - `AntiAITunesApp`: the `MenuBarExtra` and the Settings scene. `AppModel` wires the adapters into the package. The menu also offers **Not AI** for the pending match or the last action, because notification banners disappear on a timer.[^10]
 - `MusicObserverAdapter`: subscribes to `com.apple.Music.playerInfo` through `DistributedNotificationCenter`.

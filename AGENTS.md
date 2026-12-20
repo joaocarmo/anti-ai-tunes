@@ -30,7 +30,7 @@ When the increment closes, plan the next one and open its issue. [CONTRIBUTING.m
 - `Tests/AntiAITunesCoreTests/`: unit tests and hand-written fakes.
 - `Tests/JSONPathTests/`: `JSONPath` tests, with a copy of the JSONPath Compliance Test Suite in `cts/`.
 - `App/`: the app's SwiftPM executable target. Thin adapters and SwiftUI views only. No Xcode project.
-- `Support/`: `Info.plist` and entitlements for the app bundle.
+- `Support/`: `Info.plist`, entitlements, the app icon and the menu-bar template image for the app bundle.
 - `lists/`: `registry.json`, the default registry, and `registry.schema.json`, its JSON Schema.
 - `scripts/`: `coverage.sh` (coverage gate), `bundle.sh` (build and sign the `.app`), `run.sh` (bundle and open locally), `release-notes.sh` (CHANGELOG section for a release).
 - `.github/`: CI, release workflow, issue and PR templates.

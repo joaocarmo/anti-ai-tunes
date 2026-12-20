@@ -8,6 +8,8 @@
     <string>Anti-AI Tunes</string>
     <key>CFBundleExecutable</key>
     <string>AntiAITunes</string>
+    <key>CFBundleIconFile</key>
+    <string>AppIcon</string>
     <key>CFBundleIdentifier</key>
     <string>io.github.joaocarmo.AntiAITunes</string>
     <key>CFBundleInfoDictionaryVersion</key>
@@ -28,5 +30,7 @@
     <true/>
     <key>NSAppleEventsUsageDescription</key>
     <string>Anti-AI Tunes reads the song that is playing in Music and skips songs by AI-generated artists.</string>
+    <key>NSHumanReadableCopyright</key>
+    <string>Copyright © 2026 João Carmo</string>
 </dict>
 </plist>
