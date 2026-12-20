@@ -9,7 +9,7 @@ The format is based on Keep a Changelog 1.1.0.[^1] This project follows Semantic
 ### Added
 
 - An app icon and a menu-bar icon.
-- **About Anti-AI Tunes** in the menu shows the version.
+- **About Anti-AI Tunes** in the menu shows the version, the author and a link to the repository.
 
 ## [0.11.0] - 2026-12-17
 

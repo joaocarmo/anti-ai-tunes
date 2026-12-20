@@ -36,8 +36,9 @@ struct AntiAITunesApp: App {
             Button("About Anti-AI Tunes") {
                 // A menu-bar app is not frontmost, so the panel would open behind other windows.
                 NSApplication.shared.activate()
-                NSApplication.shared.orderFrontStandardAboutPanel()
+                NSApplication.shared.orderFrontStandardAboutPanel(options: [.credits: Self.credits])
             }
+            Divider()
             SettingsMenuItem()
                 .keyboardShortcut(",")
             Divider()
@@ -52,6 +53,20 @@ struct AntiAITunesApp: App {
             SettingsView(settings: model.settings, refresher: model.refresher, coordinator: model.coordinator)
         }
     }
+}
+
+extension AntiAITunesApp {
+    static let credits = NSAttributedString(
+        string: "github.com/joaocarmo/anti-ai-tunes",
+        attributes: [
+            .link: URL(string: "https://github.com/joaocarmo/anti-ai-tunes")!,
+            .font: NSFont.systemFont(ofSize: NSFont.smallSystemFontSize),
+            .paragraphStyle: {
+                let style = NSMutableParagraphStyle()
+                style.alignment = .center
+                return style
+            }(),
+        ])
 }
 
 @MainActor

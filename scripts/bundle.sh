@@ -2,6 +2,7 @@
 # Builds AntiAITunes.app from the SwiftPM executable, signs it and prints its path.
 #
 # Usage: scripts/bundle.sh [version] [build-number]
+#   version defaults to the latest tag, and build-number to the commit count.
 # Environment:
 #   SIGN_IDENTITY  certificate name; "-" (the default) signs ad hoc
 #   KEYCHAIN       keychain that holds the certificate (optional)
@@ -9,8 +10,9 @@
 set -eu
 cd "$(dirname "$0")/.."
 
-version=${1:-0.0.0}
-build=${2:-1}
+version=${1:-$(git describe --tags --abbrev=0 2>/dev/null | sed 's/^v//')}
+version=${version:-0.0.0}
+build=${2:-$(git rev-list --count HEAD 2>/dev/null || echo 1)}
 identity=${SIGN_IDENTITY:--}
 archs=${ARCHS:-$(uname -m)}
 
