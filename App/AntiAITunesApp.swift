@@ -56,10 +56,12 @@ struct AntiAITunesApp: App {
 }
 
 extension AntiAITunesApp {
+    static let repository = "github.com/joaocarmo/anti-ai-tunes"
+
     static let credits = NSAttributedString(
-        string: "github.com/joaocarmo/anti-ai-tunes",
+        string: repository,
         attributes: [
-            .link: URL(string: "https://github.com/joaocarmo/anti-ai-tunes")!,
+            .link: URL(string: "https://" + repository)!,
             .font: NSFont.systemFont(ofSize: NSFont.smallSystemFontSize),
             .paragraphStyle: {
                 let style = NSMutableParagraphStyle()
