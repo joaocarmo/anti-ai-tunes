@@ -12,8 +12,8 @@ body:
     id: app-version
     attributes:
       label: App version
-      description: Menu bar icon › About.
-      placeholder: "0.1.0"
+      description: Menu bar icon › About Anti-AI Tunes.
+      placeholder: "0.12.0"
     validations:
       required: true
   - type: input

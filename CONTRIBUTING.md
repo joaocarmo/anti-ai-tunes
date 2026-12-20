@@ -2,7 +2,7 @@
 
 Thank you for helping. This guide is for people and for AI coding agents. Agents should read [AGENTS.md](AGENTS.md) first.
 
-Status: v0.11.0 released. v0.12.0 is next.
+Status: v0.12.0 in progress.
 
 ## Before you start
 
@@ -23,6 +23,8 @@ scripts/run.sh    # build, sign and open the app
 ```
 
 `scripts/run.sh` signs with the "Anti-AI Tunes" certificate when your keychain has it (see "One-time signing setup"). Then macOS keeps the app's permissions across rebuilds. Without it, the script signs ad hoc, and macOS asks again after each rebuild.
+
+A local build shows the latest tag as its version, with build number 1. A release build always has a higher build number, so macOS prefers an installed release.
 
 The core package also builds and tests on Linux. The app needs macOS.
 
