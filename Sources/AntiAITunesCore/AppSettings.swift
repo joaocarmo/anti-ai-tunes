@@ -36,6 +36,10 @@ public final class AppSettings {
     public var actionDelay: Int {
         didSet { defaults.set(actionDelay, forKey: Key.actionDelay) }
     }
+    /// Whether the app checks GitHub for a newer release.
+    public var checksForUpdates: Bool {
+        didSet { defaults.set(checksForUpdates, forKey: Key.checksForUpdates) }
+    }
     /// The Settings pane, so the window reopens on the last one viewed.
     public var settingsPane: SettingsPane {
         didSet { defaults.set(settingsPane.rawValue, forKey: Key.settingsPane) }
@@ -61,6 +65,7 @@ public final class AppSettings {
         static let matchAction = "matchAction"
         static let actionDelay = "actionDelay"
         static let settingsPane = "settingsPane"
+        static let checksForUpdates = "checksForUpdates"
     }
 
     /// Reads the settings from `defaults`, with the defaults for missing values, and the login item's state.
@@ -70,6 +75,7 @@ public final class AppSettings {
         let cap = defaults.object(forKey: Key.notificationCap) as? Int ?? 3
         notificationCap = min(max(cap, Self.notificationCapRange.lowerBound), Self.notificationCapRange.upperBound)
         dislikesRatedSongs = defaults.object(forKey: Key.dislikesRatedSongs) as? Bool ?? true
+        checksForUpdates = defaults.object(forKey: Key.checksForUpdates) as? Bool ?? true
         let action = defaults.object(forKey: Key.matchAction) as? String
         matchAction = action.flatMap(MatchAction.init(rawValue:)) ?? .skip
         let pane = defaults.object(forKey: Key.settingsPane) as? String
