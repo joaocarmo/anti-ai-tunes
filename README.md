@@ -23,7 +23,7 @@ Apple Music has no way to block an artist. Apple labels AI music only when the l
 4. Allow the app to control Music, and allow notifications.
 5. Set the app's notification style to **Alerts**. If it is not, the menu shows **Show Notifications as Alerts…**.
 
-To update, replace the app. Your permissions stay, because every release is signed with the same certificate. macOS blocks each new version once, because each download is checked again. To skip **Open Anyway**, run this in Terminal after you replace the app:
+When a newer release exists, the menu shows **Update to Version X.Y.Z…**, which opens the release page. To update, replace the app. Your permissions stay, because every release is signed with the same certificate. macOS blocks each new version once, because each download is checked again. To skip **Open Anyway**, run this in Terminal after you replace the app:
 
 ```sh
 xattr -dr com.apple.quarantine /Applications/AntiAITunes.app
@@ -72,7 +72,7 @@ To write your own registry, follow [`lists/registry.schema.json`](lists/registry
 
 ## Privacy
 
-Everything stays on your Mac. The app goes online only to download the AI lists and the registries that name them. **Report…** opens a form in your browser, and you choose whether to submit it. It keeps a history of the songs it sees in a local database.
+Everything stays on your Mac. The app goes online only to download the AI lists and the registries that name them, and once a day to ask GitHub for the latest version. Turn that check off in Settings › General with **Check for updates**. **Report…** opens a form in your browser, and you choose whether to submit it. It keeps a history of the songs it sees in a local database.
 
 To read the last 20 songs:
 

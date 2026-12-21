@@ -30,11 +30,12 @@ This file lists what comes next and in which order. It also records the product 
 | 15 | v0.10.0 | List registries: a registry of known lists, fetched on refresh, with lists turned on or off in Settings. Ours is the default registry, and users can add or remove registries. **Use All Lists** turns on every list. | Done |
 | 16 | v0.11.0 | JSON filter: an optional condition on another field of the same entry, such as `confidence == "confirmed"`. It is set in the list sheet and in registry entries. The registry then offers Ammit's confirmed entries as a curated list. | Done |
 | 17 | v0.12.0 | Polish: app icon, menu-bar icon, About panel with the version. | Done |
-| 18 | v0.13.0 | Check for a newer release, with an off switch (no auto-update). Check whether a download made by the app skips the Gatekeeper prompt on each update. | Planned |
+| 18 | v0.13.0 | Check for a newer release, with an off switch (no auto-update). | Done |
 | 19 | v0.14.0 | Localisation in British English (`en-GB`) and European Portuguese (`pt-PT`). | Planned |
 | 20 | v1.0.0 | Stable release, after v0.14.0 runs for a while with no open bugs. | Planned |
 | 21 | later | Experimental: "Suggest Less" through UI scripting, if macOS offers a reliable control. | Idea |
-| 20 | later | A different action when only rule-based lists match, such as notify only. | Idea |
+| 22 | later | A different action when only rule-based lists match, such as notify only. | Idea |
+| 23 | later | Auto-update: download and install a new release. First check whether a download made by the app skips the Gatekeeper prompt. | Idea |
 
 Increment 3 shipped as v0.1.1. The v0.1.0 release has no build attached (see CHANGELOG.md).
 
@@ -54,6 +55,7 @@ Increment 3 shipped as v0.1.1. The v0.1.0 release has no build attached (see CHA
 | Notification cap | After N notifications (default 3) for the same key on one day, the app acts silently. 0 means no cap. Counts reset at local midnight and when a decision changes. The counts come from the history rows that got a notification. |
 | Lists | Subscriptions with an `https` URL and a format (`csv` with a column, `lines`, or `json` with a JSONPath (RFC 9535) such as `$.artists[*].name`, which may filter entries; the older `artists[].name` form still works). An address that ends in `.csv`, `.txt` or `.json` sets the format in the form. A list has at most 100,000 names and 32 MB. A JSON entry without a name is skipped and counted. Refresh at launch, every 24 hours and on demand, with ETag. Default list: CennoxX `SpotifyAiArtists.csv`, which the default registry turns on. A failed refresh keeps the list's names and shows why. A list that lost more than half its names counts as failed, until the user saves it unchanged, or turns a registry's list off and on. The transform command was dropped in v0.7.0: `csv`, `lines` and, from v0.9.0, `json` cover the known lists, and it would have been the app's only shell surface. |
 | Registries | A registry is a JSON file (`version`, an optional `name`, `lists`) that names lists with their address, format, field, licence, attribution, homepage, tier (`curated` or `heuristic`), the lists they include, and `isEnabledByDefault`. The default registry is `lists/registry.json` in this repository. The app adds it once, and a removed registry stays removed. Users add, edit and remove registries like lists. Each list has a switch. A list is on when the user's switch (`isEnabledByUser`) says so, or, while the user never switched it, when `isEnabledByDefault` says so. **Use All Lists** records "on" for every current list, and a 2nd click changes nothing. Each address is downloaded once, with the format of the first registry that names it. A list the user added by address stays when a registry turns the same address off. A list the registry drops goes. An entry the app can't read keeps its stored version. A registry that fails or needs a newer app keeps its stored lists, and so does a new registry address until it downloads. Registries have a 1 MB cap. |
+| Updates | Check only, at launch and every 24 hours, on by default, with a switch in Settings › General. GitHub's latest-release endpoint, which skips drafts and pre-releases. The menu offers **Update to Version X.Y.Z…**, which opens the latest release page. No download, so no Gatekeeper question until auto-update. |
 | History | 1 row per song played, all kept in `db.sqlite`. |
 | Storage | SQLite through GRDB, in `~/Library/Application Support/AntiAITunes/`. Settings in `UserDefaults`. |
 | Library songs | Treated like any other song. |

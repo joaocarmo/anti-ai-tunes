@@ -38,6 +38,9 @@ struct AntiAITunesApp: App {
                 NSApplication.shared.activate()
                 NSApplication.shared.orderFrontStandardAboutPanel(options: [.credits: Self.credits])
             }
+            if let label = model.updates.menuItem {
+                Button(label) { NSWorkspace.shared.open(UpdateChecker.releasePage) }
+            }
             Divider()
             SettingsMenuItem()
                 .keyboardShortcut(",")
@@ -50,13 +53,15 @@ struct AntiAITunesApp: App {
                 .accessibilityLabel("Anti-AI Tunes")
         }
         Settings {
-            SettingsView(settings: model.settings, refresher: model.refresher, coordinator: model.coordinator)
+            SettingsView(
+                settings: model.settings, refresher: model.refresher, coordinator: model.coordinator,
+                updates: model.updates)
         }
     }
 }
 
 extension AntiAITunesApp {
-    static let repository = "github.com/joaocarmo/anti-ai-tunes"
+    static let repository = "github.com/" + Project.repository
 
     static let credits = NSAttributedString(
         string: repository,
@@ -78,6 +83,7 @@ final class AppModel {
     let refresher: SourceRefresher
     let coordinator: MatchCoordinator
     let settings: AppSettings
+    let updates: UpdateChecker
     var notifications: NotificationAccess?
     var menu: MenuState {
         MenuState(
@@ -102,7 +108,11 @@ final class AppModel {
         self.store = store
         self.refresher = refresher
         self.coordinator = coordinator
+        let updates = UpdateChecker(
+            version: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String, settings: settings,
+            http: URLSessionHTTPClient(), clock: SystemClock())
         self.settings = settings
+        self.updates = updates
         refresher.onChange = { coordinator.recheck() }
         notifier.onNotAI = { skip in Task { await coordinator.notAI(skip) } }
         notifier.onAccess = { [weak self] in self?.notifications = $0 }
@@ -122,5 +132,6 @@ final class AppModel {
         observer = MusicObserverAdapter { coordinator.handle($0) }
         coordinator.start()
         Task { await refresher.run() }
+        Task { await updates.run() }
     }
 }

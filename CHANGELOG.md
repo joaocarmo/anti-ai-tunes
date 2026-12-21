@@ -6,6 +6,10 @@ The format is based on Keep a Changelog 1.1.0.[^1] This project follows Semantic
 
 ## [Unreleased]
 
+### Added
+
+- The app checks GitHub for a newer release once a day. The menu then offers **Update to Version X.Y.Z…**. Turn this off in Settings › General.
+
 ## [0.12.0] - 2026-12-20
 
 ### Added

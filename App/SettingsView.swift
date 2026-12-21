@@ -6,10 +6,11 @@ struct SettingsView: View {
     @Bindable var settings: AppSettings
     let refresher: SourceRefresher
     let coordinator: MatchCoordinator
+    let updates: UpdateChecker
 
     var body: some View {
         TabView(selection: $settings.settingsPane) {
-            GeneralPane(settings: settings)
+            GeneralPane(settings: settings, updates: updates)
                 .tabItem { Label("General", systemImage: "gearshape") }
                 .tag(SettingsPane.general)
             ListsPane(refresher: refresher)
@@ -26,6 +27,7 @@ struct SettingsView: View {
 /// General settings.
 struct GeneralPane: View {
     @Bindable var settings: AppSettings
+    let updates: UpdateChecker
 
     var body: some View {
         Form {
@@ -52,6 +54,12 @@ struct GeneralPane: View {
                 Text("Dislike songs you rated")
                 Text("When this is off, songs you favourited or disliked are skipped but not disliked.")
             }
+            Toggle(isOn: $settings.checksForUpdates) {
+                Text("Check for updates")
+                Text("Once a day, the app asks GitHub for the latest version.")
+            }
+            // The checker sends nothing while the switch is off.
+            .onChange(of: settings.checksForUpdates) { Task { await updates.check() } }
         }
         .formStyle(.grouped)
         .onAppear { settings.refreshLaunchAtLogin() }
