@@ -5,12 +5,10 @@ import Observation
 @MainActor
 @Observable
 public final class UpdateChecker {
-    /// The repository on GitHub, as `owner/name`.
-    public static let repository = "joaocarmo/anti-ai-tunes"
     /// The page the menu item opens, fixed so that text from the response never becomes a link.
-    public static let releasePage = URL(string: "https://github.com/\(repository)/releases/latest")!
+    public static let releasePage = URL(string: "https://github.com/\(Project.repository)/releases/latest")!
     /// GitHub's newest published release, without drafts and pre-releases.
-    static let latestRelease = URL(string: "https://api.github.com/repos/\(repository)/releases/latest")!
+    static let latestRelease = URL(string: "https://api.github.com/repos/\(Project.repository)/releases/latest")!
     static let maxBytes = 1_000_000
 
     /// The latest release from the last check that succeeded.

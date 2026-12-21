@@ -61,7 +61,7 @@ struct AntiAITunesApp: App {
 }
 
 extension AntiAITunesApp {
-    static let repository = "github.com/" + UpdateChecker.repository
+    static let repository = "github.com/" + Project.repository
 
     static let credits = NSAttributedString(
         string: repository,
