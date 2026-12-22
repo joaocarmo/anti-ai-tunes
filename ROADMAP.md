@@ -31,7 +31,7 @@ This file lists what comes next and in which order. It also records the product 
 | 16 | v0.11.0 | JSON filter: an optional condition on another field of the same entry, such as `confidence == "confirmed"`. It is set in the list sheet and in registry entries. The registry then offers Ammit's confirmed entries as a curated list. | Done |
 | 17 | v0.12.0 | Polish: app icon, menu-bar icon, About panel with the version. | Done |
 | 18 | v0.13.0 | Check for a newer release, with an off switch (no auto-update). | Done |
-| 19 | v0.14.0 | Localisation in British English (`en-GB`) and European Portuguese (`pt-PT`). | Planned |
+| 19 | v0.14.0 | Localisation in British English (`en-GB`) and European Portuguese (`pt-PT`). | Done |
 | 20 | v1.0.0 | Stable release, after v0.14.0 runs for a while with no open bugs. | Planned |
 | 21 | later | Experimental: "Suggest Less" through UI scripting, if macOS offers a reliable control. | Idea |
 | 22 | later | A different action when only rule-based lists match, such as notify only. | Idea |
@@ -65,7 +65,7 @@ Increment 3 shipped as v0.1.1. The v0.1.0 release has no build attached (see CHA
 | Launch at login | `SMAppService.mainApp`, off by default. The user turns it on in Settings. The app never registers it on its own, as Apple recommends. |
 | Default list storage | v0.2.x used a JSON cache file (`default-list.json`). From v0.3.0 the list lives in `db.sqlite`, and the old file is deleted. |
 | Releases | Signed with one self-signed certificate. Not notarised. |
-| Localisation (v0.14.0) | `en-GB` (the development region) and `pt-PT`. The core keeps its strings in `.lproj` folders and reads them with `NSLocalizedString(_:bundle: .module, comment:)`, because `String(localized:)` is missing on Linux. The app bundle also gets `en-GB.lproj` and `pt-PT.lproj` folders with an `InfoPlist.strings` that translates `NSAppleEventsUsageDescription`. Those folders also tell macOS which languages the app supports. Without them, macOS shows the core's strings in English only. A probe on the CI runner showed: other English variants get `en-GB`, `pt-BR` and `pt` get `pt-PT`, and other languages get `en-GB`. |
+| Localisation (v0.14.0) | `en-GB` (the development region) and `pt-PT`. The core keeps its strings in `.lproj` folders and reads them with `NSLocalizedString(_:bundle: .module, comment:)`, because `String(localized:)` is missing on Linux. The app bundle also gets `en-GB.lproj` and `pt-PT.lproj` folders with an `InfoPlist.strings` that translates `NSAppleEventsUsageDescription`. Those folders also tell macOS which languages the app supports. Without them, macOS shows the core's strings in English only. A probe on the CI runner showed: other English variants get `en-GB`, `pt-BR` and `pt` get `pt-PT`, and other languages get `en-GB`. The tables are `.strings` files: String Catalogs need Xcode, and `.stringsdict` crashes Foundation on Linux, so code picks the plural form. The core uses semantic keys, and `App/` keeps SwiftUI's English-text keys. |
 
 ## List sources
 

@@ -6,6 +6,10 @@ The format is based on Keep a Changelog 1.1.0.[^1] This project follows Semantic
 
 ## [Unreleased]
 
+### Added
+
+- The app shows its text in European Portuguese when macOS prefers Portuguese. Other languages get British English.
+
 ### Fixed
 
 - The Settings window's toolbar keeps its background on the General pane, as on the other panes.

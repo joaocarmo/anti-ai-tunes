@@ -13,6 +13,10 @@ Apple Music has no way to block an artist. Apple labels AI music only when the l
 - A Mac with macOS 26 (Tahoe) or later.
 - The Music app that comes with macOS.
 
+## Languages
+
+The app shows its text in European Portuguese when macOS prefers Portuguese, and in British English otherwise.
+
 ## Install
 
 1. Download `AntiAITunes-<version>.zip` from the [latest release](https://github.com/joaocarmo/anti-ai-tunes/releases/latest). You can check the download with `shasum -a 256 -c AntiAITunes-<version>.zip.sha256`.

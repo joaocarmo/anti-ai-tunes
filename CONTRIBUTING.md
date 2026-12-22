@@ -88,6 +88,7 @@ A change is done when all of these pass:
 - [ ] `CHANGELOG.md` has an `Unreleased` entry for user-visible changes[^3]
 - [ ] `ARCHITECTURE.md` is updated if an invariant or a boundary changed
 - [ ] The README is updated if users see a change
+- [ ] Every new string users see is translated: a core string has an `en-GB` and a `pt-PT` entry, and an `App/` literal a `pt-PT` entry (see ARCHITECTURE.md › Localisation)
 - [ ] UI changes follow Apple's Human Interface Guidelines, and the PR names the guideline that applies[^13]
 
 CI runs the same checks on every pull request. The `main` ruleset requires its 3 jobs, `test`, `lockfile` and `registry`, to pass. The `registry` job checks the schema and the default registry with `check-jsonschema`. `.github/CODEOWNERS` names the maintainer as owner of every file.
