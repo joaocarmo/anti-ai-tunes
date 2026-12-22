@@ -166,7 +166,7 @@ public final class MatchCoordinator {
             parts: track.artistParts(), listed: listed, allowed: Set(decisions.filter { !$0.isAI }.map(\.name)),
             marked: marked)
         if !verdict.isMatch, Normalizer.normalize(track.artist).isEmpty, mayNotify() {
-            notifier.post(title: "Couldn't detect the artist for \(track.name)", body: "")
+            notifier.post(title: localized("notification.noArtist", track.name), body: "")
         }
         guard verdict.isMatch, music.isRunning else { return cancelPending() }
         // A recheck keeps the action that waits for this song, and does not repeat one that already ran.
@@ -227,7 +227,7 @@ public final class MatchCoordinator {
         // A new decision on the matched names starts the count again.
         let decided = decisions.filter { match.parts.contains($0.name) }.map(\.decidedAt).max()
         if mayNotify(since: decided) {
-            notifier.post(title: "\(match.action.verb) \(match.artists) (AI)", body: track.name, skip: match)
+            notifier.post(title: match.action.notificationTitle(match.artists), body: track.name, skip: match)
         }
     }
 

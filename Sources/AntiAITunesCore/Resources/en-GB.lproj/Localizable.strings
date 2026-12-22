@@ -1,0 +1,131 @@
+/* The core's strings. Arguments are text: numbers and dates arrive formatted. */
+
+/* Menu: the Not AI item. %@: the matched artists. */
+"menu.notAI" = "Not AI: %@";
+/* Menu: the Mark as AI item. %@: the artist as Music shows it. */
+"menu.markAI" = "Mark as AI: %@";
+/* Menu: the database failed to open. %@: the system's reason. */
+"menu.notSaved" = "Changes are not saved: %@";
+/* Menu: notifications are off. Opens System Settings. */
+"menu.notifications.turnOn" = "Turn On Notifications…";
+/* Menu: notifications show as banners, which vanish. Opens System Settings. */
+"menu.notifications.alerts" = "Show Notifications as Alerts…";
+/* Menu, AI List submenu: %1$@ is the artist count ("2 artists"), %2$@ the list count ("1 list"). */
+"menu.listSummary" = "%1$@ from %2$@";
+/* Menu, AI List submenu: at least 1 list failed to refresh. */
+"menu.listsFailed" = "Some lists failed. See Settings.";
+/* Menu: Music is open, and no song event has arrived yet. */
+"menu.waiting" = "Waiting for the next song";
+/* Menu: Music is closed or stopped. */
+"menu.notPlaying" = "Not playing";
+/* Menu: under the song and artist, when Music is paused. */
+"menu.paused" = "Paused";
+/* Menu: a newer release exists. Opens its page. %@: the version, such as 1.2.0. */
+"menu.update" = "Update to Version %@…";
+
+/* Counts. "one" is for 1, "other" for any other number. %@: the formatted number. */
+"count.artists.one" = "%@ artist";
+"count.artists.other" = "%@ artists";
+"count.lists.one" = "%@ list";
+"count.lists.other" = "%@ lists";
+/* Lists pane: entries of a JSON list that have no artist name. */
+"count.unnamed.one" = "%@ entry without a name";
+"count.unnamed.other" = "%@ entries without a name";
+
+/* Settings, General: the picker "When a song is by an AI artist". */
+"action.skip" = "Skip";
+"action.pause" = "Pause";
+"action.nothing" = "Do nothing";
+/* Settings, General: the value of "Notifications per song each day" at 0. */
+"settings.cap.none" = "No limit";
+/* Settings, General: the value of "Wait before acting" at 0. */
+"settings.delay.none" = "No delay";
+/* Settings, General: the value of "Wait before acting". %@: a multiple of 5. */
+"settings.delay.seconds" = "%@ seconds";
+/* Settings, General: under "Open at login". %@: the system's reason. */
+"settings.login.failed" = "Couldn't change the login item: %@";
+/* Settings, General: under "Open at login". Use the System Settings names macOS shows in this language. */
+"settings.login.approval" = "Allow Anti-AI Tunes in System Settings › General › Login Items.";
+
+/* Notification title. %@: the matched artists. The body is the song's name. */
+"notification.skipped" = "Skipped %@ (AI)";
+"notification.paused" = "Paused %@ (AI)";
+"notification.detected" = "Detected %@ (AI)";
+/* Notification title when the song has no artist. %@: the song's name. */
+"notification.noArtist" = "Couldn't detect the artist for %@";
+/* Notification button that undoes the skip. Keep it short. */
+"notification.notAI" = "Not AI";
+
+/* Settings, Artists: a decision's detail. %@: the date and time of the decision. */
+"decision.ai" = "AI · %@";
+"decision.notAI" = "Not AI · %@";
+/* Settings, Artists: the text when there are no decisions. */
+"decision.placeholder" = "Artists you mark as AI or Not AI appear here.";
+
+/* Settings, Lists: the section of lists the user added by address. */
+"lists.yours" = "Your Lists";
+/* Settings, Lists, and the menu: when a list or registry was last checked. %@: the date and time. */
+"lists.checked" = "Checked %@";
+"lists.notChecked" = "Not checked yet";
+/* Settings, Lists: when a list last changed. %@: the date and time. */
+"lists.changed" = "Changed %@";
+/* Settings, Lists: a list whose names come from rules, not from people. */
+"lists.ruleBased" = "Rule-based";
+/* Settings, Lists: under a list that contains another list that is on. %@: that list's name. */
+"lists.includes" = "Already includes %@, which is also on.";
+
+/* List sheet: the title. */
+"list.add" = "Add List";
+"list.edit" = "Edit List";
+/* List sheet: the "Format" picker option for plain text. */
+"format.lines" = "Text, 1 name per line";
+/* List sheet: the label of the field that locates the names, for JSON and CSV. */
+"list.field.path" = "Path";
+"list.field.column" = "Column";
+
+/* List and registry sheets: why Save is off. */
+"form.noDatabase" = "Changes can't be saved, because the database didn't open.";
+"form.address" = "Enter an address that starts with https://.";
+"form.list.column" = "Enter the column that holds the artist names.";
+/* Keep the example path as it is. */
+"form.list.path" = "Enter the path to the artist names, such as $.artists[*].name.";
+"form.list.duplicate" = "This list is already added.";
+"form.registry.duplicate" = "This registry is already added.";
+
+/* Registry sheet: the title. */
+"registry.add" = "Add Registry";
+"registry.edit" = "Edit Registry";
+
+/* Remove dialog in Settings, Lists. */
+"remove.list.title" = "Remove this list?";
+"remove.list.message" = "The app stops skipping the artists that only this list names.";
+"remove.list.movesToRegistry" = "A registry's list that is on has the same address, so the list moves to that registry.";
+"remove.registry.title" = "Remove this registry?";
+"remove.registry.message" = "Its lists and your switches for them go. To get them back, add the registry again.";
+"remove.title" = "Remove";
+
+/* Settings, Lists: why the last refresh of a list or registry failed. */
+"refresh.notHTTPS" = "The address must start with https://.";
+/* %@: the system's reason. */
+"list.downloadFailed" = "Couldn't download the list: %@";
+"registry.downloadFailed" = "Couldn't download the registry: %@";
+/* %@: the size limit in megabytes. */
+"list.tooLarge" = "The list is larger than %@ MB.";
+"registry.tooLarge" = "The registry is larger than %@ MB.";
+/* %@: the HTTP status code, such as 404. */
+"server.status" = "The server answered %@.";
+"server.noHTTP" = "The server did not answer over HTTP.";
+"list.webPage" = "The address returned a web page, not a list.";
+"list.invalidJSON" = "The list isn't valid JSON.";
+/* %@: the JSON path or the CSV column the user entered. */
+"list.noField" = "The list has no \"%@\" field.";
+"list.noColumn" = "The list has no \"%@\" column.";
+/* %@: the most names a list may have. */
+"list.tooMany" = "The list has more than %@ names.";
+"list.empty" = "The list is empty.";
+/* "Edit…" and "Save" are the buttons in Settings, Lists, and the list sheet. */
+"list.shrank.edit" = "The list lost more than half its names, so the app kept the old ones. To use the smaller list, choose Edit… and click Save.";
+"list.shrank.toggle" = "The list lost more than half its names, so the app kept the old ones. To use the smaller list, turn it off and on again.";
+"registry.invalid" = "The file isn't a valid registry.";
+"registry.newer" = "This registry needs a newer version of Anti-AI Tunes.";
+"registry.noLists" = "The registry has no valid lists.";

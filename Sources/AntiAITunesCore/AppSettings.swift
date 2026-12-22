@@ -89,12 +89,14 @@ public final class AppSettings {
 
     /// The notification cap as the Settings window shows it.
     public var notificationCapLabel: String {
-        notificationCap == 0 ? "No limit" : notificationCap.formatted()
+        notificationCap == 0 ? localized("settings.cap.none") : notificationCap.formatted()
     }
 
     /// The delay as the Settings window shows it.
     public var actionDelayLabel: String {
-        actionDelay == 0 ? "No delay" : "\(actionDelay.formatted()) seconds"
+        // The delay moves in steps of 5, so it never needs the singular.
+        actionDelay == 0
+            ? localized("settings.delay.none") : localized("settings.delay.seconds", actionDelay.formatted())
     }
 
     /// Registers or unregisters the login item, then reads back what the system reports.
@@ -107,7 +109,7 @@ public final class AppSettings {
         } catch {
             refreshLaunchAtLogin()
             // The approval note wins, because it tells the user what to do.
-            launchAtLoginNote = launchAtLoginNote ?? "Couldn't change the login item: \(error.localizedDescription)"
+            launchAtLoginNote = launchAtLoginNote ?? localized("settings.login.failed", error.localizedDescription)
         }
     }
 
@@ -115,6 +117,6 @@ public final class AppSettings {
     public func refreshLaunchAtLogin() {
         launchAtLogin = loginItem.isEnabled
         launchAtLoginNote =
-            loginItem.needsApproval ? "Allow Anti-AI Tunes in System Settings › General › Login Items." : nil
+            loginItem.needsApproval ? localized("settings.login.approval") : nil
     }
 }

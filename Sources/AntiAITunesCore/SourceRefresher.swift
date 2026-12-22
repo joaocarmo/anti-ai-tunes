@@ -24,7 +24,7 @@ public enum SourceFormat: String, CaseIterable, Decodable, Sendable {
     public var label: String {
         switch self {
         case .csv: "CSV"
-        case .lines: "Text, 1 name per line"
+        case .lines: localized("format.lines")
         case .json: "JSON"
         }
     }
@@ -110,11 +110,11 @@ public struct SourceForm: Equatable, Identifiable, Sendable {
     }
 
     /// The sheet title.
-    public var title: String { id == nil ? "Add List" : "Edit List" }
+    public var title: String { localized(id == nil ? "list.add" : "list.edit") }
     /// Whether the form shows the field that locates the names.
     public var needsField: Bool { format != .lines }
     /// The label of the field that locates the names.
-    public var fieldLabel: String { format == .json ? "Path" : "Column" }
+    public var fieldLabel: String { localized(format == .json ? "list.field.path" : "list.field.column") }
     /// The CSV column or the JSON path, whichever the format uses.
     public var field: String {
         get { format == .json ? jsonPath : csvColumn }
@@ -240,7 +240,7 @@ public final class SourceRefresher {
                 lists: registry.lists.map { row($0, of: registry) })
         }
         let added = ListSection(
-            id: nil, title: "Your Lists", registry: nil, lists: sources.filter(\.isAddedByUser).map(row))
+            id: nil, title: localized("lists.yours"), registry: nil, lists: sources.filter(\.isAddedByUser).map(row))
         return registrySections + (added.lists.isEmpty ? [] : [added])
     }
 
@@ -250,13 +250,12 @@ public final class SourceRefresher {
         let skipped =
             switch source.skipped {
             case 0: [String]()
-            case 1: ["1 entry without a name"]
-            default: ["\(source.skipped.formatted()) entries without a name"]
+            default: [localized(count: source.skipped, "count.unnamed")]
             }
-        let changed = source.changedAt.map { ["Changed \(MenuState.text($0))"] } ?? []
+        let changed = source.changedAt.map { [localized("lists.changed", MenuState.text($0))] } ?? []
         return ListRow(
             id: .source(source.id), title: file == "/" || file.isEmpty ? host.joined() : file,
-            detail: (host + [MenuState.count(source.names.count, "artist")] + skipped + changed + [
+            detail: (host + [localized(count: source.names.count, "count.artists")] + skipped + changed + [
                 Self.checked(source.checkedAt)
             ]).joined(separator: " · "),
             error: errors[source.id])
@@ -266,18 +265,19 @@ public final class SourceRefresher {
         let host = registry.url.host.map { [$0] } ?? []
         return ListRow(
             id: .registry(registry.id), title: registry.name ?? host.joined(),
-            detail: (host + [MenuState.count(registry.lists.count, "list"), Self.checked(registry.checkedAt)]).joined(
-                separator: " · "),
+            detail: (host + [localized(count: registry.lists.count, "count.lists"), Self.checked(registry.checkedAt)])
+                .joined(
+                    separator: " · "),
             error: registryErrors[registry.id])
     }
 
     private func row(_ list: RegistryList, of registry: Registry) -> ListRow {
         let source = list.isOn ? sources.first { $0.url == list.url } : nil
-        let artists = source.map { [MenuState.count($0.names.count, "artist")] } ?? []
-        let tier = list.tier == .heuristic ? ["Rule-based"] : []
+        let artists = source.map { [localized(count: $0.names.count, "count.artists")] } ?? []
+        let tier = list.tier == .heuristic ? [localized("lists.ruleBased")] : []
         let included =
             list.isOn ? list.includes.compactMap { id in registry.lists.first { $0.id == id && $0.isOn } } : []
-        let note = included.map { "Already includes \($0.name), which is also on." }.joined(separator: " ")
+        let note = included.map { localized("lists.includes", $0.name) }.joined(separator: " ")
         return ListRow(
             id: .entry(registry: registry.id, list: list.id), title: list.name,
             detail: ((list.url.host.map { [$0] } ?? []) + artists + tier + [list.license, list.attribution]).joined(
@@ -287,7 +287,7 @@ public final class SourceRefresher {
     }
 
     private static func checked(_ date: Date?) -> String {
-        date.map { "Checked \(MenuState.text($0))" } ?? "Not checked yet"
+        date.map { localized("lists.checked", MenuState.text($0)) } ?? localized("lists.notChecked")
     }
 
     /// The form that edits the list the user added with `id`, or nil for any other row.
@@ -322,35 +322,33 @@ public final class SourceRefresher {
     public func removal(for id: ListRowID?) -> Removal {
         if let source = userSource(for: id), takesOver(source) {
             return Removal(
-                title: "Remove this list?",
-                message: "A registry's list that is on has the same address, so the list moves to that registry.",
+                title: localized("remove.list.title"), message: localized("remove.list.movesToRegistry"),
                 canChange: true)
         }
         if form(for: id) != nil {
             return Removal(
-                title: "Remove this list?", message: "The app stops skipping the artists that only this list names.",
+                title: localized("remove.list.title"), message: localized("remove.list.message"),
                 canChange: true)
         }
         if registryForm(for: id) != nil {
             return Removal(
-                title: "Remove this registry?",
-                message: "Its lists and your switches for them go. To get them back, add the registry again.",
+                title: localized("remove.registry.title"), message: localized("remove.registry.message"),
                 canChange: true)
         }
-        return Removal(title: "Remove", message: "", canChange: false)
+        return Removal(title: localized("remove.title"), message: "", canChange: false)
     }
 
     /// Why the form cannot be saved, or nil when it can.
     public func problem(_ form: SourceForm) -> String? {
-        if store.failure != nil { return "Changes can't be saved, because the database didn't open." }
-        guard let url = form.address else { return "Enter an address that starts with https://." }
+        if store.failure != nil { return localized("form.noDatabase") }
+        guard let url = form.address else { return localized("form.address") }
         if form.format == .csv, form.storedField?.isEmpty == true {
-            return "Enter the column that holds the artist names."
+            return localized("form.list.column")
         }
         if form.format == .json, let path = form.storedField, JSONNames.segments(path) == nil {
-            return "Enter the path to the artist names, such as $.artists[*].name."
+            return localized("form.list.path")
         }
-        if sources.contains(where: { $0.url == url && $0.id != form.id }) { return "This list is already added." }
+        if sources.contains(where: { $0.url == url && $0.id != form.id }) { return localized("form.list.duplicate") }
         return nil
     }
 
@@ -415,10 +413,10 @@ public final class SourceRefresher {
 
     /// Why the registry form cannot be saved, or nil when it can.
     public func problem(_ form: RegistryForm) -> String? {
-        if store.failure != nil { return "Changes can't be saved, because the database didn't open." }
-        guard let url = URL.httpsAddress(form.url) else { return "Enter an address that starts with https://." }
+        if store.failure != nil { return localized("form.noDatabase") }
+        guard let url = URL.httpsAddress(form.url) else { return localized("form.address") }
         if registries.contains(where: { $0.url == url && $0.id != form.id }) {
-            return "This registry is already added."
+            return localized("form.registry.duplicate")
         }
         return nil
     }
@@ -547,7 +545,7 @@ public final class SourceRefresher {
         }
         // The form allows only https, but a hand-edited database could hold any address.
         guard registry.url.scheme == "https" else {
-            registryErrors[registry.id] = "The address must start with https://."
+            registryErrors[registry.id] = localized("refresh.notHTTPS")
             return
         }
         let outcome: Result<HTTPResponse, any Error>
@@ -565,9 +563,10 @@ public final class SourceRefresher {
         case .success(let response):
             registryErrors[registry.id] = apply(response, toRegistryAt: index)
         case .failure(let error) where error is HTTPBody.TooLargeError:
-            registryErrors[registry.id] = "The registry is larger than \(Self.maxRegistryBytes / 1_000_000) MB."
+            registryErrors[registry.id] = localized(
+                "registry.tooLarge", (Self.maxRegistryBytes / 1_000_000).formatted())
         case .failure(let error):
-            registryErrors[registry.id] = "Couldn't download the registry: \(error.localizedDescription)"
+            registryErrors[registry.id] = localized("registry.downloadFailed", error.localizedDescription)
         }
     }
 
@@ -611,7 +610,7 @@ public final class SourceRefresher {
     }
 
     private static func problem(status: Int?) -> String {
-        status.map { "The server answered \($0)." } ?? "The server did not answer over HTTP."
+        status.map { localized("server.status", "\($0)") } ?? localized("server.noHTTP")
     }
 
     /// Refreshes all lists now and then every 24 hours, until the clock's sleep throws.
@@ -624,7 +623,7 @@ public final class SourceRefresher {
         guard let source = sources.first(where: { $0.isSameList(as: source) }) else { return }
         // The form allows only https, but a hand-edited database could hold any address.
         guard source.url.scheme == "https" else {
-            errors[source.id] = "The address must start with https://."
+            errors[source.id] = localized("refresh.notHTTPS")
             return
         }
         let outcome: Result<HTTPResponse, any Error>
@@ -639,9 +638,9 @@ public final class SourceRefresher {
         case .success(let response):
             errors[source.id] = apply(response, at: index, acceptsFewer: acceptsFewer)
         case .failure(let error) where error is HTTPBody.TooLargeError:
-            errors[source.id] = "The list is larger than \(Self.maxBytes / 1_000_000) MB."
+            errors[source.id] = localized("list.tooLarge", (Self.maxBytes / 1_000_000).formatted())
         case .failure(let error):
-            errors[source.id] = "Couldn't download the list: \(error.localizedDescription)"
+            errors[source.id] = localized("list.downloadFailed", error.localizedDescription)
         }
     }
 
@@ -658,28 +657,25 @@ public final class SourceRefresher {
             // A web page usually means the address points to a page about the list, not to the file.
             let start = text.drop(while: { $0.isWhitespace || $0 == "\u{FEFF}" }).prefix(9).lowercased()
             if start.hasPrefix("<!doctype") || start.hasPrefix("<html") {
-                return "The address returned a web page, not a list."
+                return localized("list.webPage")
             }
             let parsed: (names: [String], skipped: Int)?
             do {
                 parsed = try old.format.names(in: text, field: old.field)
             } catch {
-                return "The list isn't valid JSON."
+                return localized("list.invalidJSON")
             }
             guard let list = parsed else {
-                return "The list has no \"\(old.field ?? "")\" \(old.format == .json ? "field" : "column")."
+                return localized(old.format == .json ? "list.noField" : "list.noColumn", old.field ?? "")
             }
             guard list.names.count <= Self.maxEntries else {
-                return "The list has more than \(Self.maxEntries.formatted()) names."
+                return localized("list.tooMany", Self.maxEntries.formatted())
             }
             let names = Set(list.names)
-            guard !names.isEmpty else { return "The list is empty." }
+            guard !names.isEmpty else { return localized("list.empty") }
             // A list that lost more than half its names is more likely broken than cleaned up.
             guard acceptsFewer || names.count * 2 >= old.names.count else {
-                return "The list lost more than half its names, so the app kept the old ones. "
-                    + (old.isAddedByUser
-                        ? "To use the smaller list, choose Edit… and click Save."
-                        : "To use the smaller list, turn it off and on again.")
+                return localized(old.isAddedByUser ? "list.shrank.edit" : "list.shrank.toggle")
             }
             sources[index].names = names
             sources[index].skipped = list.skipped
