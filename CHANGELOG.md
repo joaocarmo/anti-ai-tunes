@@ -6,6 +6,10 @@ The format is based on Keep a Changelog 1.1.0.[^1] This project follows Semantic
 
 ## [Unreleased]
 
+### Fixed
+
+- The Settings window's toolbar keeps its background on the General pane, as on the other panes.
+
 ## [0.13.0] - 2026-12-21
 
 ### Added

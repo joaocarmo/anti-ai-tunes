@@ -20,6 +20,7 @@ struct SettingsView: View {
                 .tabItem { Label("Artists", systemImage: "person.2") }
                 .tag(SettingsPane.artists)
         }
+        .toolbarBackgroundVisibility(.visible, for: .windowToolbar)
         .frame(width: 560)
     }
 }
