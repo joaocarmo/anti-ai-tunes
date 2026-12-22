@@ -16,7 +16,7 @@ final class NotifierAdapter: NSObject, Notifying, UNUserNotificationCenterDelega
         super.init()
         let center = UNUserNotificationCenter.current()
         center.delegate = self
-        let notAI = UNNotificationAction(identifier: Skip.notAIAction, title: "Not AI", options: [])
+        let notAI = UNNotificationAction(identifier: Skip.notAIAction, title: Skip.notAITitle, options: [])
         center.setNotificationCategories([
             UNNotificationCategory(identifier: Skip.category, actions: [notAI], intentIdentifiers: [], options: [])
         ])

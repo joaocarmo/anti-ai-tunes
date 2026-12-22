@@ -244,7 +244,7 @@ struct ArtistsPane: View {
 
 /// An icon-only button label in a square frame, so "plus" and "minus" buttons get the same size.
 struct IconLabel: View {
-    let title: String
+    let title: LocalizedStringKey
     let systemImage: String
 
     var body: some View {
@@ -262,7 +262,7 @@ struct SourceSheet: View {
         VStack(alignment: .leading) {
             Text(form.title).font(.headline)
             Form {
-                TextField("Address", text: $form.url, prompt: Text("https://"))
+                TextField("Address", text: $form.url, prompt: Text(verbatim: "https://"))
                 Picker("Format", selection: $form.format) {
                     ForEach(SourceFormat.allCases, id: \.self) { Text($0.label).tag($0) }
                 }
@@ -301,7 +301,7 @@ struct RegistrySheet: View {
         VStack(alignment: .leading) {
             Text(form.title).font(.headline)
             Form {
-                TextField("Address", text: $form.url, prompt: Text("https://"))
+                TextField("Address", text: $form.url, prompt: Text(verbatim: "https://"))
                 if let problem = refresher.problem(form) {
                     Text(problem).foregroundStyle(.secondary)
                 }
@@ -327,11 +327,11 @@ struct RegistrySheet: View {
 /// A menu item that opens the Settings window in front of other windows.
 struct SettingsMenuItem: View {
     @Environment(\.openSettings) private var openSettings
-    let title: String
+    let title: LocalizedStringKey
     /// Runs before the window opens, for example to choose its pane.
     let choosePane: () -> Void
 
-    init(title: String = "Settings…", choosePane: @escaping () -> Void = {}) {
+    init(title: LocalizedStringKey = "Settings…", choosePane: @escaping () -> Void = {}) {
         self.title = title
         self.choosePane = choosePane
     }

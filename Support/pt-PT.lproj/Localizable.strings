@@ -1,0 +1,50 @@
+/* The app's SwiftUI text in European Portuguese. Keys are the English text in App/. */
+
+/* Menu bar */
+"AI List" = "Lista de IA";
+"Refresh Now" = "Atualizar agora";
+"Edit Lists…" = "Editar listas…";
+"About Anti-AI Tunes" = "Acerca do Anti-AI Tunes";
+"Settings…" = "Definições…";
+"Quit Anti-AI Tunes" = "Sair do Anti-AI Tunes";
+
+/* Settings: the toolbar panes */
+"General" = "Geral";
+"Lists" = "Listas";
+"Artists" = "Artistas";
+
+/* Settings, General */
+"Open at login" = "Abrir ao iniciar sessão";
+"Notifications per song each day" = "Notificações por música por dia";
+"When a song is by an AI artist" = "Quando uma música é de um artista de IA";
+"Wait before acting" = "Esperar antes de agir";
+"Dislike songs you rated" = "Marcar como “Não gosto” as músicas que avaliou";
+/* Favourited and disliked are the Music app's ratings. */
+"When this is off, songs you favourited or disliked are skipped but not disliked." = "Com esta opção desativada, as músicas que marcou como favoritas ou “Não gosto” são saltadas, mas não marcadas como “Não gosto”.";
+"Check for updates" = "Procurar atualizações";
+"Once a day, the app asks GitHub for the latest version." = "Uma vez por dia, a app pergunta ao GitHub qual é a versão mais recente.";
+
+/* Settings, Lists */
+"Add List…" = "Adicionar lista…";
+"Add Registry…" = "Adicionar registo…";
+/* Accessibility labels of the plus and minus buttons. */
+"Add" = "Adicionar";
+"Remove" = "Remover";
+"Edit…" = "Editar…";
+"Use All Lists" = "Usar todas as listas";
+/* A link to a list's home page. */
+"Website" = "Site";
+
+/* Settings, Artists */
+"No Artists" = "Sem artistas";
+"Remove Decision" = "Remover decisão";
+/* Opens a form to report the artist to a community list. */
+"Report…" = "Denunciar…";
+"Remove this decision?" = "Remover esta decisão?";
+"The app matches this artist only through the lists again." = "A app volta a identificar este artista só através das listas.";
+
+/* List and registry sheets */
+"Address" = "Endereço";
+"Format" = "Formato";
+"Cancel" = "Cancelar";
+"Save" = "Guardar";

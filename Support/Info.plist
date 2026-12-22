@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
     <key>CFBundleDevelopmentRegion</key>
-    <string>en</string>
+    <string>en-GB</string>
     <key>CFBundleDisplayName</key>
     <string>Anti-AI Tunes</string>
     <key>CFBundleExecutable</key>
