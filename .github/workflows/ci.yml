@@ -42,12 +42,6 @@ jobs:
       - name: Build the universal app, as a release does
         run: ARCHS="arm64 x86_64" scripts/bundle.sh
 
-      - name: Run tests with macOS set to Portuguese (temporary)
-        run: |
-          defaults write -g AppleLanguages -array pt-PT
-          defaults read -g AppleLanguages
-          swift test
-
   registry:
     runs-on: ubuntu-24.04
     permissions:
