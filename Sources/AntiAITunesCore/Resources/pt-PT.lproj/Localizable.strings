@@ -1,0 +1,88 @@
+/* The core's strings in European Portuguese. The en-GB table has the translator comments. */
+
+"menu.notAI" = "Não é IA: %@";
+"menu.markAI" = "Marcar como IA: %@";
+"menu.notSaved" = "As alterações não são guardadas: %@";
+"menu.notifications.turnOn" = "Ativar notificações…";
+"menu.notifications.alerts" = "Mostrar notificações como alertas…";
+"menu.listSummary" = "%1$@ de %2$@";
+"menu.listsFailed" = "Algumas listas falharam. Veja as Definições.";
+"menu.waiting" = "À espera da próxima música";
+"menu.notPlaying" = "Sem reprodução";
+"menu.paused" = "Em pausa";
+"menu.update" = "Atualizar para a versão %@…";
+
+"count.artists.one" = "%@ artista";
+"count.artists.other" = "%@ artistas";
+"count.lists.one" = "%@ lista";
+"count.lists.other" = "%@ listas";
+"count.unnamed.one" = "%@ entrada sem nome";
+"count.unnamed.other" = "%@ entradas sem nome";
+
+"action.skip" = "Saltar";
+"action.pause" = "Pausar";
+"action.nothing" = "Não fazer nada";
+"settings.cap.none" = "Sem limite";
+"settings.delay.none" = "Sem espera";
+"settings.delay.seconds" = "%@ segundos";
+"settings.login.failed" = "Não foi possível alterar o elemento de início de sessão: %@";
+"settings.login.approval" = "Permita o Anti-AI Tunes em Definições do Sistema › Geral › Elementos de início de sessão.";
+
+"notification.skipped" = "Música saltada: %@ (IA)";
+"notification.paused" = "Música em pausa: %@ (IA)";
+"notification.detected" = "Música detetada: %@ (IA)";
+"notification.noArtist" = "Não foi possível detetar o artista de %@";
+"notification.notAI" = "Não é IA";
+
+"decision.ai" = "IA · %@";
+"decision.notAI" = "Não é IA · %@";
+"decision.placeholder" = "Os artistas que marcar como IA ou Não é IA aparecem aqui.";
+
+"lists.yours" = "As suas listas";
+"lists.checked" = "Última verificação: %@";
+"lists.notChecked" = "Ainda sem verificação";
+"lists.changed" = "Alterada a %@";
+"lists.ruleBased" = "Baseada em regras";
+"lists.includes" = "Já inclui %@, que também está ativa.";
+
+"list.add" = "Adicionar lista";
+"list.edit" = "Editar lista";
+"format.lines" = "Texto, 1 nome por linha";
+"list.field.path" = "Caminho";
+"list.field.column" = "Coluna";
+
+"form.noDatabase" = "Não é possível guardar as alterações, porque a base de dados não abriu.";
+"form.address" = "Introduza um endereço que comece por https://.";
+"form.list.column" = "Introduza a coluna que contém os nomes dos artistas.";
+"form.list.path" = "Introduza o caminho para os nomes dos artistas, como $.artists[*].name.";
+"form.list.duplicate" = "Esta lista já foi adicionada.";
+"form.registry.duplicate" = "Este registo já foi adicionado.";
+
+"registry.add" = "Adicionar registo";
+"registry.edit" = "Editar registo";
+
+"remove.list.title" = "Remover esta lista?";
+"remove.list.message" = "A app deixa de saltar os artistas que só esta lista indica.";
+"remove.list.movesToRegistry" = "Uma lista ativa de um registo tem o mesmo endereço, por isso a lista passa para esse registo.";
+"remove.registry.title" = "Remover este registo?";
+"remove.registry.message" = "As listas e os interruptores que lhes deu desaparecem. Para os recuperar, adicione o registo de novo.";
+"remove.title" = "Remover";
+
+"refresh.notHTTPS" = "O endereço tem de começar por https://.";
+"list.downloadFailed" = "Não foi possível descarregar a lista: %@";
+"registry.downloadFailed" = "Não foi possível descarregar o registo: %@";
+"list.tooLarge" = "A lista tem mais de %@ MB.";
+"registry.tooLarge" = "O registo tem mais de %@ MB.";
+"server.status" = "O servidor respondeu %@.";
+"server.noHTTP" = "O servidor não respondeu por HTTP.";
+"list.webPage" = "O endereço devolveu uma página web, não uma lista.";
+"list.invalidJSON" = "A lista não é JSON válido.";
+"list.noField" = "A lista não tem o campo “%@”.";
+"list.noColumn" = "A lista não tem a coluna “%@”.";
+"list.tooMany" = "A lista tem mais de %@ nomes.";
+"list.empty" = "A lista está vazia.";
+"list.shrank.edit" = "A lista perdeu mais de metade dos nomes, por isso a app manteve os anteriores. Para usar a lista mais pequena, escolha Editar… e clique em Guardar.";
+"list.shrank.toggle" = "A lista perdeu mais de metade dos nomes, por isso a app manteve os anteriores. Para usar a lista mais pequena, desative-a e volte a ativá-la.";
+"registry.invalid" = "O ficheiro não é um registo válido.";
+"registry.newer" = "Este registo precisa de uma versão mais recente do Anti-AI Tunes.";
+"registry.noLists" = "O registo não tem listas válidas.";

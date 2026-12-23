@@ -4,7 +4,9 @@ import PackageDescription
 var targets: [Target] = [
     .target(name: "JSONPath"),
     .testTarget(name: "JSONPathTests", dependencies: ["JSONPath"], exclude: ["cts"]),
-    .target(name: "AntiAITunesCore", dependencies: ["JSONPath", .product(name: "GRDB", package: "GRDB.swift")]),
+    .target(
+        name: "AntiAITunesCore", dependencies: ["JSONPath", .product(name: "GRDB", package: "GRDB.swift")],
+        resources: [.process("Resources")]),
     .testTarget(
         name: "AntiAITunesCoreTests",
         dependencies: ["AntiAITunesCore", .product(name: "GRDB", package: "GRDB.swift")]),
@@ -21,6 +23,7 @@ var products: [Product] = [
 
 let package = Package(
     name: "AntiAITunes",
+    defaultLocalization: "en-GB",
     platforms: [.macOS("26.0")],
     products: products,
     dependencies: [.package(url: "https://github.com/groue/GRDB.swift", from: "7.12.0")],

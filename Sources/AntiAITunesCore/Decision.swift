@@ -15,7 +15,7 @@ public struct Decision: Equatable, Identifiable, Sendable {
     /// The name the Settings window shows.
     public var title: String { label ?? name }
     /// The verdict and the date.
-    public var detail: String { "\(isAI ? "AI" : "Not AI") · \(MenuState.text(decidedAt))" }
+    public var detail: String { localized(isAI ? "decision.ai" : "decision.notAI", MenuState.text(decidedAt)) }
 
     /// The CennoxX form that suggests the artist for the community list, or nil for Not AI.
     ///
@@ -33,6 +33,6 @@ public struct Decision: Equatable, Identifiable, Sendable {
 
     /// The text for an empty list of decisions, or nil when there are decisions.
     public static func placeholder(for decisions: [Decision]) -> String? {
-        decisions.isEmpty ? "Artists you mark as AI or Not AI appear here." : nil
+        decisions.isEmpty ? localized("decision.placeholder") : nil
     }
 }

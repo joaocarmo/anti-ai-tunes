@@ -30,7 +30,7 @@ public final class UpdateChecker {
     /// The menu item's label when a newer release exists and the user allows checks, or nil.
     public var menuItem: String? {
         guard settings.checksForUpdates, let latest, let current, current < latest else { return nil }
-        return "Update to Version \(latest)…"
+        return localized("menu.update", "\(latest)")
     }
 
     /// Asks GitHub for the latest release, unless checks are off or a check is running.

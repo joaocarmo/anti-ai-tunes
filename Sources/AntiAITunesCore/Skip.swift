@@ -5,18 +5,18 @@ public enum MatchAction: String, CaseIterable, Sendable {
     /// The name the Settings window shows.
     public var label: String {
         switch self {
-        case .skip: "Skip"
-        case .pause: "Pause"
-        case .nothing: "Do nothing"
+        case .skip: localized("action.skip")
+        case .pause: localized("action.pause")
+        case .nothing: localized("action.nothing")
         }
     }
 
-    /// The first word of the notification title.
-    var verb: String {
+    /// The notification title for a song by `artists`.
+    func notificationTitle(_ artists: String) -> String {
         switch self {
-        case .skip: "Skipped"
-        case .pause: "Paused"
-        case .nothing: "Detected"
+        case .skip: localized("notification.skipped", artists)
+        case .pause: localized("notification.paused", artists)
+        case .nothing: localized("notification.detected", artists)
         }
     }
 }
@@ -27,6 +27,8 @@ public struct Skip: Equatable, Sendable {
     public static let category = "skip"
     /// The identifier of the **Not AI** notification action.
     public static let notAIAction = "notAI"
+    /// The title of the **Not AI** notification action.
+    public static var notAITitle: String { localized("notification.notAI") }
 
     let key: String
     let parts: [String]

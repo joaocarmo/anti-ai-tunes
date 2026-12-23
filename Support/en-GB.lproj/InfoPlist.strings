@@ -1,0 +1,2 @@
+/* The reason macOS shows when the app first asks to control Music. */
+"NSAppleEventsUsageDescription" = "Anti-AI Tunes reads the song that is playing in Music and skips songs by AI-generated artists.";

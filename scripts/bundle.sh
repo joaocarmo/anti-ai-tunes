@@ -28,7 +28,8 @@ mkdir -p "$thin"
 set --
 for arch in $archs; do
     swift build -c release --product AntiAITunes --arch "$arch" >&2
-    cp "$(swift build -c release --product AntiAITunes --arch "$arch" --show-bin-path)/AntiAITunes" "$thin/$arch"
+    bin=$(swift build -c release --product AntiAITunes --arch "$arch" --show-bin-path)
+    cp "$bin/AntiAITunes" "$thin/$arch"
     set -- "$@" "$thin/$arch"
 done
 binary="$app/Contents/MacOS/AntiAITunes"
@@ -40,6 +41,15 @@ done
 sed -e "s/__VERSION__/$version/" -e "s/__BUILD__/$build/" Support/Info.plist > "$app/Contents/Info.plist"
 mkdir -p "$app/Contents/Resources"
 cp Support/AppIcon.icns Support/MenuBarIconTemplate*.png "$app/Contents/Resources/"
+plutil -lint -s Support/*.lproj/*.strings
+cp -R Support/en-GB.lproj Support/pt-PT.lproj "$app/Contents/Resources/"
+# The core's strings. Its resource bundle holds no code, so it is the same for every architecture.
+cp -R "$bin/AntiAITunes_AntiAITunesCore.bundle" "$app/Contents/Resources/"
+# Swift Build's accessor looks in Contents/Resources. The native build system's looks elsewhere, so the app would stop.
+grep -q "unable to find bundle named AntiAITunes_AntiAITunesCore" "$binary" || {
+    echo "The binary does not look for the core's strings in Contents/Resources." >&2
+    exit 1
+}
 
 # Extended attributes break the code signature.
 xattr -cr "$app"
@@ -49,5 +59,6 @@ if [ -n "${KEYCHAIN:-}" ]; then
     set -- "$@" --keychain "$KEYCHAIN"
 fi
 codesign "$@" "$app" >&2
+codesign --verify --strict "$app" >&2
 
 echo "$app"

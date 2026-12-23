@@ -50,7 +50,7 @@ struct AntiAITunesApp: App {
         } label: {
             // The "Template" suffix makes AppKit tint the image for light and dark menu bars.
             Image(nsImage: NSImage(imageLiteralResourceName: "MenuBarIconTemplate"))
-                .accessibilityLabel("Anti-AI Tunes")
+                .accessibilityLabel(Text(verbatim: "Anti-AI Tunes"))
         }
         Settings {
             SettingsView(

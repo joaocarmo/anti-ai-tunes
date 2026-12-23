@@ -74,20 +74,20 @@ enum RegistryFile {
     static func parse(_ data: Data) throws(Problem) -> Contents {
         let decoder = JSONDecoder()
         guard let header = try? decoder.decode(Header.self, from: data) else {
-            throw Problem(message: "The file isn't a valid registry.")
+            throw Problem(message: localized("registry.invalid"))
         }
         guard header.version <= version else {
-            throw Problem(message: "This registry needs a newer version of Anti-AI Tunes.")
+            throw Problem(message: localized("registry.newer"))
         }
         guard let file = try? decoder.decode(File.self, from: data) else {
-            throw Problem(message: "The file isn't a valid registry.")
+            throw Problem(message: localized("registry.invalid"))
         }
         var lists: [RegistryList] = []
         for list in file.lists.compactMap(\.list)
         where !lists.contains(where: { $0.id == list.id || $0.url == list.url }) {
             lists.append(list)
         }
-        guard !lists.isEmpty else { throw Problem(message: "The registry has no valid lists.") }
+        guard !lists.isEmpty else { throw Problem(message: localized("registry.noLists")) }
         let unreadable = file.lists.filter { $0.list == nil }.compactMap(\.id)
         return Contents(name: file.name.flatMap(nonBlank), lists: lists, unreadable: Set(unreadable))
     }
@@ -170,7 +170,7 @@ public struct RegistryForm: Equatable, Identifiable, Sendable {
     }
 
     /// The sheet title.
-    public var title: String { id == nil ? "Add Registry" : "Edit Registry" }
+    public var title: String { localized(id == nil ? "registry.add" : "registry.edit") }
 }
 
 extension URL {

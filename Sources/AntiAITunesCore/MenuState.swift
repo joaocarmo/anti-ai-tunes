@@ -32,17 +32,17 @@ public struct MenuState: Equatable, Sendable {
         decisions: [Decision] = [], failure: String? = nil,
         notifications: NotificationAccess? = nil, bundleID: String? = nil
     ) {
-        notAI = undoable.map { "Not AI: \($0.artists)" }
+        notAI = undoable.map { localized("menu.notAI", $0.artists) }
         markAI = nowPlaying.currentTrack.flatMap { track in
             let name = Normalizer.normalize(track.artist)
             let marked = decisions.contains { $0.isAI && $0.name == name }
-            return name.isEmpty || marked || track.key == undoable?.key ? nil : "Mark as AI: \(track.artist)"
+            return name.isEmpty || marked || track.key == undoable?.key ? nil : localized("menu.markAI", track.artist)
         }
-        warning = failure.map { "Changes are not saved: \($0)" }
+        warning = failure.map { localized("menu.notSaved", $0) }
         notificationButton =
             switch notifications {
-            case .some(let access) where !access.allowed: "Turn On Notifications…"
-            case .some(let access) where !access.persistent: "Show Notifications as Alerts…"
+            case .some(let access) where !access.allowed: localized("menu.notifications.turnOn")
+            case .some(let access) where !access.persistent: localized("menu.notifications.alerts")
             default: nil
             }
         notificationSettings = URL(
@@ -51,24 +51,24 @@ public struct MenuState: Equatable, Sendable {
         let checkDates = sources.compactMap(\.checkedAt)
         // The oldest check, because the menu stands for all lists. "Some lists failed" covers lists never checked.
         let checked =
-            checkDates.min().map { ["Checked \(Self.text($0))"] } ?? (sources.isEmpty ? [] : ["Not checked yet"])
+            checkDates.min().map { [localized("lists.checked", Self.text($0))] }
+            ?? (sources.isEmpty ? [] : [localized("lists.notChecked")])
         listDetails =
-            ["\(Self.count(artists, "artist")) from \(Self.count(sources.count, "list"))"]
-            + checked + (listsFailed ? ["Some lists failed. See Settings."] : [])
+            [
+                localized(
+                    "menu.listSummary", localized(count: artists, "count.artists"),
+                    localized(count: sources.count, "count.lists"))
+            ]
+            + checked + (listsFailed ? [localized("menu.listsFailed")] : [])
         switch nowPlaying {
         case .waiting:
-            lines = ["Waiting for the next song"]
+            lines = [localized("menu.waiting")]
         case .notPlaying:
-            lines = ["Not playing"]
+            lines = [localized("menu.notPlaying")]
         case .track(let track, let state):
-            let status = state == .paused ? ["Paused"] : []
+            let status = state == .paused ? [localized("menu.paused")] : []
             lines = [track.name, track.artist].filter { !$0.isEmpty } + status
         }
-    }
-
-    /// The count and the word, with the word in the plural unless the count is 1.
-    static func count(_ number: Int, _ word: String) -> String {
-        "\(number.formatted()) \(word)\(number == 1 ? "" : "s")"
     }
 
     static func text(_ date: Date) -> String {
