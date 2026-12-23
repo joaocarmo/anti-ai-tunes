@@ -10,17 +10,20 @@ struct SettingsView: View {
 
     var body: some View {
         TabView(selection: $settings.settingsPane) {
+            // Each pane sets the toolbar background, because the preference flows up from the content of the tab.
             GeneralPane(settings: settings, updates: updates)
+                .toolbarBackgroundVisibility(.visible, for: .windowToolbar)
                 .tabItem { Label("General", systemImage: "gearshape") }
                 .tag(SettingsPane.general)
             ListsPane(refresher: refresher)
+                .toolbarBackgroundVisibility(.visible, for: .windowToolbar)
                 .tabItem { Label("Lists", systemImage: "list.bullet") }
                 .tag(SettingsPane.lists)
             ArtistsPane(coordinator: coordinator)
+                .toolbarBackgroundVisibility(.visible, for: .windowToolbar)
                 .tabItem { Label("Artists", systemImage: "person.2") }
                 .tag(SettingsPane.artists)
         }
-        .toolbarBackgroundVisibility(.visible, for: .windowToolbar)
         .frame(width: 560)
     }
 }
