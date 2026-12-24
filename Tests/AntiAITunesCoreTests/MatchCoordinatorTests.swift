@@ -228,8 +228,10 @@ struct MatchCoordinatorTests {
         match.recheck()
         #expect(log.events.count == 3)
         #expect(store.decisions().map(\.title) == ["Example Artist"])
+        #expect(store.decisions().map(\.trackName) == ["Example Song"])
+        #expect(store.decisions().map(\.trackAlbum) == ["Example Album"])
         #expect(match.decisions == store.decisions())
-        #expect(match.reportURL(for: "example artist") != nil)
+        #expect(match.reportURL(for: "example artist")?.query?.contains("other_reason=") == true)
         #expect(match.reportURL(for: nil) == nil)
     }
 

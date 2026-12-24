@@ -6,6 +6,10 @@ The format is based on Keep a Changelog 1.1.0.[^1] This project follows Semantic
 
 ## [Unreleased]
 
+### Added
+
+- **Report upstream** adds the song that was playing when you chose **Mark as AI** to the form's notes. Artists you marked before this release get the song from your history, when it is there.
+
 ## [0.14.0] - 2026-12-24
 
 ### Added

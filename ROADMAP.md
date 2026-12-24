@@ -32,10 +32,11 @@ This file lists what comes next and in which order. It also records the product 
 | 17 | v0.12.0 | Polish: app icon, menu-bar icon, About panel with the version. | Done |
 | 18 | v0.13.0 | Check for a newer release, with an off switch (no auto-update). | Done |
 | 19 | v0.14.0 | Localisation in British English (`en-GB`) and European Portuguese (`pt-PT`). | Done |
-| 20 | v1.0.0 | Stable release, after v0.14.0 runs for a while with no open bugs. | Planned |
-| 21 | later | Experimental: "Suggest Less" through UI scripting, if macOS offers a reliable control. | Idea |
-| 22 | later | A different action when only rule-based lists match, such as notify only. | Idea |
-| 23 | later | Auto-update: download and install a new release. First check whether a download made by the app skips the Gatekeeper prompt. | Idea |
+| 20 | v0.15.0 | Store the song on **Mark as AI** decisions and add it to the upstream report. | Done |
+| 21 | v1.0.0 | Stable release, after v0.15.0 runs for a while with no open bugs. | Planned |
+| 22 | later | Experimental: "Suggest Less" through UI scripting, if macOS offers a reliable control. | Idea |
+| 23 | later | A different action when only rule-based lists match, such as notify only. | Idea |
+| 24 | later | Auto-update: download and install a new release. First check whether a download made by the app skips the Gatekeeper prompt. | Idea |
 
 Increment 3 shipped as v0.1.1. The v0.1.0 release has no build attached (see CHANGELOG.md).
 
@@ -60,7 +61,7 @@ Increment 3 shipped as v0.1.1. The v0.1.0 release has no build attached (see CHA
 | Storage | SQLite through GRDB, in `~/Library/Application Support/AntiAITunes/`. Settings in `UserDefaults`. |
 | Library songs | Treated like any other song. |
 | Manual decisions | **Not AI** stores `allow` for each matched part, so "A & B" with A listed allows A. **Mark as AI** stores `skip` for the whole artist string, so marking "A & B" does not cover A alone. |
-| Report upstream | Opens `https://github.com/CennoxX/spotify-ai-blocker/issues/new?template=ai-artist.yml&artist_name=<name>`. That form also requires Spotify artist and track URLs, which the user adds by hand. |
+| Report upstream | Opens `https://github.com/CennoxX/spotify-ai-blocker/issues/new?template=ai-artist.yml&artist_name=<name>`. For an artist marked with **Mark as AI**, `other_reason` names the song that played, so the user knows which song to look up. That form also requires Spotify artist and track URLs, which the user adds by hand. |
 | Notification settings | At launch, after the permission prompt and when the app becomes active, it reads `UNNotificationSettings`. If notifications are off or `alertStyle` is not `.alert`, the menu shows a button (**Turn On Notifications…** or **Show Notifications as Alerts…**) that opens `x-apple.systempreferences:com.apple.Notifications-Settings.extension?id=<bundle id>`. |
 | Launch at login | `SMAppService.mainApp`, off by default. The user turns it on in Settings. The app never registers it on its own, as Apple recommends. |
 | Default list storage | v0.2.x used a JSON cache file (`default-list.json`). From v0.3.0 the list lives in `db.sqlite`, and the old file is deleted. |
@@ -85,6 +86,7 @@ Checked on 13 December 2026, for the JSON format and the registry.
 The spike ran on 18 November 2026 with streamed songs only.
 
 - **Track data.** `playerInfo` has `Name`, `Artist`, `Album`, `Genre`, `Composer`, `Total Time` and `Player State`. It has no persistent ID and no store URL. `Total Time` can change for the same song.
+- **Track IDs.** A streamed `current track` is a `URL track`. AppleScript gives it a `persistent ID`, a `database ID` and an `id`, but they last only until Music quits. Music numbers songs in the order they play, and gives the same song new IDs after a restart. None is an Apple Music catalogue ID, so they cannot identify a song or find its Spotify link. Checked on 24 December 2026.
 - **Skip and back.** `next track` works. `previous track` first restarts the song if it has played for a few seconds. A second call then goes back.
 - **Dislike.** `set disliked of current track to true` gives no error. Reading it back returns `false`, and the song's menu still offers "Suggest Less". Music ignores it.
 - **Suggest Less.** It is not in the menu bar. It is only in the Now Playing bar and on each song row. The accessibility tree shows the row buttons ("More") only while the row is on screen. It shows no Now Playing button, and the Mini Player exposes none. A full-screen Music window is not visible to the accessibility API.

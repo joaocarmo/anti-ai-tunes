@@ -36,7 +36,7 @@ public final class Store {
             try Row.fetchAll(db, sql: "SELECT * FROM decision ORDER BY decidedAt DESC, id").map { row in
                 Decision(
                     name: row["name"], label: row["label"], isAI: row["verdict"] as String == "skip",
-                    decidedAt: row["decidedAt"])
+                    decidedAt: row["decidedAt"], trackName: row["trackName"], trackAlbum: row["trackAlbum"])
             }
         }
         return decisions ?? []
@@ -47,13 +47,18 @@ public final class Store {
         write { db in
             let upsert = try db.makeStatement(
                 sql: """
-                    INSERT INTO decision (name, label, verdict, decidedAt) VALUES (?, ?, ?, ?)
+                    INSERT INTO decision (name, label, verdict, decidedAt, trackName, trackAlbum)
+                      VALUES (?, ?, ?, ?, ?, ?)
                     ON CONFLICT (name) DO UPDATE
-                      SET label = excluded.label, verdict = excluded.verdict, decidedAt = excluded.decidedAt
+                      SET label = excluded.label, verdict = excluded.verdict, decidedAt = excluded.decidedAt,
+                        trackName = excluded.trackName, trackAlbum = excluded.trackAlbum
                     """)
             for decision in decisions {
                 try upsert.execute(
-                    arguments: [decision.name, decision.label, decision.isAI ? "skip" : "allow", decision.decidedAt])
+                    arguments: [
+                        decision.name, decision.label, decision.isAI ? "skip" : "allow", decision.decidedAt,
+                        decision.trackName, decision.trackAlbum,
+                    ])
             }
         }
     }
@@ -419,6 +424,21 @@ public final class Store {
                       FROM registry;
                     UPDATE source SET isAddedByUser = 0
                       WHERE url = 'https://raw.githubusercontent.com/CennoxX/spotify-ai-blocker/main/SpotifyAiArtists.csv';
+                    """)
+        }
+        migrator.registerMigration("v7") { db in
+            // The song on **Mark as AI**. Earlier AI decisions take the latest play up to the decision, when that play
+            // has the marked artist: the song the menu showed. Both columns keep the artist as Music showed it.
+            try db.execute(
+                sql: """
+                    ALTER TABLE decision ADD COLUMN trackName TEXT;
+                    ALTER TABLE decision ADD COLUMN trackAlbum TEXT;
+                    UPDATE decision SET (trackName, trackAlbum) = (
+                        SELECT name, album FROM play WHERE playedAt <= decision.decidedAt
+                        ORDER BY playedAt DESC, id DESC LIMIT 1)
+                      WHERE verdict = 'skip' AND label = (
+                        SELECT artist FROM play WHERE playedAt <= decision.decidedAt
+                        ORDER BY playedAt DESC, id DESC LIMIT 1);
                     """)
         }
         return migrator
