@@ -86,6 +86,7 @@ Checked on 13 December 2026, for the JSON format and the registry.
 The spike ran on 18 November 2026 with streamed songs only.
 
 - **Track data.** `playerInfo` has `Name`, `Artist`, `Album`, `Genre`, `Composer`, `Total Time` and `Player State`. It has no persistent ID and no store URL. `Total Time` can change for the same song.
+- **Track IDs.** A streamed `current track` is a `URL track`. AppleScript gives it a `persistent ID`, a `database ID` and an `id`, but they last only until Music quits. Music numbers songs in the order they play, and gives the same song new IDs after a restart. None is an Apple Music catalogue ID, so they cannot identify a song or find its Spotify link. Checked on 24 December 2026.
 - **Skip and back.** `next track` works. `previous track` first restarts the song if it has played for a few seconds. A second call then goes back.
 - **Dislike.** `set disliked of current track to true` gives no error. Reading it back returns `false`, and the song's menu still offers "Suggest Less". Music ignores it.
 - **Suggest Less.** It is not in the menu bar. It is only in the Now Playing bar and on each song row. The accessibility tree shows the row buttons ("More") only while the row is on screen. It shows no Now Playing button, and the Mini Player exposes none. A full-screen Music window is not visible to the accessibility API.
