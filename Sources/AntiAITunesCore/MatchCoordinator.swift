@@ -118,7 +118,7 @@ public final class MatchCoordinator {
     public func markAI(_ track: Track) {
         let name = Normalizer.normalize(track.artist)
         guard !name.isEmpty else { return }
-        decide([name], labels: [track.artist], isAI: true)
+        decide([name], labels: [track.artist], isAI: true, track: track)
         if track.key == play?.key { play?.acted = false }
         recheck()
     }
@@ -139,8 +139,11 @@ public final class MatchCoordinator {
     }
 
     // Records the decisions in memory too, so they hold for this session when the database did not open.
-    private func decide(_ names: [String], labels: [String], isAI: Bool) {
-        let new = zip(names, labels).map { Decision(name: $0, label: $1, isAI: isAI, decidedAt: clock.now) }
+    private func decide(_ names: [String], labels: [String], isAI: Bool, track: Track? = nil) {
+        let new = zip(names, labels).map {
+            Decision(
+                name: $0, label: $1, isAI: isAI, decidedAt: clock.now, trackName: track?.name, trackAlbum: track?.album)
+        }
         decisions = new + decisions.filter { !names.contains($0.name) }
         store.decide(new)
     }

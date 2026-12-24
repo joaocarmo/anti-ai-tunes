@@ -20,7 +20,9 @@ struct StoreTests {
     @Test func keepsDecisionsAcrossLaunches() {
         let store = Store(directory: directory)
         #expect(store.decisions().isEmpty)
-        let ai = Decision(name: "the velvet sundown", label: "The Velvet Sundown", isAI: true, decidedAt: date)
+        let ai = Decision(
+            name: "the velvet sundown", label: "The Velvet Sundown", isAI: true, decidedAt: date,
+            trackName: "Dust on the Wind", trackAlbum: "Floating on Echoes")
         let allowed = Decision(name: "atomship", label: nil, isAI: false, decidedAt: date.addingTimeInterval(1))
         store.decide([ai, allowed])
         #expect(Store(directory: directory).decisions() == [allowed, ai])
@@ -46,6 +48,38 @@ struct StoreTests {
         #expect(
             Store(directory: directory).decisions() == [
                 Decision(name: "atomship", label: nil, isAI: false, decidedAt: date)
+            ])
+    }
+
+    @Test func fillsTheSongOfOlderAIDecisionsFromTheHistory() throws {
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        do {
+            let queue = try DatabaseQueue(path: directory.appendingPathComponent("db.sqlite").path)
+            try Store.migrator.migrate(queue, upTo: "v6")
+            try queue.write { db in
+                for (offset, name, artist) in [
+                    (-60, "Older Song", "Example Artist"), (-10, "Example Song", "Example Artist"),
+                    (10, "Later Song", "Example Artist"),
+                ] {
+                    try db.execute(
+                        sql: "INSERT INTO play (playedAt, trackKey, name, artist, album) VALUES (?, '', ?, ?, ?)",
+                        arguments: [date.addingTimeInterval(Double(offset)), name, artist, "Example Album"])
+                }
+                for (offset, name, label, verdict) in [
+                    (0, "example artist", "Example Artist", "skip"), (1, "example duo", "Example Artist", "allow"),
+                    (100, "other artist", "Other Artist", "skip"), (-100, "early artist", "Early Artist", "skip"),
+                ] {
+                    try db.execute(
+                        sql: "INSERT INTO decision (name, label, verdict, decidedAt) VALUES (?, ?, ?, ?)",
+                        arguments: [name, label, verdict, date.addingTimeInterval(Double(offset))])
+                }
+            }
+        }
+        let songs = Store(directory: directory).decisions().map { [$0.name, $0.trackName, $0.trackAlbum] }
+        #expect(
+            songs == [
+                ["other artist", nil, nil], ["example duo", nil, nil],
+                ["example artist", "Example Song", "Example Album"], ["early artist", nil, nil],
             ])
     }
 
