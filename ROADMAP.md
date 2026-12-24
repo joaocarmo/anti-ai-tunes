@@ -103,7 +103,7 @@ The spike ran on 18 November 2026 with streamed songs only.
 | Releases | Tag push creates a draft with assets, then publish | Upload after publishing | The repo uses immutable releases, which lock assets on publish. |
 | CI steps | Shell steps for the keychain and `gh` for releases | Apple-Actions/import-codesign-certs, softprops/action-gh-release | GitHub's own signing guide uses the same commands. Fewer third-party actions handle secrets or a write token. |
 | Action pinning | `actions.lock` from `gh actions-lock` | SHA pins in workflow files | GitHub's recommendation. It also covers transitive actions. |
-| CI image | `xcode-27` runner with Xcode 27.2 | `macos-26` with Xcode 26.6 | Newest toolchain, same Swift (6.4.2) as the sandbox, so `swift format` agrees. The image is in preview; `macos-26` is the fallback. |
+| CI image | `xcode-27` runner with Xcode 27.2 | `macos-26` with Xcode 26.6 | Newest toolchain, same Swift (6.4.2) as the sandbox, so `swift format` agrees. The image is generally available since 15 October 2026.[^11] `macos-26` is the fallback. |
 | Coverage gate | `scripts/coverage.sh` inside the required `test` check | GitHub Code Quality's coverage rule | Code Quality is paid per committer and needs a Cobertura report. |
 | Dislike | AppleScript attempt with read-back | Apple Music API ratings, UI-scripted "Suggest Less" | The API needs a paid membership. The UI control is not reliably reachable (see the spike). |
 | Test doubles | Hand-written fakes with one shared event log | Mockable and other macro libraries | Tests can check call order, with no dependency. Revisit above about 6 ports. |
@@ -136,3 +136,4 @@ The spike ran on 18 November 2026 with streamed songs only.
 [^8]: Mozilla, libpref docs, `modules/libpref/docs/index.md`: "If a user value is set to the same value as the default value, the user value is removed, unless the pref is marked as *sticky*". <https://github.com/mozilla/gecko-dev/blob/master/modules/libpref/docs/index.md>
 [^9]: uBlock Origin, `src/js/storage.js`, the `assets.json-updated` branch and `getAvailableLists`. <https://github.com/gorhill/uBlock/blob/master/src/js/storage.js>
 [^10]: Flatpak, `flatpak remote-add` manual, `--gpg-import`. <https://github.com/flatpak/flatpak/blob/main/doc/flatpak-remote-add.xml>
+[^11]: GitHub Changelog, "Xcode 27 runner image generally available", 15 October 2026. <https://github.blog/changelog/2026-10-15-xcode-27-runner-image-generally-available/>
