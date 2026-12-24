@@ -6,6 +6,8 @@ The format is based on Keep a Changelog 1.1.0.[^1] This project follows Semantic
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-24
+
 ### Added
 
 - The app shows its text in European Portuguese when macOS prefers Portuguese. Other languages get British English.
@@ -191,7 +193,8 @@ The format is based on Keep a Changelog 1.1.0.[^1] This project follows Semantic
 - Project documentation, community files and issue and pull request templates.
 - A roadmap and an increment-based workflow for contributors.
 
-[unreleased]: https://github.com/joaocarmo/anti-ai-tunes/compare/v0.13.0...HEAD
+[unreleased]: https://github.com/joaocarmo/anti-ai-tunes/compare/v0.14.0...HEAD
+[0.14.0]: https://github.com/joaocarmo/anti-ai-tunes/compare/v0.13.0...v0.14.0
 [0.13.0]: https://github.com/joaocarmo/anti-ai-tunes/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/joaocarmo/anti-ai-tunes/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/joaocarmo/anti-ai-tunes/compare/v0.10.0...v0.11.0
