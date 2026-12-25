@@ -2,7 +2,7 @@
 
 Anti-AI Tunes is a small menu-bar app for the Mac. It watches what plays in the Music app. If the artist is on a list of AI-generated artists, it skips the song. It also asks Apple Music to suggest less like it, where macOS allows this.
 
-> **Status: early.** Version 0.13.0 skips or pauses songs by artists on the AI lists you subscribe to or that you mark as AI, or only tells you about them, after an optional wait. Lists can be CSV, text or JSON files. JSON lists use JSONPath, which can filter entries. Registries offer more lists, each with a switch. It records each song in a history. **Not AI**, in the notification or the menu, allows the artist and undoes the action. A Settings window sets the action, the wait, launch at login, the daily notification limit, whether songs you rated are disliked and the daily check for a newer version. Its Artists pane lists the artists you marked as AI or Not AI. Items marked *(planned)* are not built yet. [ROADMAP.md](ROADMAP.md) lists what is done and what comes next.
+> **Status: early.** [CHANGELOG.md](CHANGELOG.md) lists what each version does. [ROADMAP.md](ROADMAP.md) lists what comes next.
 
 ## Why
 
@@ -27,21 +27,21 @@ The app shows its text in European Portuguese when macOS prefers Portuguese, and
 4. Allow the app to control Music, and allow notifications.
 5. Set the app's notification style to **Alerts**. If it is not, the menu shows **Show Notifications as Alerts…**.
 
-When a newer release exists, the menu shows **Update to Version X.Y.Z…**, which opens the release page. To update, replace the app. Your permissions stay, because every release is signed with the same certificate. macOS blocks each new version once, because each download is checked again. To skip **Open Anyway**, run this in Terminal after you replace the app:
-
-```sh
-xattr -dr com.apple.quarantine /Applications/AntiAITunes.app
-```
+When a newer release exists, the menu shows **Update to Version X.Y.Z…**, which opens the release page. To update, replace the app. Your permissions stay, because every release is signed with the same certificate. macOS blocks each new version once, because each download is checked again. To skip **Open Anyway**, run the `xattr` command from step 3 after you replace the app.
 
 ## How it works
 
 - The Music app announces every new song. Anti-AI Tunes reads the artist from that announcement.
-- It checks the artist against AI-artist lists. Settings › Lists shows each registry, which expands to show its lists, each with a switch. The CennoxX list is on from the start. Turn the others on, or click **Use All Lists** to turn them all on. You can also add your own lists by address, edit them or remove them. A list is a CSV file with a column of names, a text file with 1 name per line, or a JSON file with a path to the names, such as `$.artists[*].name`. A path can keep only some entries, such as `$.artists[?@.confidence == 'confirmed'].name`. The app checks every registry and list once a day, and **Refresh Now**, in the menu or in Settings, checks them at once. If a list fails, the app keeps its last names, and Settings says why. A list that loses more than half its names at once counts as failed, until you save it again in Settings. For a registry's list, turn it off and on again.
+- It checks the artist against the AI lists that are on.
+  - Settings › Lists shows each registry, which expands to show its lists, each with a switch. The CennoxX list is on from the start. Turn the others on, or click **Use All Lists** to turn them all on.
+  - You can also add your own lists by address, edit them or remove them. A list is a CSV file with a column of names, a text file with 1 name per line, or a JSON file with a path to the names (see "AI lists").
+  - The app checks every registry and list once a day. **Refresh Now**, in the menu or in Settings, checks them at once.
+  - If a list fails, the app keeps its last names, and Settings says why. A list that loses more than half its names at once counts as failed, until you save it again in Settings. For a registry's list, turn it off and on again.
 - On a match, it skips the song by default. Before a skip, it also tries to mark the song as "Suggest Less". In Settings, you can leave songs you favourited or disliked unmarked.
 - In Settings, you can choose to pause the song or do nothing in place of a skip. You can also make the app wait up to 60 seconds before it acts.
 - A notification tells you what happened. Click **Not AI** to undo it and allow the artist from then on. The menu offers **Not AI** for the last action too, and during the wait.
 - **Mark as AI**, in the menu, marks the artist of the current song as AI. The app then acts on that song and on later songs by the artist, as it does for listed artists. It marks the artist as Music shows it, so marking "A & B" does not cover A alone.
-- Settings › Artists lists the artists you marked as AI or Not AI. Remove a decision there to undo it. For an artist you marked as AI, **Report…** opens a form to suggest the artist for the CennoxX list, which the default list comes from. The form also asks for links to the artist and a song on Spotify, which you add yourself.
+- Settings › Artists lists the artists you marked as AI or Not AI. Remove a decision there to undo it. For an artist you marked as AI, **Report…** opens a form to suggest the artist for the CennoxX list, which the default list comes from. The form's notes name the song that played when you marked the artist, when the app knows it. The form also asks for links to the artist and a song on Spotify, which you add yourself.
 - Settings can open the app at login and limit how many notifications a song gets each day.
 
 ## AI lists
@@ -76,7 +76,7 @@ To write your own registry, follow [`lists/registry.schema.json`](lists/registry
 
 ## Privacy
 
-Everything stays on your Mac. The app goes online only to download the AI lists and the registries that name them, and once a day to ask GitHub for the latest version. Turn that check off in Settings › General with **Check for updates**. **Report…** opens a form in your browser, and you choose whether to submit it. It keeps a history of the songs it sees in a local database.
+Everything stays on your Mac. The app goes online only to download the AI lists and the registries that name them, and once a day to ask GitHub for the latest version. Turn that check off in Settings › General with **Check for updates**. **Report…** opens a form in your browser, and you choose whether to submit it. The app keeps a history of the songs it sees in a local database.
 
 To read the last 20 songs:
 

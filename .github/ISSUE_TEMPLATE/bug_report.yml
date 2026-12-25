@@ -62,7 +62,7 @@ body:
       label: Recent history (optional)
       description: |
         Output of:
-        sqlite3 ~/Library/Application\ Support/AntiAITunes/db.sqlite 'select started_at, artist, name, outcome, error from play order by id desc limit 10'
+        sqlite3 ~/Library/Application\ Support/AntiAITunes/db.sqlite 'select playedAt, artist, name, action, dislike from play order by id desc limit 10'
       render: shell
   - type: checkboxes
     id: checks
