@@ -13,7 +13,7 @@ Status: v0.14.0 in progress.
 
 ## Set up
 
-You need a Mac with macOS 26 or later and Xcode 26 or later. Xcode 26 includes `swift format`, so you need no extra tools.[^1] CI uses Xcode 27.2. Use the same version, because `swift format` rules can differ between versions. There is no Xcode project. Open `Package.swift` in Xcode to edit and debug.
+You need a Mac with macOS 26 or later and Xcode 26 or later. Xcode 26 includes `swift format`, so you need no extra tools.[^1] CI uses Xcode 27.2. Use the same version, because `swift format` rules can differ between versions. There is no Xcode project. Open `Package.swift` in Xcode to edit.
 
 ```sh
 git clone https://github.com/joaocarmo/anti-ai-tunes.git
@@ -23,6 +23,8 @@ scripts/run.sh    # build, sign and open the app
 ```
 
 `scripts/run.sh` signs with the "Anti-AI Tunes" certificate when your keychain has it (see "One-time signing setup"). Then macOS keeps the app's permissions across rebuilds. Without it, the script signs ad hoc, and macOS asks again after each rebuild.
+
+Start the app only with `scripts/run.sh`. The app needs its bundle for notifications, the menu-bar image and its strings. Started with `swift run AntiAITunes` or with Xcode's Run button, it has no bundle and stops at launch. To debug, start the app with `scripts/run.sh`, then attach Xcode to the `AntiAITunes` process (**Debug › Attach to Process**).
 
 A local build shows the latest tag as its version, with build number 1. A release build always has a higher build number, so macOS prefers an installed release.
 
