@@ -13,6 +13,7 @@ The format is based on Keep a Changelog 1.1.0.[^1] This project follows Semantic
 ### Fixed
 
 - The Settings window's toolbar keeps its background on every pane. In the Lists and Artists panes, the list now fills the pane.
+- In the Lists pane, the **+** button is as tall as the buttons next to it. It now shows an arrow, because it opens a menu.
 
 ## [0.14.0] - 2026-12-24
 
