@@ -104,7 +104,6 @@ struct ListsPane: View {
                 } label: {
                     IconLabel(title: "Add", systemImage: "plus")
                 }
-                .menuIndicator(.hidden)
                 .fixedSize()
                 Button {
                     confirmsRemoval = true
