@@ -2,13 +2,11 @@
 
 Thank you for helping. This guide is for people and for AI coding agents. Agents should read [AGENTS.md](AGENTS.md) first.
 
-Status: v0.14.0 in progress.
-
 ## Before you start
 
 - Read [ARCHITECTURE.md](ARCHITECTURE.md). Its invariants are binding.
 - For a bug or a feature, open an issue first, using one of the forms.
-- A wrongly flagged or missing artist usually belongs in the upstream list, not here. The "Wrong match" form explains where to go.
+- A wrongly flagged or missing artist usually belongs in the upstream list. The "Wrong match" form explains where to go.
 - Follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## Set up
@@ -114,21 +112,20 @@ These rules apply to docs, PR descriptions and issues.
 - Use British English.
 - Write one idea per sentence.[^5] Aim for 15 to 20 words at most.[^6]
 - Prefer common words. Use a technical term when it is the precise one.
-- Do not use em dashes.
+- Use commas, colons or brackets in place of em dashes.
 - Cite sources as GitHub footnotes, defined at the bottom of the file.[^7]
 
 ## For AI coding agents
 
-- Read [AGENTS.md](AGENTS.md) before you change anything.
 - Run every check in "Definition of done". Report what you ran and the result.
 - Say in the PR that an agent helped, and which one.
 - Claude Code reads `AGENTS.md` when the repo has no `CLAUDE.md`.[^8] A personal `CLAUDE.local.md` turns that off. If you need one, set **Project instructions** to `claude-md-and-agents-md` in `/config`.
 
 ## Repository settings (maintainers)
 
-These settings live on GitHub, not in the code. Update this list when one changes.
+These settings live on GitHub. Update this list when one changes.
 
-- **`main` ruleset:** no deletion and no force push. Commits must be signed. Pull requests need 1 approval from a code owner and the checks `test` and `lockfile`. Repository admins may bypass it for pull requests only.
+- **`main` ruleset:** no deletion and no force push. Commits must be signed. Pull requests need 1 approval from a code owner and the checks `test`, `lockfile` and `registry`. Repository admins may bypass it for pull requests only.
 - **Why the bypass:** agents open pull requests under the maintainer's account. GitHub does not let authors approve their own pull requests, so the maintainer merges with the bypass.
 - **Releases:** immutable. See "Releases" below.
 - **Actions:** the Require lockfile policy is on. Workflows run only with `actions.lock` entries.
@@ -146,7 +143,7 @@ The project uses Semantic Versioning 2.0.0.[^9]
 3. The release workflow tests, signs and zips the app. It creates a **draft** release with the zip, its SHA-256 and notes from the CHANGELOG section.
 4. Review the draft and publish it.
 
-Releases are immutable once published.[^10] Their assets and tag can never change, and a tag name can never be reused. Only publish a draft that has its assets. A broken release needs a new patch version.
+Releases are immutable once published.[^10] Their assets and tag can never change, and a tag name can never be reused. Publish a draft only when it has its assets. A broken release needs a new patch version.
 
 ### One-time signing setup
 
@@ -171,4 +168,4 @@ Releases are signed with one self-signed certificate, so macOS keeps user permis
 [^10]: GitHub Docs, "Immutable releases". <https://docs.github.com/en/code-security/supply-chain-security/understanding-your-software-supply-chain/immutable-releases>
 [^11]: The Swift Programming Language, "Access Control", section "Access Levels for Frameworks". <https://docs.swift.org/swift-book/documentation/the-swift-programming-language/accesscontrol/>
 [^12]: Swift Migration Guide, "Data Race Safety", section "Atomicity". <https://www.swift.org/migration/documentation/swift-6-concurrency-migration-guide/dataracesafety/>
-[^13]: Apple Developer, "Human Interface Guidelines". <https://developer.apple.com/design/human-interface-guidelines/>
+[^13]: Apple, Human Interface Guidelines. <https://developer.apple.com/design/human-interface-guidelines/>
