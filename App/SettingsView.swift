@@ -8,6 +8,7 @@ struct SettingsView: View {
     let coordinator: MatchCoordinator
     let updates: UpdateChecker
 
+    // The toolbar gets its background from the scroll content under it, so each pane's scroll view reaches the toolbar.
     var body: some View {
         TabView(selection: $settings.settingsPane) {
             GeneralPane(settings: settings, updates: updates)
@@ -20,7 +21,7 @@ struct SettingsView: View {
                 .tabItem { Label("Artists", systemImage: "person.2") }
                 .tag(SettingsPane.artists)
         }
-        .toolbarBackgroundVisibility(.visible, for: .windowToolbar)
+        .scrollEdgeEffectStyle(.hard, for: .top)
         .frame(width: 560)
     }
 }
@@ -77,25 +78,25 @@ struct ListsPane: View {
 
     var body: some View {
         let removal = refresher.removal(for: selection)
-        VStack(alignment: .leading) {
-            List(selection: $selection) {
-                ForEach(refresher.sections) { section in
-                    Section {
-                        if let registry = section.registry {
-                            RegistryGroup(registry: registry, lists: section.lists, refresher: refresher)
-                        } else {
-                            ForEach(section.lists) { row in ListRowView(row: row, refresher: refresher) }
-                        }
-                    } header: {
-                        if let title = section.title { Text(title) }
+        List(selection: $selection) {
+            ForEach(refresher.sections) { section in
+                Section {
+                    if let registry = section.registry {
+                        RegistryGroup(registry: registry, lists: section.lists, refresher: refresher)
+                    } else {
+                        ForEach(section.lists) { row in ListRowView(row: row, refresher: refresher) }
                     }
+                } header: {
+                    if let title = section.title { Text(title) }
                 }
             }
-            .contextMenu(forSelectionType: ListRowID.self) { _ in
-            } primaryAction: { ids in
-                edit(ids.first)
-            }
-            .frame(minHeight: 420)
+        }
+        .contextMenu(forSelectionType: ListRowID.self) { _ in
+        } primaryAction: { ids in
+            edit(ids.first)
+        }
+        .frame(minHeight: 420)
+        .safeAreaInset(edge: .bottom) {
             HStack {
                 Menu {
                     Button("Add List…") { form = SourceForm() }
@@ -119,8 +120,8 @@ struct ListsPane: View {
                     .disabled(refresher.isRefreshing)
             }
             .labelStyle(.iconOnly)
+            .padding()
         }
-        .padding()
         .sheet(item: $form) { form in SourceSheet(form: form, refresher: refresher) }
         .sheet(item: $registryForm) { form in RegistrySheet(form: form, refresher: refresher) }
         .confirmationDialog(removal.title, isPresented: $confirmsRemoval) {
@@ -201,20 +202,20 @@ struct ArtistsPane: View {
     @Environment(\.openURL) private var openURL
 
     var body: some View {
-        VStack(alignment: .leading) {
-            List(coordinator.decisions, selection: $selection) { decision in
-                VStack(alignment: .leading) {
-                    Text(decision.title)
-                    Text(decision.detail).foregroundStyle(.secondary)
-                }
-                .accessibilityElement(children: .combine)
+        List(coordinator.decisions, selection: $selection) { decision in
+            VStack(alignment: .leading) {
+                Text(decision.title)
+                Text(decision.detail).foregroundStyle(.secondary)
             }
-            .overlay {
-                if let placeholder = Decision.placeholder(for: coordinator.decisions) {
-                    ContentUnavailableView("No Artists", systemImage: "person.2", description: Text(placeholder))
-                }
+            .accessibilityElement(children: .combine)
+        }
+        .overlay {
+            if let placeholder = Decision.placeholder(for: coordinator.decisions) {
+                ContentUnavailableView("No Artists", systemImage: "person.2", description: Text(placeholder))
             }
-            .frame(minHeight: 180)
+        }
+        .frame(minHeight: 180)
+        .safeAreaInset(edge: .bottom) {
             HStack {
                 Button {
                     confirmsRemoval = true
@@ -229,8 +230,8 @@ struct ArtistsPane: View {
                 .disabled(coordinator.reportURL(for: selection) == nil)
             }
             .labelStyle(.iconOnly)
+            .padding()
         }
-        .padding()
         .confirmationDialog("Remove this decision?", isPresented: $confirmsRemoval) {
             Button("Remove", role: .destructive) {
                 coordinator.removeDecision(selection)
