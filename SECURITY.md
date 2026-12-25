@@ -6,9 +6,7 @@ Only the latest release gets security fixes.
 
 ## Report a vulnerability
 
-Please do not open a public issue for a security problem.
-
-Report it privately through GitHub instead:[^1]
+Report a security problem privately through GitHub, and keep it out of public issues:[^1]
 
 1. Go to <https://github.com/joaocarmo/anti-ai-tunes/security/advisories/new>.
 2. Fill in the form and click **Submit report**.
@@ -19,10 +17,10 @@ Only the maintainer sees the report. One person maintains this project, so respo
 
 These areas matter most:
 
-- Parsing downloaded AI-artist lists.
+- Parsing downloaded AI lists and registries.
 - Apple Events sent to the Music app.
 - Release signing and the published downloads.
 
-Problems with the content of an upstream AI-artist list are not security issues. Report them to the list's maintainers.
+Problems with the content of an upstream AI list are not security issues. Report them to the list's maintainers.
 
 [^1]: GitHub Docs, "Privately reporting a security vulnerability". <https://docs.github.com/en/code-security/security-advisories/guidance-on-reporting-and-writing-information-about-vulnerabilities/privately-reporting-a-security-vulnerability>
