@@ -95,7 +95,7 @@ MUST and MUST NOT have the meaning given in BCP 14 (RFC 2119 and RFC 8174).[^3][
 6. An action MUST run only if the matched track key equals the key of the latest `playerInfo`. This check MUST NOT use Apple Events.
 7. A dislike attempt MUST run before `next track`. Otherwise it lands on the wrong track. The app MUST NOT report a dislike unless the read-back returns `true`.
 8. A failed refresh MUST NOT delete existing data.
-9. Code outside `Store` MUST NOT touch the database. Code outside `SourceRefresher` MUST NOT touch the network. The app MUST NOT start processes.
+9. Code outside `Store` MUST NOT touch the database. Code outside `SourceRefresher` and `UpdateChecker` MUST NOT touch the network. The app MUST NOT start processes.
 10. Time MUST come from `TimeSource`. Tests MUST NOT sleep.
 11. A shipped migration MUST NOT change. Schema changes add a new migration.
 12. The app MUST NOT use paid services, accounts or APIs.
@@ -104,7 +104,7 @@ MUST and MUST NOT have the meaning given in BCP 14 (RFC 2119 and RFC 8174).[^3][
 
 - **Package and system.** The package reaches the system only through `MusicControlling`, `Notifying`, `TimeSource` and `HTTPClient`. Tests use hand-written fakes that log every call to one shared event log, so a test can check call order.
 - **Package and database.** `Store` owns the schema and every query. Other types get plain values.
-- **Package and network.** `SourceRefresher` is the only network client. It downloads registries and lists. It sends `If-None-Match` and treats `304` as "no change". It accepts only `https` addresses.
+- **Package and network.** `SourceRefresher` and `UpdateChecker` are the only network clients. `UpdateChecker` asks GitHub for the latest release. `SourceRefresher` downloads registries and lists. It sends `If-None-Match` and treats `304` as "no change". It accepts only `https` addresses.
 - **App and package.** Adapters translate system types into package types and back. Views read `MenuState` and call package methods.
 
 ## Cross-cutting concerns
