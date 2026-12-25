@@ -6,6 +6,8 @@ The format is based on Keep a Changelog 1.1.0.[^1] This project follows Semantic
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-25
+
 ### Added
 
 - **Report…** adds the song that was playing when you chose **Mark as AI** to the form's notes. Artists you marked before this release get the song from your history, when it is there.
@@ -202,7 +204,8 @@ The format is based on Keep a Changelog 1.1.0.[^1] This project follows Semantic
 - Project documentation, community files and issue and pull request templates.
 - A roadmap and an increment-based workflow for contributors.
 
-[unreleased]: https://github.com/joaocarmo/anti-ai-tunes/compare/v0.14.0...HEAD
+[unreleased]: https://github.com/joaocarmo/anti-ai-tunes/compare/v0.15.0...HEAD
+[0.15.0]: https://github.com/joaocarmo/anti-ai-tunes/compare/v0.14.0...v0.15.0
 [0.14.0]: https://github.com/joaocarmo/anti-ai-tunes/compare/v0.13.0...v0.14.0
 [0.13.0]: https://github.com/joaocarmo/anti-ai-tunes/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/joaocarmo/anti-ai-tunes/compare/v0.11.0...v0.12.0
