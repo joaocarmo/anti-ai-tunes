@@ -106,11 +106,13 @@ struct ListsPane: View {
                     IconLabel(title: "Add", systemImage: "plus")
                 }
                 .fixedSize()
+                .help("Add")
                 Button {
                     confirmsRemoval = true
                 } label: {
                     IconLabel(title: "Remove", systemImage: "minus")
                 }
+                .help("Remove")
                 .disabled(!removal.canChange)
                 Button("Edit…") { edit(selection) }
                     .disabled(!removal.canChange)
@@ -222,6 +224,7 @@ struct ArtistsPane: View {
                 } label: {
                     IconLabel(title: "Remove Decision", systemImage: "minus")
                 }
+                .help("Remove Decision")
                 .disabled(selection == nil)
                 Spacer()
                 Button("Report…") {

@@ -27,7 +27,7 @@
 /* Settings, Lists */
 "Add List…" = "Adicionar lista…";
 "Add Registry…" = "Adicionar registo…";
-/* Accessibility labels of the plus and minus buttons. */
+/* Accessibility labels and tooltips of the plus and minus buttons. */
 "Add" = "Adicionar";
 "Remove" = "Remover";
 "Edit…" = "Editar…";

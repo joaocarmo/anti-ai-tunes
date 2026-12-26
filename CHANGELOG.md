@@ -14,6 +14,7 @@ The format is based on Keep a Changelog 1.1.0.[^1] This project follows Semantic
 
 - The login note and **Make Notifications Persistent…** (before: **Show Notifications as Alerts…**) use the names that System Settings shows on macOS 26.
 - **Dislike songs you rated** is dimmed when the app pauses songs or only notifies, because the app dislikes a song only before a skip.
+- The **+** and **−** buttons in Settings show tooltips.
 
 ## [0.15.0] - 2026-12-25
 
