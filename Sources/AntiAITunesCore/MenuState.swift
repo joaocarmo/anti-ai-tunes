@@ -6,7 +6,7 @@ import Foundation
 public struct MenuState: Equatable, Sendable {
     /// The song lines: name, artist and playback state.
     public let lines: [String]
-    /// The AI List lines: the number of artists and lists, the oldest check and whether any list failed.
+    /// The AI Lists lines: the number of artists and lists, the oldest check and whether any list failed.
     public let listDetails: [String]
     /// The label of the **Not AI** item, or nil when there is nothing to undo.
     public let notAI: String?

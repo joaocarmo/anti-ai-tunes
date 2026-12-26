@@ -22,7 +22,7 @@ struct AntiAITunesApp: App {
                 Button(label) { model.coordinator.markAI(track) }
             }
             Divider()
-            Menu("AI List") {
+            Menu("AI Lists") {
                 ForEach(Array(model.menu.listDetails.enumerated()), id: \.offset) { _, line in
                     Text(line)
                 }

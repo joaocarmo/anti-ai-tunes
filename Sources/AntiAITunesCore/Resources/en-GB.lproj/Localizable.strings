@@ -10,9 +10,9 @@
 "menu.notifications.turnOn" = "Turn On Notifications…";
 /* Menu: notifications are "Temporary", so they vanish. Opens System Settings. Use its name for the "Persistent" style. */
 "menu.notifications.alerts" = "Make Notifications Persistent…";
-/* Menu, AI List submenu: %1$@ is the artist count ("2 artists"), %2$@ the list count ("1 list"). */
+/* Menu, AI Lists submenu: %1$@ is the artist count ("2 artists"), %2$@ the list count ("1 list"). */
 "menu.listSummary" = "%1$@ from %2$@";
-/* Menu, AI List submenu: at least 1 list failed to refresh. */
+/* Menu, AI Lists submenu: at least 1 list failed to refresh. */
 "menu.listsFailed" = "Some lists failed. See Settings.";
 /* Menu: Music is open, and no song event has arrived yet. */
 "menu.waiting" = "Waiting for the next song";
