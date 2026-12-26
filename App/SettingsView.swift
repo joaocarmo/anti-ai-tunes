@@ -253,7 +253,7 @@ struct ArtistsPane: View {
                 selection = nil
             }
         } message: {
-            Text("The app matches this artist only through the lists again.")
+            Text("The app will use only the lists to match this artist.")
         }
     }
 }

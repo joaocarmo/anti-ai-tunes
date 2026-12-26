@@ -43,7 +43,7 @@
 /* Opens a form to report the artist to a community list. */
 "Report…" = "Denunciar…";
 "Remove this decision?" = "Remover esta decisão?";
-"The app matches this artist only through the lists again." = "A app volta a identificar este artista só através das listas.";
+"The app will use only the lists to match this artist." = "A app vai usar só as listas para identificar este artista.";
 
 /* List and registry sheets */
 "Address" = "Endereço";

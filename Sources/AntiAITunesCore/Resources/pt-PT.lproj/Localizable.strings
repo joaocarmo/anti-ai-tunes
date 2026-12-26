@@ -65,7 +65,7 @@
 "remove.list.message" = "A app deixa de saltar os artistas que só esta lista indica.";
 "remove.list.movesToRegistry" = "Uma lista ativa de um registo tem o mesmo endereço, por isso a lista passa para esse registo.";
 "remove.registry.title" = "Remover este registo?";
-"remove.registry.message" = "As listas e os interruptores que lhes deu desaparecem. Para os recuperar, adicione o registo de novo.";
+"remove.registry.message" = "Isto também remove as listas do registo e as suas escolhas para elas. Para recuperar as listas, adicione o registo de novo.";
 "remove.title" = "Remover";
 
 "refresh.notHTTPS" = "O endereço tem de começar por https://.";

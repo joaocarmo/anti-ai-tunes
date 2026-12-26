@@ -101,7 +101,7 @@
 "remove.list.message" = "The app stops skipping the artists that only this list names.";
 "remove.list.movesToRegistry" = "A registry's list that is on has the same address, so the list moves to that registry.";
 "remove.registry.title" = "Remove this registry?";
-"remove.registry.message" = "Its lists and your switches for them go. To get them back, add the registry again.";
+"remove.registry.message" = "This also removes its lists and your choices for them. To get the lists back, add the registry again.";
 "remove.title" = "Remove";
 
 /* Settings, Lists: why the last refresh of a list or registry failed. */
