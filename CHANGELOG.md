@@ -9,6 +9,7 @@ The format is based on Keep a Changelog 1.1.0.[^1] This project follows Semantic
 ### Changed
 
 - In Settings › General, "Do nothing" is now **Only notify**, because the app still sends a notification.
+- Settings › Lists and Settings › Artists separate the details of each row with space, on up to 2 lines, in place of dots.
 
 ### Fixed
 

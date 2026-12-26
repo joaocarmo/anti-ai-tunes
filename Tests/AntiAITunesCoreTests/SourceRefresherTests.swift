@@ -45,7 +45,7 @@ struct SourceRefresherTests {
             lists.rows == [
                 ListRow(
                     id: .source(1), title: "SpotifyAiArtists.csv",
-                    detail: "raw.githubusercontent.com · 0 artists · Not checked yet",
+                    details: [["raw.githubusercontent.com", "0 artists"], ["Not checked yet"]],
                     error: nil)
             ])
     }
@@ -183,7 +183,9 @@ struct SourceRefresherTests {
         #expect(refresher([]).0.sources == lists.sources)
         #expect(lists.rows.last?.title == "ai.txt")
         #expect(lists.form(for: added.id)?.csvColumn == "artist")
-        #expect(lists.rows.last?.detail.hasPrefix("example.com · 3 artists · Changed ") == true)
+        #expect(lists.rows.last?.details.first == ["example.com", "3 artists"])
+        let dates = try #require(lists.rows.last?.details.last)
+        #expect(dates.map { $0.prefix { $0 != " " } } == ["Changed", "Checked"])
     }
 
     @Test func editsAListAndDropsItsOldNames() async throws {
@@ -380,7 +382,7 @@ struct SourceRefresherTests {
         let rows = refresher([]).0.rows
         #expect(rows[1].title == "example.com")
         #expect(rows[2].title == "ai.txt")
-        #expect(rows[2].detail == "0 artists · Not checked yet")
+        #expect(rows[2].details == [["0 artists"], ["Not checked yet"]])
     }
 
     @Test func saysWhenACSVListHasNoColumn() async throws {
@@ -408,13 +410,13 @@ struct SourceRefresherTests {
         #expect(added.field == "$.artists[*].name")
         #expect(added.skipped == 2)
         #expect(lists.names == ["the velvet sundown", "atomship"])
-        #expect(lists.rows.last?.detail.hasPrefix("example.com · 2 artists · 2 entries without a name · ") == true)
+        #expect(lists.rows.last?.details.first == ["example.com", "2 artists", "2 entries without a name"])
 
         let unchanged = HTTPResponse(status: 304, etag: "j", body: Data())
         let (relaunched, _) = refresher([.success(unchanged), .success(unchanged)])
         await relaunched.refreshAll()
         #expect(relaunched.sources.last?.skipped == 2)
-        #expect(relaunched.rows.last?.detail.contains("2 entries without a name") == true)
+        #expect(relaunched.rows.last?.details.first?.last == "2 entries without a name")
     }
 
     @Test func showsOneEntryWithoutAName() async {
@@ -422,7 +424,7 @@ struct SourceRefresherTests {
         var json = form("https://example.com/ai.json", .json)
         json.field = "[].name"
         await lists.save(json)
-        #expect(lists.rows.last?.detail.contains(" · 1 entry without a name · ") == true)
+        #expect(lists.rows.last?.details.first?.last == "1 entry without a name")
     }
 
     @Test func keepsTheNamesOfAJSONListThatFails() async throws {

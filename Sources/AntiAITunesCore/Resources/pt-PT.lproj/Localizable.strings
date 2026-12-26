@@ -34,8 +34,8 @@
 "notification.noArtist" = "Não foi possível detetar o artista de %@";
 "notification.notAI" = "Não é IA";
 
-"decision.ai" = "IA · %@";
-"decision.notAI" = "Não é IA · %@";
+"decision.ai" = "IA";
+"decision.notAI" = "Não é IA";
 "decision.placeholder" = "Os artistas que marcar como IA ou Não é IA aparecem aqui.";
 
 "lists.yours" = "As suas listas";

@@ -144,8 +144,8 @@ public struct ListRow: Equatable, Identifiable, Sendable {
     public let id: ListRowID
     /// The list's or registry's name, or the file name or host of its address.
     public let title: String
-    /// The host, the counts, the licence and the dates.
-    public let detail: String
+    /// The host, the counts, the licence and the dates, as lines of facts.
+    public let details: [[String]]
     /// Why the last refresh failed, or nil.
     public let error: String?
     /// A hint about the list, or nil.
@@ -255,9 +255,10 @@ public final class SourceRefresher {
         let changed = source.changedAt.map { [localized("lists.changed", MenuState.text($0))] } ?? []
         return ListRow(
             id: .source(source.id), title: file == "/" || file.isEmpty ? host.joined() : file,
-            detail: (host + [localized(count: source.names.count, "count.artists")] + skipped + changed + [
-                Self.checked(source.checkedAt)
-            ]).joined(separator: " · "),
+            details: [
+                host + [localized(count: source.names.count, "count.artists")] + skipped,
+                changed + [Self.checked(source.checkedAt)],
+            ],
             error: errors[source.id])
     }
 
@@ -265,9 +266,9 @@ public final class SourceRefresher {
         let host = registry.url.host.map { [$0] } ?? []
         return ListRow(
             id: .registry(registry.id), title: registry.name ?? host.joined(),
-            detail: (host + [localized(count: registry.lists.count, "count.lists"), Self.checked(registry.checkedAt)])
-                .joined(
-                    separator: " · "),
+            details: [
+                host + [localized(count: registry.lists.count, "count.lists")], [Self.checked(registry.checkedAt)],
+            ],
             error: registryErrors[registry.id])
     }
 
@@ -280,8 +281,7 @@ public final class SourceRefresher {
         let note = included.map { localized("lists.includes", $0.name) }.joined(separator: " ")
         return ListRow(
             id: .entry(registry: registry.id, list: list.id), title: list.name,
-            detail: ((list.url.host.map { [$0] } ?? []) + artists + tier + [list.license, list.attribution]).joined(
-                separator: " · "),
+            details: [(list.url.host.map { [$0] } ?? []) + artists + tier, [list.license, list.attribution]],
             error: source.flatMap { errors[$0.id] }, note: note.isEmpty ? nil : note, isOn: list.isOn,
             homepage: list.homepage)
     }

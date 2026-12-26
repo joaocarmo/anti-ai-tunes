@@ -19,7 +19,7 @@ public struct Decision: Equatable, Identifiable, Sendable {
     /// The name the Settings window shows.
     public var title: String { label ?? name }
     /// The verdict and the date.
-    public var detail: String { localized(isAI ? "decision.ai" : "decision.notAI", MenuState.text(decidedAt)) }
+    public var details: [String] { [localized(isAI ? "decision.ai" : "decision.notAI"), MenuState.text(decidedAt)] }
 
     /// The CennoxX form that suggests the artist for the community list, or nil for Not AI.
     ///

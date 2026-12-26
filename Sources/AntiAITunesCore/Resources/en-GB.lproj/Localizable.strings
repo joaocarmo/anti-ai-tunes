@@ -56,9 +56,9 @@
 /* Notification button that undoes the skip. Keep it short. */
 "notification.notAI" = "Not AI";
 
-/* Settings, Artists: a decision's detail. %@: the date and time of the decision. */
-"decision.ai" = "AI · %@";
-"decision.notAI" = "Not AI · %@";
+/* Settings, Artists: the user's decision about an artist. The date follows it. */
+"decision.ai" = "AI";
+"decision.notAI" = "Not AI";
 /* Settings, Artists: the text when there are no decisions. */
 "decision.placeholder" = "Artists you mark as AI or Not AI appear here.";
 
