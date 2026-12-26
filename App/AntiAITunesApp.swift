@@ -7,6 +7,11 @@ struct AntiAITunesApp: App {
 
     var body: some Scene {
         MenuBarExtra {
+            if let warning = model.menu.warning {
+                Text(warning)
+                Text("To try again, quit and reopen the app.")
+                Divider()
+            }
             ForEach(Array(model.menu.lines.enumerated()), id: \.offset) { _, line in
                 Text(line)
             }
@@ -25,9 +30,6 @@ struct AntiAITunesApp: App {
                 Button("Refresh Now") { Task { await model.refresher.refreshAll() } }
                     .disabled(model.refresher.isRefreshing)
                 SettingsMenuItem(title: "Edit Lists…") { model.settings.settingsPane = .lists }
-            }
-            if let warning = model.menu.warning {
-                Text(warning)
             }
             if let label = model.menu.notificationButton {
                 Button(label) { NSWorkspace.shared.open(model.menu.notificationSettings) }

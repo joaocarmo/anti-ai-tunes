@@ -1,6 +1,8 @@
 /* The app's SwiftUI text in European Portuguese. Keys are the English text in App/. */
 
 /* Menu bar */
+/* Under the warning that changes are not saved. */
+"To try again, quit and reopen the app." = "Para tentar de novo, saia da app e volte a abri-la.";
 "AI List" = "Lista de IA";
 "Refresh Now" = "Atualizar agora";
 "Edit Lists…" = "Editar listas…";
