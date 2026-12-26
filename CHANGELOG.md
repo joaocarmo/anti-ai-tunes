@@ -6,6 +6,10 @@ The format is based on Keep a Changelog 1.1.0.[^1] This project follows Semantic
 
 ## [Unreleased]
 
+### Changed
+
+- In Settings › General, "Do nothing" is now **Only notify**, because the app still sends a notification.
+
 ### Fixed
 
 - The login note and **Make Notifications Persistent…** (before: **Show Notifications as Alerts…**) use the names that System Settings shows on macOS 26.

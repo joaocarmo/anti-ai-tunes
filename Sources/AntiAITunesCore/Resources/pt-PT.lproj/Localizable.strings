@@ -21,7 +21,7 @@
 
 "action.skip" = "Saltar";
 "action.pause" = "Pausar";
-"action.nothing" = "Não fazer nada";
+"action.nothing" = "Apenas notificar";
 "settings.cap.none" = "Sem limite";
 "settings.delay.none" = "Sem espera";
 "settings.delay.seconds" = "%@ segundos";

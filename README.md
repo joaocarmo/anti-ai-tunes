@@ -38,7 +38,7 @@ When a newer release exists, the menu shows **Update to Version X.Y.Z…**, whic
   - The app checks every registry and list once a day. **Refresh Now**, in the menu or in Settings, checks them at once.
   - If a list fails, the app keeps its last names, and Settings says why. A list that loses more than half its names at once counts as failed, until you save it again in Settings. For a registry's list, turn it off and on again.
 - On a match, it skips the song by default. Before a skip, it also tries to mark the song as "Suggest Less". In Settings, you can leave songs you favourited or disliked unmarked.
-- In Settings, you can choose to pause the song or do nothing in place of a skip. You can also make the app wait up to 60 seconds before it acts.
+- In Settings, you can choose **Pause** or **Only notify** in place of **Skip**. You can also make the app wait up to 60 seconds before it acts.
 - A notification tells you what happened. Click **Not AI** to undo it and allow the artist from then on. The menu offers **Not AI** for the last action too, and during the wait.
 - **Mark as AI**, in the menu, marks the artist of the current song as AI. The app then acts on that song and on later songs by the artist, as it does for listed artists. It marks the artist as Music shows it, so marking "A & B" does not cover A alone.
 - Settings › Artists lists the artists you marked as AI or Not AI. Remove a decision there to undo it. For an artist you marked as AI, **Report…** opens a form to suggest the artist for the CennoxX list, which the default list comes from. The form's notes name the song that played when you marked the artist, when the app knows it. The form also asks for links to the artist and a song on Spotify, which you add yourself.

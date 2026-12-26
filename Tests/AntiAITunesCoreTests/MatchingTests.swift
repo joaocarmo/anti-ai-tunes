@@ -137,7 +137,7 @@ struct MatchingTests {
     }
 
     @Test func namesEachAction() {
-        #expect(MatchAction.allCases.map(\.label) == ["Skip", "Pause", "Do nothing"])
+        #expect(MatchAction.allCases.map(\.label) == ["Skip", "Pause", "Only notify"])
         #expect(
             MatchAction.allCases.map { $0.notificationTitle("Nova Drift") } == [
                 "Skipped Nova Drift (AI)", "Paused Nova Drift (AI)", "Detected Nova Drift (AI)",

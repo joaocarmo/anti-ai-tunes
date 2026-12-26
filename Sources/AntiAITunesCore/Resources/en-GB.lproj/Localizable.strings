@@ -35,7 +35,7 @@
 /* Settings, General: the picker "When a song is by an AI artist". */
 "action.skip" = "Skip";
 "action.pause" = "Pause";
-"action.nothing" = "Do nothing";
+"action.nothing" = "Only notify";
 /* Settings, General: the value of "Notifications per song each day" at 0. */
 "settings.cap.none" = "No limit";
 /* Settings, General: the value of "Wait before acting" at 0. */
