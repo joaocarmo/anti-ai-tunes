@@ -56,6 +56,7 @@ struct GeneralPane: View {
                 Text("Dislike songs you rated")
                 Text("When this is off, songs you favourited or disliked are skipped but not disliked.")
             }
+            .disabled(!settings.dislikesApply)
             Toggle(isOn: $settings.checksForUpdates) {
                 Text("Check for updates")
                 Text("Once a day, the app asks GitHub for the latest version.")

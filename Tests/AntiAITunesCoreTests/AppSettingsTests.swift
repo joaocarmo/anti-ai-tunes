@@ -41,6 +41,15 @@ struct AppSettingsTests {
         #expect(reopened.actionDelayLabel == "10 seconds")
     }
 
+    @Test func dislikesOnlyWhenTheActionIsSkip() {
+        let settings = temporarySettings(defaults)
+        for (action, applies) in [(MatchAction.skip, true), (.pause, false), (.nothing, false)] {
+            settings.matchAction = action
+            #expect(settings.dislikesApply == applies)
+            #expect(settings.dislikesRatedSongs)
+        }
+    }
+
     @Test func remembersTheSettingsPane() {
         defaults.set("advanced", forKey: "settingsPane")
         let settings = temporarySettings(defaults)

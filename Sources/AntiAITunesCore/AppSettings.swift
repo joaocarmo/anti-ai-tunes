@@ -87,6 +87,9 @@ public final class AppSettings {
         refreshLaunchAtLogin()
     }
 
+    /// Whether `dislikesRatedSongs` has an effect: the app dislikes a song only before a skip.
+    public var dislikesApply: Bool { matchAction == .skip }
+
     /// The notification cap as the Settings window shows it.
     public var notificationCapLabel: String {
         notificationCap == 0 ? localized("settings.cap.none") : notificationCap.formatted()
