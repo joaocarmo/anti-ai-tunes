@@ -39,7 +39,7 @@ struct GeneralPane: View {
             if let note = settings.launchAtLoginNote {
                 Text(note)
             }
-            Stepper(value: $settings.notificationCap, in: AppSettings.notificationCapRange) {
+            Stepper(value: $settings.notificationCapPosition, in: AppSettings.notificationCapPositions) {
                 LabeledContent("Notifications per song each day", value: settings.notificationCapLabel)
             }
             .accessibilityValue(settings.notificationCapLabel)

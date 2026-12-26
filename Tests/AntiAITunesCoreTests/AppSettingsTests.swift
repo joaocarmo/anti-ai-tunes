@@ -28,6 +28,16 @@ struct AppSettingsTests {
         #expect(temporarySettings(defaults).notificationCap == 0)
     }
 
+    @Test func putsNoLimitAfterTheHighestCap() {
+        let settings = temporarySettings(defaults)
+        #expect(AppSettings.notificationCapPositions == 1...11)
+        for (position, cap) in [(1, 1), (10, 10), (11, 0)] {
+            settings.notificationCapPosition = position
+            #expect(settings.notificationCap == cap)
+            #expect(settings.notificationCapPosition == position)
+        }
+    }
+
     @Test func savesTheActionAndTheDelay() {
         let settings = temporarySettings(defaults)
         #expect(settings.matchAction == .skip)
