@@ -8,8 +8,8 @@
 "menu.notSaved" = "Changes are not saved: %@";
 /* Menu: notifications are off. Opens System Settings. */
 "menu.notifications.turnOn" = "Turn On Notifications…";
-/* Menu: notifications show as banners, which vanish. Opens System Settings. */
-"menu.notifications.alerts" = "Show Notifications as Alerts…";
+/* Menu: notifications are "Temporary", so they vanish. Opens System Settings. Use its name for the "Persistent" style. */
+"menu.notifications.alerts" = "Make Notifications Persistent…";
 /* Menu, AI List submenu: %1$@ is the artist count ("2 artists"), %2$@ the list count ("1 list"). */
 "menu.listSummary" = "%1$@ from %2$@";
 /* Menu, AI List submenu: at least 1 list failed to refresh. */
@@ -45,7 +45,7 @@
 /* Settings, General: under "Open at login". %@: the system's reason. */
 "settings.login.failed" = "Couldn't change the login item: %@";
 /* Settings, General: under "Open at login". Use the System Settings names macOS shows in this language. */
-"settings.login.approval" = "Allow Anti-AI Tunes in System Settings › General › Login Items.";
+"settings.login.approval" = "Allow Anti-AI Tunes in System Settings › General › Login Items & Extensions.";
 
 /* Notification title. %@: the matched artists. The body is the song's name. */
 "notification.skipped" = "Skipped %@ (AI)";

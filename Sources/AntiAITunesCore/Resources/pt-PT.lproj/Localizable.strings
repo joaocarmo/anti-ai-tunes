@@ -4,7 +4,7 @@
 "menu.markAI" = "Marcar como IA: %@";
 "menu.notSaved" = "As alterações não são guardadas: %@";
 "menu.notifications.turnOn" = "Ativar notificações…";
-"menu.notifications.alerts" = "Mostrar notificações como alertas…";
+"menu.notifications.alerts" = "Tornar as notificações persistentes…";
 "menu.listSummary" = "%1$@ de %2$@";
 "menu.listsFailed" = "Algumas listas falharam. Veja as Definições.";
 "menu.waiting" = "À espera da próxima música";
@@ -26,7 +26,7 @@
 "settings.delay.none" = "Sem espera";
 "settings.delay.seconds" = "%@ segundos";
 "settings.login.failed" = "Não foi possível alterar o elemento de início de sessão: %@";
-"settings.login.approval" = "Permita o Anti-AI Tunes em Definições do Sistema › Geral › Elementos de início de sessão.";
+"settings.login.approval" = "Permita o Anti-AI Tunes em Definições do Sistema › Geral › Início de sessão e extensões.";
 
 "notification.skipped" = "Música saltada: %@ (IA)";
 "notification.paused" = "Música em pausa: %@ (IA)";

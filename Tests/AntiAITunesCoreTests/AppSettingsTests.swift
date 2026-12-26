@@ -81,10 +81,14 @@ struct AppSettingsTests {
         let item = FakeLoginItem(log: log)
         item.needsApproval = true
         let settings = temporarySettings(defaults, loginItem: item)
-        #expect(settings.launchAtLoginNote == "Allow Anti-AI Tunes in System Settings › General › Login Items.")
+        #expect(
+            settings.launchAtLoginNote == "Allow Anti-AI Tunes in System Settings › General › Login Items & Extensions."
+        )
         item.registerThrows = true
         settings.setLaunchAtLogin(true)
-        #expect(settings.launchAtLoginNote == "Allow Anti-AI Tunes in System Settings › General › Login Items.")
+        #expect(
+            settings.launchAtLoginNote == "Allow Anti-AI Tunes in System Settings › General › Login Items & Extensions."
+        )
         item.needsApproval = false
         settings.refreshLaunchAtLogin()
         #expect(settings.launchAtLoginNote == nil)

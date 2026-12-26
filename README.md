@@ -25,7 +25,7 @@ The app shows its text in European Portuguese when macOS prefers Portuguese, and
    - Open the app once and close the warning. Go to System Settings › Privacy & Security and click **Open Anyway**.[^3] Apple says the button is there for about an hour after you try to open the app.[^4] If you don't see it, try to open the app again.
    - Or, in Terminal, run `xattr -dr com.apple.quarantine /Applications/AntiAITunes.app`.
 4. Allow the app to control Music, and allow notifications.
-5. Set the app's notification style to **Alerts**. If it is not, the menu shows **Show Notifications as Alerts…**.
+5. Set the app's notification style to **Persistent**, so notifications stay until you close them. If it is not, the menu shows **Make Notifications Persistent…**.
 
 When a newer release exists, the menu shows **Update to Version X.Y.Z…**, which opens the release page. To update, replace the app. Your permissions stay, because every release is signed with the same certificate. macOS blocks each new version once, because each download is checked again. To skip **Open Anyway**, run the `xattr` command from step 3 after you replace the app.
 
