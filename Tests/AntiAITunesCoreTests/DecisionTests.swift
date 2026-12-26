@@ -10,10 +10,10 @@ struct DecisionTests {
         let ai = Decision(name: "the velvet sundown", label: "The Velvet Sundown", isAI: true, decidedAt: date)
         #expect(ai.id == "the velvet sundown")
         #expect(ai.title == "The Velvet Sundown")
-        #expect(ai.detail == "AI · \(MenuState.text(date))")
+        #expect(ai.details == ["AI", MenuState.text(date)])
         let allowed = Decision(name: "atomship", label: nil, isAI: false, decidedAt: date)
         #expect(allowed.title == "atomship")
-        #expect(allowed.detail == "Not AI · \(MenuState.text(date))")
+        #expect(allowed.details == ["Not AI", MenuState.text(date)])
         #expect(allowed.reportURL == nil)
     }
 

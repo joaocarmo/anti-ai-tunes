@@ -50,7 +50,9 @@ public final class AppSettings {
     public private(set) var launchAtLoginNote: String?
 
     /// The values the notification cap can take.
-    public static let notificationCapRange = 0...10
+    static let notificationCapRange = 0...10
+    /// The positions of the cap's stepper: each cap from 1, then no limit.
+    public static let notificationCapPositions = 1...notificationCapRange.upperBound + 1
     /// The values the delay can take, in seconds.
     public static let actionDelayRange = 0...60
     /// The step of the delay, in seconds.
@@ -85,6 +87,15 @@ public final class AppSettings {
         // Rounds to the nearest step, so the stepper only shows its own values.
         actionDelay = (inRange + Self.actionDelayStep / 2) / Self.actionDelayStep * Self.actionDelayStep
         refreshLaunchAtLogin()
+    }
+
+    /// Whether `dislikesRatedSongs` has an effect: the app dislikes a song only before a skip.
+    public var dislikesApply: Bool { matchAction == .skip }
+
+    /// The notification cap as a stepper position, so "No limit" comes after the highest cap.
+    public var notificationCapPosition: Int {
+        get { notificationCap == 0 ? Self.notificationCapPositions.upperBound : notificationCap }
+        set { notificationCap = newValue == Self.notificationCapPositions.upperBound ? 0 : newValue }
     }
 
     /// The notification cap as the Settings window shows it.

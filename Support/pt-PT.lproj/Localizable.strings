@@ -1,7 +1,9 @@
 /* The app's SwiftUI text in European Portuguese. Keys are the English text in App/. */
 
 /* Menu bar */
-"AI List" = "Lista de IA";
+/* Under the warning that changes are not saved. */
+"To try again, quit and reopen the app." = "Para tentar de novo, saia da app e volte a abri-la.";
+"AI Lists" = "Listas de IA";
 "Refresh Now" = "Atualizar agora";
 "Edit Lists…" = "Editar listas…";
 "About Anti-AI Tunes" = "Acerca do Anti-AI Tunes";
@@ -27,7 +29,7 @@
 /* Settings, Lists */
 "Add List…" = "Adicionar lista…";
 "Add Registry…" = "Adicionar registo…";
-/* Accessibility labels of the plus and minus buttons. */
+/* Accessibility labels and tooltips of the plus and minus buttons. */
 "Add" = "Adicionar";
 "Remove" = "Remover";
 "Edit…" = "Editar…";
@@ -41,7 +43,7 @@
 /* Opens a form to report the artist to a community list. */
 "Report…" = "Denunciar…";
 "Remove this decision?" = "Remover esta decisão?";
-"The app matches this artist only through the lists again." = "A app volta a identificar este artista só através das listas.";
+"The app will use only the lists to match this artist." = "A app vai usar só as listas para identificar este artista.";
 
 /* List and registry sheets */
 "Address" = "Endereço";

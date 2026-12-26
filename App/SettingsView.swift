@@ -39,7 +39,7 @@ struct GeneralPane: View {
             if let note = settings.launchAtLoginNote {
                 Text(note)
             }
-            Stepper(value: $settings.notificationCap, in: AppSettings.notificationCapRange) {
+            Stepper(value: $settings.notificationCapPosition, in: AppSettings.notificationCapPositions) {
                 LabeledContent("Notifications per song each day", value: settings.notificationCapLabel)
             }
             .accessibilityValue(settings.notificationCapLabel)
@@ -56,6 +56,7 @@ struct GeneralPane: View {
                 Text("Dislike songs you rated")
                 Text("When this is off, songs you favourited or disliked are skipped but not disliked.")
             }
+            .disabled(!settings.dislikesApply)
             Toggle(isOn: $settings.checksForUpdates) {
                 Text("Check for updates")
                 Text("Once a day, the app asks GitHub for the latest version.")
@@ -105,11 +106,13 @@ struct ListsPane: View {
                     IconLabel(title: "Add", systemImage: "plus")
                 }
                 .fixedSize()
+                .help("Add")
                 Button {
                     confirmsRemoval = true
                 } label: {
                     IconLabel(title: "Remove", systemImage: "minus")
                 }
+                .help("Remove")
                 .disabled(!removal.canChange)
                 Button("Edit…") { edit(selection) }
                     .disabled(!removal.canChange)
@@ -168,7 +171,7 @@ struct ListRowView: View {
         HStack {
             VStack(alignment: .leading) {
                 Text(row.title)
-                Text(row.detail).foregroundStyle(.secondary)
+                ForEach(Array(row.details.enumerated()), id: \.offset) { _, facts in FactsView(facts: facts) }
                 if let note = row.note {
                     Text(note).foregroundStyle(.secondary)
                 }
@@ -193,6 +196,18 @@ struct ListRowView: View {
     }
 }
 
+/// A line of facts about a row, with space between them.
+struct FactsView: View {
+    let facts: [String]
+
+    var body: some View {
+        HStack(spacing: 12) {
+            ForEach(Array(facts.enumerated()), id: \.offset) { _, fact in Text(fact) }
+        }
+        .foregroundStyle(.secondary)
+    }
+}
+
 /// The artists the user marked as AI or Not AI, with buttons to remove a decision and to report an AI artist.
 struct ArtistsPane: View {
     let coordinator: MatchCoordinator
@@ -204,7 +219,7 @@ struct ArtistsPane: View {
         List(coordinator.decisions, selection: $selection) { decision in
             VStack(alignment: .leading) {
                 Text(decision.title)
-                Text(decision.detail).foregroundStyle(.secondary)
+                FactsView(facts: decision.details)
             }
             .accessibilityElement(children: .combine)
         }
@@ -221,6 +236,7 @@ struct ArtistsPane: View {
                 } label: {
                     IconLabel(title: "Remove Decision", systemImage: "minus")
                 }
+                .help("Remove Decision")
                 .disabled(selection == nil)
                 Spacer()
                 Button("Report…") {
@@ -237,7 +253,7 @@ struct ArtistsPane: View {
                 selection = nil
             }
         } message: {
-            Text("The app matches this artist only through the lists again.")
+            Text("The app will use only the lists to match this artist.")
         }
     }
 }

@@ -6,6 +6,21 @@ The format is based on Keep a Changelog 1.1.0.[^1] This project follows Semantic
 
 ## [Unreleased]
 
+### Changed
+
+- In Settings › General, "Do nothing" is now **Only notify**, because the app still sends a notification.
+- Settings › Lists and Settings › Artists separate the details of each row with space, on up to 2 lines, in place of dots.
+- In Settings › General, "No limit" for notifications comes after 10. Before, it came below 1.
+- The **AI List** menu is now **AI Lists**.
+
+### Fixed
+
+- The login note and **Make Notifications Persistent…** (before: **Show Notifications as Alerts…**) use the names that System Settings shows on macOS 26.
+- **Dislike songs you rated** is dimmed when the app pauses songs or only notifies, because the app dislikes a song only before a skip.
+- The **+** and **−** buttons in Settings show tooltips.
+- The warning about unsaved changes comes first in the menu and says what to do.
+- The messages for removing a registry or a decision are clearer.
+
 ## [0.15.0] - 2026-12-25
 
 ### Added

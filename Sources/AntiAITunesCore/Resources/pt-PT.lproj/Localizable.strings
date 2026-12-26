@@ -4,7 +4,7 @@
 "menu.markAI" = "Marcar como IA: %@";
 "menu.notSaved" = "As alterações não são guardadas: %@";
 "menu.notifications.turnOn" = "Ativar notificações…";
-"menu.notifications.alerts" = "Mostrar notificações como alertas…";
+"menu.notifications.alerts" = "Tornar as notificações persistentes…";
 "menu.listSummary" = "%1$@ de %2$@";
 "menu.listsFailed" = "Algumas listas falharam. Veja as Definições.";
 "menu.waiting" = "À espera da próxima música";
@@ -21,12 +21,12 @@
 
 "action.skip" = "Saltar";
 "action.pause" = "Pausar";
-"action.nothing" = "Não fazer nada";
+"action.nothing" = "Apenas notificar";
 "settings.cap.none" = "Sem limite";
 "settings.delay.none" = "Sem espera";
 "settings.delay.seconds" = "%@ segundos";
 "settings.login.failed" = "Não foi possível alterar o elemento de início de sessão: %@";
-"settings.login.approval" = "Permita o Anti-AI Tunes em Definições do Sistema › Geral › Elementos de início de sessão.";
+"settings.login.approval" = "Permita o Anti-AI Tunes em Definições do Sistema › Geral › Início de sessão e extensões.";
 
 "notification.skipped" = "Música saltada: %@ (IA)";
 "notification.paused" = "Música em pausa: %@ (IA)";
@@ -34,8 +34,8 @@
 "notification.noArtist" = "Não foi possível detetar o artista de %@";
 "notification.notAI" = "Não é IA";
 
-"decision.ai" = "IA · %@";
-"decision.notAI" = "Não é IA · %@";
+"decision.ai" = "IA";
+"decision.notAI" = "Não é IA";
 "decision.placeholder" = "Os artistas que marcar como IA ou Não é IA aparecem aqui.";
 
 "lists.yours" = "As suas listas";
@@ -65,7 +65,7 @@
 "remove.list.message" = "A app deixa de saltar os artistas que só esta lista indica.";
 "remove.list.movesToRegistry" = "Uma lista ativa de um registo tem o mesmo endereço, por isso a lista passa para esse registo.";
 "remove.registry.title" = "Remover este registo?";
-"remove.registry.message" = "As listas e os interruptores que lhes deu desaparecem. Para os recuperar, adicione o registo de novo.";
+"remove.registry.message" = "Isto também remove as listas do registo e as suas escolhas para elas. Para recuperar as listas, adicione o registo de novo.";
 "remove.title" = "Remover";
 
 "refresh.notHTTPS" = "O endereço tem de começar por https://.";

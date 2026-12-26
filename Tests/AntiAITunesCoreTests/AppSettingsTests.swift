@@ -28,6 +28,16 @@ struct AppSettingsTests {
         #expect(temporarySettings(defaults).notificationCap == 0)
     }
 
+    @Test func putsNoLimitAfterTheHighestCap() {
+        let settings = temporarySettings(defaults)
+        #expect(AppSettings.notificationCapPositions == 1...11)
+        for (position, cap) in [(1, 1), (10, 10), (11, 0)] {
+            settings.notificationCapPosition = position
+            #expect(settings.notificationCap == cap)
+            #expect(settings.notificationCapPosition == position)
+        }
+    }
+
     @Test func savesTheActionAndTheDelay() {
         let settings = temporarySettings(defaults)
         #expect(settings.matchAction == .skip)
@@ -39,6 +49,15 @@ struct AppSettingsTests {
         #expect(reopened.matchAction == .pause)
         #expect(reopened.actionDelay == 10)
         #expect(reopened.actionDelayLabel == "10 seconds")
+    }
+
+    @Test func dislikesOnlyWhenTheActionIsSkip() {
+        let settings = temporarySettings(defaults)
+        for (action, applies) in [(MatchAction.skip, true), (.pause, false), (.nothing, false)] {
+            settings.matchAction = action
+            #expect(settings.dislikesApply == applies)
+            #expect(settings.dislikesRatedSongs)
+        }
     }
 
     @Test func remembersTheSettingsPane() {
@@ -81,10 +100,14 @@ struct AppSettingsTests {
         let item = FakeLoginItem(log: log)
         item.needsApproval = true
         let settings = temporarySettings(defaults, loginItem: item)
-        #expect(settings.launchAtLoginNote == "Allow Anti-AI Tunes in System Settings › General › Login Items.")
+        #expect(
+            settings.launchAtLoginNote == "Allow Anti-AI Tunes in System Settings › General › Login Items & Extensions."
+        )
         item.registerThrows = true
         settings.setLaunchAtLogin(true)
-        #expect(settings.launchAtLoginNote == "Allow Anti-AI Tunes in System Settings › General › Login Items.")
+        #expect(
+            settings.launchAtLoginNote == "Allow Anti-AI Tunes in System Settings › General › Login Items & Extensions."
+        )
         item.needsApproval = false
         settings.refreshLaunchAtLogin()
         #expect(settings.launchAtLoginNote == nil)

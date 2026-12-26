@@ -112,7 +112,7 @@ struct MenuStateTests {
         #expect(warning(nil) == nil)
         #expect(warning(NotificationAccess(allowed: true, persistent: true)) == nil)
         #expect(warning(NotificationAccess(allowed: false, persistent: true)) == "Turn On Notifications…")
-        #expect(warning(NotificationAccess(allowed: true, persistent: false)) == "Show Notifications as Alerts…")
+        #expect(warning(NotificationAccess(allowed: true, persistent: false)) == "Make Notifications Persistent…")
         let menu = MenuState(nowPlaying: .waiting, bundleID: "io.github.joaocarmo.AntiAITunes")
         #expect(
             menu.notificationSettings.absoluteString

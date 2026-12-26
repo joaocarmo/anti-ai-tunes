@@ -154,11 +154,12 @@ struct RegistryTests {
                     id: 1, title: nil,
                     registry: ListRow(
                         id: .registry(1), title: "Anti-AI Tunes",
-                        detail: "raw.githubusercontent.com · 1 list · Not checked yet", error: nil),
+                        details: [["raw.githubusercontent.com", "1 list"], ["Not checked yet"]], error: nil),
                     lists: [
                         ListRow(
                             id: .entry(registry: 1, list: "cennoxx"), title: "CennoxX",
-                            detail: "raw.githubusercontent.com · 0 artists · MIT · CennoxX", error: nil, isOn: true,
+                            details: [["raw.githubusercontent.com", "0 artists"], ["MIT", "CennoxX"]], error: nil,
+                            isOn: true,
                             homepage: URL(string: "https://github.com/CennoxX/spotify-ai-blocker"))
                     ])
             ])
@@ -320,10 +321,10 @@ struct RegistryTests {
         ])
         await lists.refreshAll()
         #expect(lists.sections[0].rows[1].note == "Already includes List B, which is also on.")
-        #expect(lists.sections[0].rows[2].detail == "example.com · 1 artist · Rule-based · MIT · Example")
+        #expect(lists.sections[0].rows[2].details == [["example.com", "1 artist", "Rule-based"], ["MIT", "Example"]])
         await lists.setOn(.entry(registry: 1, list: "b"), isOn: false)
         #expect(lists.sections[0].rows[1].note == nil)
-        #expect(lists.sections[0].rows[2].detail == "example.com · Rule-based · MIT · Example")
+        #expect(lists.sections[0].rows[2].details == [["example.com", "Rule-based"], ["MIT", "Example"]])
     }
 
     @Test func treatsARegistryChangeToAListAsAnEdit() async {
@@ -388,7 +389,7 @@ struct RegistryTests {
         http.answers[edit.url] = [.success(HTTPResponse(status: 404, etag: nil, body: Data()))]
         await lists.save(edit)
         // The registry keeps its lists until the new address downloads.
-        #expect(lists.sections[0].rows[0].detail == "example.com · 1 list · Not checked yet")
+        #expect(lists.sections[0].rows[0].details == [["example.com", "1 list"], ["Not checked yet"]])
         #expect(lists.sections[0].rows[0].error == "The server answered 404.")
         #expect(lists.registries[0].lists.map(\.id) == ["cennoxx"])
         #expect(lists.sources.map(\.url.absoluteString) == [cennoxx])
@@ -398,7 +399,8 @@ struct RegistryTests {
         await lists.save(edit)
         #expect(lists.sections[0].rows[0].error == nil)
         #expect(lists.sections[0].rows[0].title == "Example")
-        #expect(lists.sections[0].rows[0].detail.hasPrefix("example.com · 1 list · Checked ") == true)
+        #expect(lists.sections[0].rows[0].details.first == ["example.com", "1 list"])
+        #expect(lists.sections[0].rows[0].details.last?.first?.hasPrefix("Checked ") == true)
         #expect(lists.sources.isEmpty)
     }
 
@@ -445,9 +447,9 @@ struct RegistryTests {
         await lists.refreshAll()
         let rows = lists.sections[0].rows
         #expect(rows[0].title == "")
-        #expect(rows[0].detail == "1 list · Not checked yet")
+        #expect(rows[0].details == [["1 list"], ["Not checked yet"]])
         #expect(rows[0].error == "The address must start with https://.")
-        #expect(rows[1].detail == "0 artists · MIT · CennoxX")
+        #expect(rows[1].details == [["0 artists"], ["MIT", "CennoxX"]])
         #expect(rows[1].error == "The address must start with https://.")
     }
 
