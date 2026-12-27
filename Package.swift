@@ -26,6 +26,9 @@ let package = Package(
     defaultLocalization: "en-GB",
     platforms: [.macOS("26.0")],
     products: products,
-    dependencies: [.package(url: "https://github.com/groue/GRDB.swift", from: "7.12.0")],
+    // Dependabot reads the version to the end of the line, so the closing bracket goes on its own line.
+    dependencies: [
+        .package(url: "https://github.com/groue/GRDB.swift", from: "7.12.0")
+    ],
     targets: targets
 )
