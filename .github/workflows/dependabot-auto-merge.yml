@@ -1,0 +1,21 @@
+name: Dependabot auto-merge
+
+# Turns on auto-merge for Dependabot's Swift updates. GitHub merges once the checks that the `main` ruleset requires pass.
+# Updates to actions wait for the maintainer: they run in the release job, which signs the app and which CI does not run.
+on: pull_request
+
+permissions: {}
+
+jobs:
+  auto-merge:
+    if: github.event.pull_request.user.login == 'dependabot[bot]' && startsWith(github.head_ref, 'dependabot/swift/')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Turn on auto-merge
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+        run: gh pr merge --auto --squash "$PR_URL"

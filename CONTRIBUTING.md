@@ -125,8 +125,9 @@ These rules apply to docs, PR descriptions and issues.
 
 These settings live on GitHub. Update this list when one changes.
 
-- **`main` ruleset:** no deletion and no force push. Commits must be signed. Pull requests need 1 approval from a code owner and the checks `test`, `lockfile` and `registry`. Repository admins may bypass it for pull requests only.
-- **Why the bypass:** agents open pull requests under the maintainer's account. GitHub does not let authors approve their own pull requests, so the maintainer merges with the bypass.
+- **`main` ruleset:** no deletion and no force push. Commits must be signed. Changes need a pull request that passes the checks `test`, `lockfile` and `registry`. Squash is the only merge method. Nobody can bypass the ruleset.
+- **Why no required approval:** only the maintainer has write access, so only the maintainer can merge. GitHub does not let authors approve their own pull requests, and agents open pull requests under the maintainer's account.
+- **Dependabot:** auto-merge is on for the repository. `.github/workflows/dependabot-auto-merge.yml` turns it on for Dependabot's Swift updates, so GitHub merges them when the checks pass. The maintainer merges updates to GitHub Actions by hand, because actions run in the release job, which signs the app and which CI does not run. Automatic merges start no CI run on `main`, because GitHub starts no workflows for events from the workflow's own token.[^14] The release workflow runs CI again. Read the merged updates before you tag a release.
 - **Releases:** immutable. See "Releases" below.
 - **Actions:** the Require lockfile policy is on. Workflows run only with `actions.lock` entries.
 - **Security:** private vulnerability reporting is on. `SECURITY.md` and the Code of Conduct depend on it.
@@ -139,7 +140,7 @@ These settings live on GitHub. Update this list when one changes.
 The project uses Semantic Versioning 2.0.0.[^9]
 
 1. Move the `Unreleased` entries in `CHANGELOG.md` under a new version heading with today's date (`YYYY-MM-DD`), and merge that change.
-2. Tag the merge commit on `main` and push the tag: `git tag -s -m vX.Y.Z vX.Y.Z && git push origin vX.Y.Z`.
+2. Tag the squashed commit on `main` and push the tag: `git tag -s -m vX.Y.Z vX.Y.Z && git push origin vX.Y.Z`.
 3. The release workflow tests, signs and zips the app. It creates a **draft** release with the zip, its SHA-256 and notes from the CHANGELOG section.
 4. Review the draft and publish it.
 
@@ -169,3 +170,4 @@ Releases are signed with one self-signed certificate, so macOS keeps user permis
 [^11]: The Swift Programming Language, "Access Control", section "Access Levels for Frameworks". <https://docs.swift.org/swift-book/documentation/the-swift-programming-language/accesscontrol/>
 [^12]: Swift Migration Guide, "Data Race Safety", section "Atomicity". <https://www.swift.org/migration/documentation/swift-6-concurrency-migration-guide/dataracesafety/>
 [^13]: Apple, Human Interface Guidelines. <https://developer.apple.com/design/human-interface-guidelines/>
+[^14]: GitHub Docs, "GITHUB_TOKEN". <https://docs.github.com/en/actions/concepts/security/github_token>
