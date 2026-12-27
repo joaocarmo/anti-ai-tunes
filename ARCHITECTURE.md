@@ -146,6 +146,8 @@ GRDB handles the database and migrations. Lists and decisions are cached in memo
 
 Every feature in the package ships with unit tests. CI fails below 100% line coverage. Faults such as a read-only directory or a failed download are injected, never waited for.
 
+`RandomInputTests` sends random text to the readers of downloaded lists and song titles. It checks that no text stops the app, gives a blank name or changes a quoted CSV field. The text differs on every run. The test log shows `firstSeed`, which repeats a run.
+
 Fixtures use real songs, with the artist, title and album as Apple Music shows them. The Velvet Sundown, "Dust on the Wind" (*Floating on Echoes*), is on the default list and plays the AI artist. System Of A Down, "Chop Suey!" (*Toxicity*), plays the human artist. A test never lists a real human artist as AI. When no real data fits, it uses a clearly fictional name.
 
 ### Security
