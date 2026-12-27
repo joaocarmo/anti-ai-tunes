@@ -11,7 +11,7 @@ Report a security problem privately through GitHub, and keep it out of public is
 1. Go to <https://github.com/joaocarmo/anti-ai-tunes/security/advisories/new>.
 2. Fill in the form and click **Submit report**.
 
-Only the maintainer sees the report. One person maintains this project, so responses are best effort. You get credit in the advisory unless you ask otherwise.
+Only the maintainer sees the report. One person maintains this project. Expect a first reply within 14 days. You get credit in the advisory unless you ask otherwise.
 
 ## Scope
 
