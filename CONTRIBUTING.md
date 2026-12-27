@@ -125,9 +125,9 @@ These rules apply to docs, PR descriptions and issues.
 
 These settings live on GitHub. Update this list when one changes.
 
-- **`main` ruleset:** no deletion and no force push. Commits must be signed. Changes need a pull request that passes the checks `test`, `lockfile` and `registry`. Nobody can bypass it.
+- **`main` ruleset:** no deletion and no force push. Commits must be signed. Changes need a pull request that passes the checks `test`, `lockfile` and `registry`. Squash is the only merge method. Nobody can bypass the ruleset.
 - **Why no required approval:** only the maintainer has write access, so only the maintainer can merge. GitHub does not let authors approve their own pull requests, and agents open pull requests under the maintainer's account.
-- **Dependabot:** auto-merge is on for the repository. `.github/workflows/dependabot-auto-merge.yml` turns it on for each Dependabot pull request, so GitHub merges it when the checks pass. These merges start no CI run on `main`, because GitHub starts no workflows for events from the workflow's own token.[^14] The release workflow runs CI again. Read the merged updates before you tag a release.
+- **Dependabot:** auto-merge is on for the repository. `.github/workflows/dependabot-auto-merge.yml` turns it on for Dependabot's Swift updates, so GitHub merges them when the checks pass. The maintainer merges updates to GitHub Actions by hand, because actions run in the release job, which signs the app and which CI does not run. These merges start no CI run on `main`, because GitHub starts no workflows for events from the workflow's own token.[^14] The release workflow runs CI again. Read the merged updates before you tag a release.
 - **Releases:** immutable. See "Releases" below.
 - **Actions:** the Require lockfile policy is on. Workflows run only with `actions.lock` entries.
 - **Security:** private vulnerability reporting is on. `SECURITY.md` and the Code of Conduct depend on it.
@@ -140,7 +140,7 @@ These settings live on GitHub. Update this list when one changes.
 The project uses Semantic Versioning 2.0.0.[^9]
 
 1. Move the `Unreleased` entries in `CHANGELOG.md` under a new version heading with today's date (`YYYY-MM-DD`), and merge that change.
-2. Tag the merge commit on `main` and push the tag: `git tag -s -m vX.Y.Z vX.Y.Z && git push origin vX.Y.Z`.
+2. Tag the squashed commit on `main` and push the tag: `git tag -s -m vX.Y.Z vX.Y.Z && git push origin vX.Y.Z`.
 3. The release workflow tests, signs and zips the app. It creates a **draft** release with the zip, its SHA-256 and notes from the CHANGELOG section.
 4. Review the draft and publish it.
 
