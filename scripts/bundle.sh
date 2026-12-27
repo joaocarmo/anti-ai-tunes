@@ -27,8 +27,8 @@ rm -rf "$thin"
 mkdir -p "$thin"
 set --
 for arch in $archs; do
-    swift build -c release --product AntiAITunes --arch "$arch" >&2
-    bin=$(swift build -c release --product AntiAITunes --arch "$arch" --show-bin-path)
+    swift build --force-resolved-versions -c release --product AntiAITunes --arch "$arch" >&2
+    bin=$(swift build --force-resolved-versions -c release --product AntiAITunes --arch "$arch" --show-bin-path)
     cp "$bin/AntiAITunes" "$thin/$arch"
     set -- "$@" "$thin/$arch"
 done

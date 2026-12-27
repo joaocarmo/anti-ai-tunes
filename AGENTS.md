@@ -60,7 +60,7 @@ Agents often run in a Linux container without Xcode.
 - On Linux, the address sanitizer also checks for leaks and reports some in the XCTest runner at exit. Run it with `ASAN_OPTIONS=detect_leaks=0`. macOS does not run this leak check.
 - The core package builds and tests there. The app target, `scripts/bundle.sh` and anything that talks to Music need macOS, so CI is the check for them.
 - The clone's `origin` may point to a local mirror. Push to a remote that points to GitHub.
-- `gh actions-lock` needs `gh extension install github/gh-actions-lock --pin v0.4.1`.
+- `gh actions-lock` needs `gh extension install github/gh-actions-lock --pin v0.5.1`.
 
 ## Hard rules
 
@@ -91,7 +91,9 @@ Agents often run in a Linux container without Xcode.
 
 ## Do not
 
-- Edit `.github/workflows/actions.lock` by hand. Run `gh actions-lock`.
+- Merge a PR, push a release tag or publish a release.
+- Weaken a check to make it pass.
+- Edit `Package.resolved` or `.github/workflows/actions.lock` by hand. Run `swift package update` or `gh actions-lock`.
 - Commit `.p12` files, certificates or secrets.
 - Add a `CLAUDE.md` or `CLAUDE.local.md`. Either one stops Claude Code from reading this file.[^2]
 
