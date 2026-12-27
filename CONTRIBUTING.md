@@ -7,7 +7,7 @@ Thank you for helping. This guide is for people and for AI coding agents. Agents
 - Read [ARCHITECTURE.md](ARCHITECTURE.md). Its invariants are binding.
 - For a bug or a feature, open an issue first, using one of the forms.
 - A wrongly flagged or missing artist usually belongs in the upstream list. The "Wrong match" form explains where to go.
-- Follow the [Code of Conduct](CODE_OF_CONDUCT.md).
+- Follow the [Code of Conduct](https://github.com/joaocarmo/.github/blob/main/CODE_OF_CONDUCT.md).
 
 ## Set up
 
@@ -91,7 +91,7 @@ A change is done when all of these pass:
 - [ ] Every new string users see is translated: a core string has an `en-GB` and a `pt-PT` entry, and an `App/` literal a `pt-PT` entry (see ARCHITECTURE.md › Localisation)
 - [ ] UI changes follow Apple's Human Interface Guidelines, and the PR names the guideline that applies[^13]
 
-CI runs the same checks on every pull request. The `main` ruleset requires its 3 jobs, `test`, `lockfile` and `registry`, to pass. The `registry` job checks the schema and the default registry with `check-jsonschema`. `.github/CODEOWNERS` names the maintainer as owner of every file.
+CI runs the same checks on every pull request. The `main` ruleset requires its jobs `check` and `lockfile` to pass, and `check` passes only when `test` and `registry` do. CI also passes `--force-resolved-versions` to `swift`, so it fails when `Package.resolved` is out of date. The `registry` job checks the schema and the default registry with `check-jsonschema`. `.github/CODEOWNERS` names the maintainer as owner of every file.
 
 ## Code style
 
@@ -125,15 +125,17 @@ These rules apply to docs, PR descriptions and issues.
 
 These settings live on GitHub. Update this list when one changes.
 
-- **`main` ruleset:** no deletion and no force push. Commits must be signed. Changes need a pull request that passes the checks `test`, `lockfile` and `registry`. Squash is the only merge method. Nobody can bypass the ruleset.
+- **Shared standard:** [joaocarmo/.github](https://github.com/joaocarmo/.github) holds the settings and the ruleset, and a script that applies them.
+- **`main` ruleset:** no deletion and no force push. Commits must be signed and the history linear. Changes need a pull request that passes the checks `check` and `lockfile`. Squash is the only merge method. Nobody can bypass the ruleset.
 - **Why no required approval:** only the maintainer has write access, so only the maintainer can merge. GitHub does not let authors approve their own pull requests, and agents open pull requests under the maintainer's account.
-- **Dependabot:** auto-merge is on for the repository. `.github/workflows/dependabot-auto-merge.yml` turns it on for Dependabot's Swift updates, so GitHub merges them when the checks pass. The maintainer merges updates to GitHub Actions by hand, because actions run in the release job, which signs the app and which CI does not run. Automatic merges start no CI run on `main`, because GitHub starts no workflows for events from the workflow's own token.[^14] The release workflow runs CI again. Read the merged updates before you tag a release.
+- **Dependabot:** auto-merge is on for the repository. `.github/workflows/dependabot-auto-merge.yml` turns it on for Dependabot's minor and patch Swift updates, so GitHub merges them when the checks pass. The maintainer merges major updates by hand. Dependabot waits 7 days before it suggests a new version. The maintainer merges updates to GitHub Actions by hand, because actions run in the release job, which signs the app and which CI does not run. Automatic merges start no CI run on `main`, because GitHub starts no workflows for events from the workflow's own token.[^14] The release workflow runs CI again. Read the merged updates before you tag a release.
 - **Releases:** immutable. See "Releases" below.
+- **CodeQL:** GitHub's default setup scans the workflows. It does not scan Swift, because it offers no choice of Xcode version.
 - **Actions:** the Require lockfile policy is on. Workflows run only with `actions.lock` entries.
 - **Security:** private vulnerability reporting is on. `SECURITY.md` and the Code of Conduct depend on it.
 - **Moderation:** reported content should be accepted from contributors (Settings › Moderation options).
 - **Labels:** `increment`, `wrong-match`, plus GitHub's defaults.
-- **Secrets:** `SIGNING_CERT_P12_BASE64` and `SIGNING_CERT_PASSWORD` (see "One-time signing setup").
+- **Secrets:** the `release` environment holds `SIGNING_CERT_P12_BASE64` and `SIGNING_CERT_PASSWORD` (see "One-time signing setup"). Only `v*` tags can use it.
 
 ## Releases (maintainers)
 
@@ -154,7 +156,7 @@ Releases are signed with one self-signed certificate, so macOS keeps user permis
 2. Name it exactly **Anti-AI Tunes**. The release workflow and `scripts/run.sh` look for this name.
 3. Set the type to **Code Signing**. Tick **Let me override defaults** and set the validity to 3650 days (10 years).
 4. Export the certificate and its key as a `.p12` file with a password.
-5. Add 2 repository secrets: `SIGNING_CERT_P12_BASE64` (the output of `base64 -i cert.p12`) and `SIGNING_CERT_PASSWORD`.
+5. Add 2 secrets to the `release` environment (Settings › Environments): `SIGNING_CERT_P12_BASE64` (the output of `base64 -i cert.p12`) and `SIGNING_CERT_PASSWORD`.
 6. Delete the exported `.p12` file. Never commit it. The certificate stays in your keychain for local builds.
 
 [^1]: swiftlang, "swift-format", section "Included in the Swift Toolchain". <https://github.com/swiftlang/swift-format>

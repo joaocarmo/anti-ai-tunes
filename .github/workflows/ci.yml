@@ -28,16 +28,16 @@ jobs:
         run: swift format lint --strict -r Sources Tests App Package.swift
 
       - name: Run tests
-        run: swift test --enable-code-coverage -Xswiftc -warnings-as-errors
+        run: swift test --force-resolved-versions --enable-code-coverage -Xswiftc -warnings-as-errors
 
       - name: Check coverage
         run: scripts/coverage.sh
 
       - name: Run tests with the thread sanitizer
-        run: swift test --sanitize=thread
+        run: swift test --force-resolved-versions --sanitize=thread
 
       - name: Run tests with the address sanitizer
-        run: swift test --sanitize=address
+        run: swift test --force-resolved-versions --sanitize=address
 
       - name: Build the universal app, as a release does
         run: ARCHS="arm64 x86_64" scripts/bundle.sh
@@ -66,9 +66,18 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Check that actions.lock matches the workflows
+      - name: Verify the actions lockfile
+        uses: github/gh-actions-lock@verify/v0.5.1
+
+  # The ruleset requires this job, so a change to the jobs above needs no change there.
+  check:
+    # Without this, a failed job would skip the check, and GitHub counts a skipped check as passed.
+    if: always()
+    needs: [test, registry]
+    runs-on: ubuntu-24.04
+    permissions: {}
+    steps:
+      - name: Require every job to succeed
         env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh extension install github/gh-actions-lock --pin v0.4.1
-          gh actions-lock --no-fix
+          NEEDS: ${{ toJSON(needs) }}
+        run: jq -e 'all(.[]; .result == "success")' <<<"$NEEDS"

@@ -16,6 +16,8 @@ jobs:
 
   build:
     needs: test
+    # Holds the signing secrets. Only v* tags can use it.
+    environment: release
     # Same image and Xcode as ci.yml.
     runs-on: xcode-27
     permissions:
