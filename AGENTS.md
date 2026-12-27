@@ -47,7 +47,7 @@ scripts/bundle.sh                                               # build and sign
 pipx run check-jsonschema==0.40.0 --schemafile lists/registry.schema.json lists/registry.json  # registry schema
 ```
 
-All but `bundle.sh` run on macOS and on Linux, where `Package.swift` leaves out the app target. The app itself builds only on macOS, so CI (`.github/workflows/ci.yml`) is the final check. CI pins the newest toolchain: the `xcode-27` runner with Xcode 27.2. Change both workflows together. Run the same steps before you finish.
+All but `bundle.sh` run on macOS and on Linux, where `Package.swift` leaves out the app target. The app itself builds only on macOS, so CI (`.github/workflows/ci.yml`) is the final check. CI pins the newest toolchain: the `xcode-27` runner with Xcode 27.2. Change it in `ci.yml` and `release.yml` together. Run the same steps before you finish.
 
 ## Linux sandbox
 

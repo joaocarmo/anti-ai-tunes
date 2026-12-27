@@ -125,8 +125,9 @@ These rules apply to docs, PR descriptions and issues.
 
 These settings live on GitHub. Update this list when one changes.
 
-- **`main` ruleset:** no deletion and no force push. Commits must be signed. Pull requests need 1 approval from a code owner and the checks `test`, `lockfile` and `registry`. Repository admins may bypass it for pull requests only.
-- **Why the bypass:** agents open pull requests under the maintainer's account. GitHub does not let authors approve their own pull requests, so the maintainer merges with the bypass.
+- **`main` ruleset:** no deletion and no force push. Commits must be signed. Changes need a pull request that passes the checks `test`, `lockfile` and `registry`. Nobody can bypass it.
+- **Why no required approval:** only the maintainer has write access, so only the maintainer can merge. GitHub does not let authors approve their own pull requests, and agents open pull requests under the maintainer's account.
+- **Dependabot:** auto-merge is on for the repository. `.github/workflows/dependabot-auto-merge.yml` turns it on for each Dependabot pull request, so GitHub merges it when the checks pass. These merges start no CI run on `main`, because GitHub starts no workflows for events from the workflow's own token.[^14] The release workflow runs CI again. Read the merged updates before you tag a release.
 - **Releases:** immutable. See "Releases" below.
 - **Actions:** the Require lockfile policy is on. Workflows run only with `actions.lock` entries.
 - **Security:** private vulnerability reporting is on. `SECURITY.md` and the Code of Conduct depend on it.
@@ -169,3 +170,4 @@ Releases are signed with one self-signed certificate, so macOS keeps user permis
 [^11]: The Swift Programming Language, "Access Control", section "Access Levels for Frameworks". <https://docs.swift.org/swift-book/documentation/the-swift-programming-language/accesscontrol/>
 [^12]: Swift Migration Guide, "Data Race Safety", section "Atomicity". <https://www.swift.org/migration/documentation/swift-6-concurrency-migration-guide/dataracesafety/>
 [^13]: Apple, Human Interface Guidelines. <https://developer.apple.com/design/human-interface-guidelines/>
+[^14]: GitHub Docs, "GITHUB_TOKEN". <https://docs.github.com/en/actions/concepts/security/github_token>
