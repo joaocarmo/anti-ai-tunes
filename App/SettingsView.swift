@@ -81,14 +81,14 @@ struct ListsPane: View {
         let removal = refresher.removal(for: selection)
         List(selection: $selection) {
             ForEach(refresher.sections) { section in
-                Section {
-                    if let registry = section.registry {
-                        RegistryGroup(registry: registry, lists: section.lists, refresher: refresher)
-                    } else {
+                if let registry = section.registry {
+                    RegistryGroup(registry: registry, lists: section.lists, refresher: refresher)
+                }
+                // An empty section header can take up space, so only a section with a title gets one.
+                if let title = section.title {
+                    Section(title) {
                         ForEach(section.lists) { row in ListRowView(row: row, refresher: refresher) }
                     }
-                } header: {
-                    if let title = section.title { Text(title) }
                 }
             }
         }
