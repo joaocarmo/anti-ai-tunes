@@ -6,9 +6,14 @@ The format is based on Keep a Changelog 1.1.0.[^1] This project follows Semantic
 
 ## [Unreleased]
 
+### Changed
+
+- Settings › Lists always shows each registry's lists, indented under it. Registries no longer collapse.
+
 ### Fixed
 
 - Settings › Lists no longer sometimes shows a large gap above the first row.
+- The rows in Settings › Lists no longer jump to the right when the pane opens.
 
 ## [0.15.1] - 2026-12-26
 

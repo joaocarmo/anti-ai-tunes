@@ -33,7 +33,7 @@ When a newer release exists, the menu shows **Update to Version X.Y.Z…**, whic
 
 - The Music app announces every new song. Anti-AI Tunes reads the artist from that announcement.
 - It checks the artist against the AI lists that are on.
-  - Settings › Lists shows each registry, which expands to show its lists, each with a switch. The CennoxX list is on from the start. Turn the others on, or click **Use All Lists** to turn them all on.
+  - Settings › Lists shows each registry with its lists under it, each with a switch. The CennoxX list is on from the start. Turn the others on, or click **Use All Lists** to turn them all on.
   - You can also add your own lists by address, edit them or remove them. A list is a CSV file with a column of names, a text file with 1 name per line, or a JSON file with a path to the names (see "AI lists").
   - The app checks every registry and list once a day. **Refresh Now**, in the menu or in Settings, checks them at once.
   - If a list fails, the app keeps its last names, and Settings says why. A list that loses more than half its names at once counts as failed, until you save it again in Settings. For a registry's list, turn it off and on again.
