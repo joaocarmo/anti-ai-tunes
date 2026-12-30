@@ -82,7 +82,9 @@ struct ListsPane: View {
         List(selection: $selection) {
             ForEach(refresher.sections) { section in
                 if let registry = section.registry {
-                    RegistryGroup(registry: registry, lists: section.lists, refresher: refresher)
+                    // With a disclosure group, macOS moves all rows to the right just after the list appears.
+                    ListRowView(row: registry, refresher: refresher).tag(registry.id)
+                    ForEach(section.lists) { row in ListRowView(row: row, refresher: refresher).padding(.leading) }
                 }
                 // An empty section header can take up space, so only a section with a title gets one.
                 if let title = section.title {
@@ -143,22 +145,6 @@ struct ListsPane: View {
     private func edit(_ id: ListRowID?) {
         form = refresher.form(for: id)
         registryForm = refresher.registryForm(for: id)
-    }
-}
-
-/// A registry's row, which expands to show its lists.
-struct RegistryGroup: View {
-    let registry: ListRow
-    let lists: [ListRow]
-    let refresher: SourceRefresher
-    @State private var isExpanded = true
-
-    var body: some View {
-        DisclosureGroup(isExpanded: $isExpanded) {
-            ForEach(lists) { row in ListRowView(row: row, refresher: refresher) }
-        } label: {
-            ListRowView(row: registry, refresher: refresher).tag(registry.id)
-        }
     }
 }
 
