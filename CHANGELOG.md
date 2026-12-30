@@ -6,6 +6,10 @@ The format is based on Keep a Changelog 1.1.0.[^1] This project follows Semantic
 
 ## [Unreleased]
 
+### Fixed
+
+- Settings › Lists no longer sometimes shows a large gap above the first row.
+
 ## [0.15.1] - 2026-12-26
 
 ### Changed
